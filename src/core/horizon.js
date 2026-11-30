@@ -157,7 +157,7 @@ export async function loadTerrain(baseUrl, names = ['sp_fine', 'sp_coarse']) {
  * Highest terrain elevation angle (deg) seen from (lat, lon) looking along one
  * azimuth, and its distance (m). -90 when nothing is found.
  */
-export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(lat, lon), mastHeight = 2, maxDistM = 300000, growth = RAY_GROWTH, refine = RAY_REFINE, stats = null } = {}) {
+export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(lat, lon), mastHeight = 2, maxDistM = 300000, minDistM = 0, growth = RAY_GROWTH, refine = RAY_REFINE, stats = null } = {}) {
   if (!ground) return { el: -90, dist: 0 };
   const r0 = MOON_RADIUS_M + ground.height + mastHeight;
   const minStep = ground.cell / 2;
@@ -174,7 +174,8 @@ export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(la
     const r1 = MOON_RADIUS_M + h.height;
     return { el: Math.atan2(r1 * Math.cos(theta) - r0, r1 * Math.sin(theta)) * RAD, cell: h.cell };
   };
-  let s = Math.max(60, ground.cell * 0.75);
+  // minDistM > 0 skips the near terrain (the drive map shades that part itself).
+  let s = Math.max(60, ground.cell * 0.75, minDistM);
   let gapStart = -1;
   while (s < maxDistM) {
     const r = elAt(s);
@@ -198,7 +199,7 @@ export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(la
   // stretch either side of the highest sample at half the local grid cell.
   if (refine && bestDist > 0) {
     // The crest lies between the samples either side of the best one.
-    const a = bestPrevS || Math.max(0, bestDist - 2 * bestCell), b = Math.min(bestNextS || bestDist + 2 * bestCell, maxDistM);
+    const a = bestPrevS || Math.max(minDistM, bestDist - 2 * bestCell), b = Math.min(bestNextS || bestDist + 2 * bestCell, maxDistM);
     const d = Math.max(bestCell / 2, (b - a) / 200);
     for (let x = a + d; x < b; x += d) {
       const r = elAt(x);
@@ -208,7 +209,7 @@ export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(la
   return { el: best, dist: bestDist };
 }
 
-export function computeHorizon(terrain, lat, lon, { mastHeight = 2, maxDistM = 300000, azStepDeg = AZ_STEP_DEG, growth = RAY_GROWTH, refine = RAY_REFINE } = {}) {
+export function computeHorizon(terrain, lat, lon, { mastHeight = 2, maxDistM = 300000, minDistM = 0, azStepDeg = AZ_STEP_DEG, growth = RAY_GROWTH, refine = RAY_REFINE } = {}) {
   // At exactly +-90 deg every great-circle ray leaves along one meridian; 1e-4 deg (~3 m) away they don't.
   lat = Math.max(-89.9999, Math.min(89.9999, lat));
   const count = Math.round(360 / azStepDeg);
@@ -223,7 +224,7 @@ export function computeHorizon(terrain, lat, lon, { mastHeight = 2, maxDistM = 3
   }
   const stats = { samples: 0, maxStepM: 0, finestCellM: Infinity, coarsestCellM: 0 };
   for (let i = 0; i < count; i++) {
-    const r = rayHorizon(terrain, lat, lon, i * azStepDeg, { ground, mastHeight, maxDistM, growth, refine, stats });
+    const r = rayHorizon(terrain, lat, lon, i * azStepDeg, { ground, mastHeight, maxDistM, minDistM, growth, refine, stats });
     elevations[i] = r.el > -90 ? r.el : dip;
     distances[i] = r.dist;
   }

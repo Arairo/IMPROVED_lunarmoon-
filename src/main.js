@@ -151,6 +151,9 @@ export function scenarioLink() {
   if (app.site.id && !String(app.site.id).startsWith('custom')) p.set('id', app.site.id);
   else p.set('site', `${app.site.lat.toFixed(4)},${app.site.lon.toFixed(4)}`);
   p.set('t', new Date(app.windowStartMs).toISOString().slice(0, 16) + 'Z');
+  // A planned drive (step 5): destination, vehicle and departure offset.
+  const d = app.drive;
+  if (d?.goal && d.result) p.set('drive', `${d.goal.lat.toFixed(5)},${d.goal.lon.toFixed(5)},${d.vehicle},${d.offsetH}`);
   return `${location.origin}${location.pathname}#pro&${p.toString()}`;
 }
 
@@ -177,7 +180,7 @@ function readScenarioHash() {
     }
   }
   const t = Date.parse(p.get('t') || '');
-  return { site, t: Number.isFinite(t) ? t : null, resume: p.get('resume') === '1' };
+  return { site, t: Number.isFinite(t) ? t : null, resume: p.get('resume') === '1', drive: p.get('drive') || null };
 }
 
 export function selectSite(site, fly = false) {
@@ -343,6 +346,7 @@ export function switchSubView(view) {
   document.getElementById('globeViewport')?.classList.toggle('hidden', !isGlobe);
   document.getElementById('polarViewport')?.classList.toggle('hidden', !isPolar);
   document.getElementById('flightViewport')?.classList.toggle('hidden', view !== 'flight');
+  document.getElementById('driveViewport')?.classList.toggle('hidden', view !== 'drive');
   const tabGlobeBtn = document.getElementById('tabGlobeBtn');
   const tabPolarBtn = document.getElementById('tabPolarBtn');
   const on = 'px-3 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white shadow-sm';
@@ -775,6 +779,7 @@ function boot() {
     if (!app.ui.timelineCollapsed) toggleTimeline(true);
   }
   const shared = readScenarioHash(); // read before the experience layer tidies the URL
+  app.pendingDrive = shared?.drive || null;
   xp = initExperience(xpApi);
   window.addEventListener('lsp-theme', () => updateCurrentTime(false));
   if (shared?.t) { app.timeMs = app.windowStartMs = shared.t; }

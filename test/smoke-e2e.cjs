@@ -181,7 +181,7 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     assert(scrubbed.value === '500' && !/Day 0\.00/.test(scrubbed.caption), `scrub: ${JSON.stringify(scrubbed)}`);
     await page.$eval('#tabGlobeBtn, [data-x="globe"]', (b) => b.click()).catch(() => {});
     // Report: JSON and CSV downloads carry provenance and assumptions.
-    await goStep(page, 4);
+    await goStep(page, 5);
     await page.waitForTimeout(1500);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lsp-'));
     const save = async (sel) => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.$eval(sel, (b) => b.click())]); const p = path.join(dir, d.suggestedFilename()); await d.saveAs(p); return fs.readFileSync(p, 'utf8'); };

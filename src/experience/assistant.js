@@ -207,7 +207,7 @@ export function createAssistant(api) {
         actions.step?.(r.step);
         return add('lumi', `Here’s step ${r.step + 1}: <b>${['Site', 'Date', 'Check', 'What if', 'Report'][r.step]}</b>.`);
       case 'report':
-        actions.step?.(4);
+        actions.step?.(5);
         actions.print?.();
         return add('lumi', 'Your one-page report is opening in a new tab, ready to print or save as PDF. (If nothing opened, allow pop-ups for this site.)');
       case 'copyLink':
