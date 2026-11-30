@@ -206,6 +206,35 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return JSON.stringify(out);
   });
 
+  await check('Drive (step 5): plan a route from the ridge, replay it, open it in Terrain 3D', async () => {
+    const { ctx, page, errors } = await open(browser, '#pro&id=ridge&t=2027-03-07T18:00Z');
+    await page.waitForSelector('[data-go="4"]', { state: 'attached' });
+    await goStep(page, 4);
+    await page.waitForFunction(() => !document.getElementById('driveViewport')?.classList.contains('hidden'), null, { timeout: 30000 });
+    await page.$eval('[data-veh="ltvCrew"]', (b) => b.click());
+    await page.selectOption('[data-qd]', '1');
+    await page.selectOption('[data-qa]', '270');
+    await page.$eval('[data-qset]', (b) => b.click());
+    await page.waitForFunction(() => document.querySelector('[data-result] .f-v'), null, { timeout: 120000 });
+    const verdict = await page.$eval('[data-result] .f-v', (e) => e.innerText.replace(/\s+/g, ' '));
+    const charts = await page.$$eval('[data-result] figure.rc', (f) => f.length);
+    assert(charts === 2, `charts ${charts}`);
+    // Replay moves the rover and the clock.
+    await page.$eval('[data-d="scrub"]', (i) => { i.value = '700'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    const cap = await page.$eval('.dv-cap', (e) => e.innerText);
+    assert(/Day \d+ .* km of /.test(cap), `caption ${cap}`);
+    // The share link carries the drive; Terrain 3D replans it.
+    assert(!errors.length, errors.join(' | '));
+    const p3 = await ctx.newPage();
+    const e3 = []; p3.on('pageerror', (e) => e3.push(e.message));
+    await p3.goto(BASE.replace(/\/?$/, '/') + 'planner.html#from=pro&site=-89.45000,-137.31000&t=2027-03-07T18:00Z&drive=-89.44,-137.9,ltvCrew,0', { waitUntil: 'load' });
+    await p3.waitForFunction(() => document.querySelector('.dr-box') && !document.querySelector('.dr-box').hidden, null, { timeout: 120000 });
+    const sum = await p3.$eval('.dr-box', (e) => e.innerText.replace(/\s+/g, ' '));
+    assert(/km, steepest/.test(sum) && !e3.length, `${sum} ${e3.join(' | ')}`);
+    await ctx.close();
+    return `${verdict.slice(0, 60)}… · Terrain 3D: ${sum.slice(0, 50)}…`;
+  });
+
   await check('Phone size (iPhone 14): no sideways scroll, Check step reachable', async () => {
     const { ctx, page, errors } = await open(browser, '#pro&id=a11', { viewport: { width: 390, height: 844 } });
     await page.waitForFunction(() => /GO|CARE/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });

@@ -167,12 +167,15 @@ export function* astar(g, slope, si, sj, gi, gj, maxSlopeDeg) {
 function segmentCost(g, slope, a, b, maxSlopeDeg) {
   const { nx, h, cell } = g;
   const ax = a % nx, ay = (a - ax) / nx, bx = b % nx, by = (b - bx) / nx;
-  const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 2));
+  // Quarter-cell steps, and the steepest of the four cells around each sample, so a
+  // straight line cannot slip between two cell centres across steep ground.
+  const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 4));
   let c = 0, px = ax, py = ay, ph = h[a];
   for (let s = 1; s <= steps; s++) {
     const x = ax + ((bx - ax) * s) / steps, y = ay + ((by - ay) * s) / steps;
     const hh = bilinear(g, x, y);
-    const sl = slope[Math.round(y) * nx + Math.round(x)];
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(nx - 1, x0 + 1), y1 = Math.min(g.ny - 1, y0 + 1);
+    const sl = Math.max(slope[y0 * nx + x0], slope[y0 * nx + x1], slope[y1 * nx + x0], slope[y1 * nx + x1]);
     const d = Math.hypot(x - px, y - py) * cell;
     if (!Number.isFinite(hh)) return Infinity;
     c += stepCost(d, hh - ph, sl, maxSlopeDeg);
@@ -235,8 +238,11 @@ export function* planRoute(terrain, start, goal, vehicle = VEHICLES.viper, { cel
   if (slope[gj * g.nx + gi] > max) return { ok: false, reason: `The destination is steeper than ${max}°, the limit for ${vehicle.label.toLowerCase()}. Try a spot nearby.` };
   const raw = yield* astar(g, slope, si, sj, gi, gj, max);
   if (!raw) return { ok: false, reason: `No way through: every path is steeper than ${max}° somewhere. Try another destination or vehicle.` };
-  const path = smoothPath(g, slope, raw, max);
-  return { ok: true, ...profile(g, slope, path, a, b, max), straightM, cellM: c, finestM: g.finest, vehicle, grid: g, slope };
+  // The straightened path must still keep to the limit everywhere it is sampled; if it
+  // does not (a corner cut across steep ground), keep the A* path itself, which does.
+  let prof = profile(g, slope, smoothPath(g, slope, raw, max), a, b, max);
+  if (prof.maxGradeDeg > max + 0.05 || prof.maxSlopeDeg > max + 0.05) prof = profile(g, slope, raw, a, b, max);
+  return { ok: true, ...prof, straightM, cellM: c, finestM: g.finest, vehicle, grid: g, slope };
 }
 
 /** Points every ~cell along the path, with distance, height, grade along the way and ground slope. */

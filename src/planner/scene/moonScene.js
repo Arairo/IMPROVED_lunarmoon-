@@ -401,6 +401,45 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
     });
   }
 
+  // ---- A planned drive (Professional step 5): the route, its stops and the rover ----
+  const routeEntities = [];
+  let rover = null;
+  function clearRoute() { for (const e of routeEntities) viewer.entities.remove(e); routeEntities.length = 0; if (rover) { viewer.entities.remove(rover); rover = null; } }
+  /** points: [{lat, lon, h}] (h in metres above 1737.4 km); stops: [{lat, lon, tooLongDark}]. */
+  function setRoute(points, { stops = [], start = null, goal = null } = {}) {
+    clearRoute();
+    if (!points?.length) { scene.requestRender(); return; }
+    const pos = Cesium.Cartesian3.fromDegreesArrayHeights(points.flatMap((p) => [p.lon, p.lat, p.h + 4]), MOON);
+    routeEntities.push(viewer.entities.add({ polyline: { positions: pos, width: 5, material: new Cesium.PolylineOutlineMaterialProperty({ color: Cesium.Color.fromCssColorString('#ffb300'), outlineColor: Cesium.Color.BLACK.withAlpha(0.7), outlineWidth: 2 }), arcType: Cesium.ArcType.NONE } }));
+    const pin = (p, color, text) => viewer.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, (p.h ?? 0) + 6, MOON),
+      point: { pixelSize: 11, color: Cesium.Color.fromCssColorString(color), outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: 5.0e5 },
+      label: text ? { text, font: '600 13px Inter, sans-serif', fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18), disableDepthTestDistance: 5.0e5 } : undefined,
+    });
+    if (start) routeEntities.push(pin(start, '#30d158', 'Landing site'));
+    if (goal) routeEntities.push(pin(goal, '#bf5af2', 'Destination'));
+    for (const st of stops) routeEntities.push(pin(st, st.tooLongDark ? '#ff453a' : '#ffd60a', null));
+    rover = viewer.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(points[0].lon, points[0].lat, points[0].h + 6, MOON),
+      point: { pixelSize: 15, color: Cesium.Color.WHITE, outlineColor: Cesium.Color.fromCssColorString('#ffb300'), outlineWidth: 4, disableDepthTestDistance: 5.0e5 },
+      label: { text: 'Rover', font: '600 12px Inter, sans-serif', fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, 20), disableDepthTestDistance: 5.0e5 },
+    });
+    scene.requestRender();
+  }
+  function setRover(p) {
+    if (!rover || !p) return;
+    rover.position = Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.h + 6, MOON);
+    scene.requestRender();
+  }
+  /** Look at the whole route from above and to the side, low enough to see the relief. */
+  function flyToRoute(points) {
+    if (!points?.length) return;
+    leaveStand();
+    const cart = points.map((p) => Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.h, MOON));
+    const bs = Cesium.BoundingSphere.fromPoints(cart);
+    viewer.camera.flyToBoundingSphere(bs, { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(30), Cesium.Math.toRadians(-32), Math.max(2500, bs.radius * 3.2)), duration: 2.5 * motionScale() });
+  }
+
   function overview() {
     leaveStand();
     viewer.camera.flyTo({
@@ -566,6 +605,10 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
     setSelected,
     flyToSite,
     siteView,
+    setRoute,
+    setRover,
+    flyToRoute,
+    clearRoute,
     overview,
     southPole,
     earthMoonView,

@@ -199,7 +199,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     if (dark) return { tone: 'red', mark: '✕', head: 'Too long in the dark', text: `A stop ${km(dark.distM)} along waits ${dur(dark.darkHours)} without sunlight; this vehicle is planned for at most ${v.maxDarkH} h in the dark.` };
     const shaky = study.sens.filter((x) => !isSafe(x.sim)).length;
     const nearLimit = sim.longestDarkH > v.maxDarkH * 0.5;
-    if (shaky || nearLimit) return { tone: 'amber', mark: '!', head: 'Arrives, with care', text: [shaky ? `leaving ${study.sens.filter((x) => !isSafe(x.sim)).map((x) => `${x.offsetH > 0 ? '+' : ''}${x.offsetH} h`).join(', ')} would not be safe` : null, nearLimit ? `the longest dark stop (${dur(sim.longestDarkH)}) is over half what it survives` : null].filter(Boolean).join('; ') + '.' };
+    if (shaky || nearLimit) return { tone: 'amber', mark: '!', head: 'Arrives, with care', text: [shaky ? `leaving ${study.sens.filter((x) => !isSafe(x.sim)).map((x) => `${x.offsetH > 0 ? '+' : '−'}${Math.abs(x.offsetH)} h`).join(', ')} would not be safe` : null, nearLimit ? `the longest dark stop (${dur(sim.longestDarkH)}) is over half what it survives` : null].filter(Boolean).join('; ') + '.' };
     return { tone: 'green', mark: '✓', head: 'Arrives safely', text: `Every stop is within what this vehicle can take in the dark, and leaving up to 4 h earlier or later works too.` };
   }
 

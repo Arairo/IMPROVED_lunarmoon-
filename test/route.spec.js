@@ -98,14 +98,24 @@ test('departure study: sensitivity runs for each offset and the best safe depart
 });
 
 // ---- Real LOLA terrain ---------------------------------------------------------
-test('real 20 m terrain: a walk from the peak near Shackleton keeps to the slope limit everywhere', () => {
+test('real 20 m terrain: every point of every route keeps to the vehicle slope limit', () => {
   const terrain = createTerrain([...readHiresTiles(), readGrid('sp_fine'), readGrid('sp_coarse')]);
   const sites = JSON.parse(readFileSync(new URL('../src/data/sites.json', import.meta.url), 'utf8'));
-  const s = sites.find((x) => x.id === 'peak-shackleton');
-  const goal = destination(s.lat, s.lon, 45, 1500);
-  const r = run(planRoute(terrain, s, goal, VEHICLES.walk));
-  assert.ok(r.ok, r.reason);
-  assert.equal(r.finestM, 20);
-  assert.ok(r.points.every((p) => Math.abs(p.gradeDeg) <= VEHICLES.walk.maxSlopeDeg + 0.5));
-  assert.ok(r.lengthM >= r.straightM * 0.99 && r.lengthM < r.straightM * 2);
+  // Includes a crewed-rover drive down a 17-23° slope that once cut a corner (21.5°).
+  const cases = [['peak-shackleton', 'walk', 45, 1500], ['peak-shackleton', 'ltvCrew', 270, 3000], ['best-1', 'ltvCrew', 135, 2000], ['peak-shackleton', 'viper', 0, 3000]];
+  let planned = 0;
+  for (const [id, v, az, d] of cases) {
+    const s = sites.find((x) => x.id === id);
+    const r = run(planRoute(terrain, s, destination(s.lat, s.lon, az, d), VEHICLES[v]));
+    if (!r.ok) continue;
+    planned++;
+    const lim = VEHICLES[v].maxSlopeDeg + 0.05;
+    assert.equal(r.finestM, 20, id);
+    for (const p of r.points) {
+      assert.ok(Math.abs(p.gradeDeg) <= lim, `${id} ${v}: grade ${p.gradeDeg.toFixed(2)} at ${p.distM.toFixed(0)} m`);
+      assert.ok(p.slopeDeg <= lim, `${id} ${v}: ground slope ${p.slopeDeg.toFixed(2)} at ${p.distM.toFixed(0)} m`);
+    }
+    assert.ok(r.lengthM >= r.straightM * 0.99 && r.lengthM < r.straightM * 2.5);
+  }
+  assert.ok(planned >= 3, `${planned} routes planned`);
 });

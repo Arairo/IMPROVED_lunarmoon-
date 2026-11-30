@@ -29,15 +29,27 @@ One kilometre, or one bad landing, can decide a mission. Lunar Site Planner show
 
 **Beginner: "Mission: Land on the Moon"**: six short chapters with Lumi, our guide. Find the sunny spot (a guessing game on the real south-pole lighting map), pick a day from a Moon "forecast", choose a route and watch the launch and landing in 3D, survive 30 days with power and radio meters, and earn a printable mission badge with up to three stars. Read-aloud, one decision per screen, works on a phone.
 
-**Professional**: a five-step mission flow with the 3D Moon in the middle. **Map layers** colour the whole Moon by sunlight, Earth in view, Sun + Earth together, never-sunlit areas, height or slope, with a live readout under the pointer. The sunlight and Earth layers work **now** (they follow the timeline, so pressing Play sweeps the shadows round the pole), **for your 30 days**, or **for the whole of 2027**.
+**Professional**: a six-step mission flow with the 3D Moon in the middle. **Map layers** colour the whole Moon by sunlight, Earth in view, Sun + Earth together, never-sunlit areas, height or slope, with a live readout under the pointer. The sunlight and Earth layers work **now** (they follow the timeline, so pressing Play sweeps the shadows round the pole), **for your 30 days**, or **for the whole of 2027**.
 
 1. **Site**: Apollo, CLPS (IM-1, IM-2, Blue Ghost), Chandrayaan-3, Chang'e, SLIM, computed best-lit ridges, coordinates, or a click anywhere on the Moon. The best spot for the next 30 days is found for you.
 2. **Date**: a month calendar coloured for your site (green = sunlight and Earth together for 3+ days), or "Find the next good date".
 3. **Check**: GO / GO WITH CARE / NO GO at touchdown, with sunset and Earthset, power, battery, the direct-to-Earth link and the ground slope.
 4. **What if**: move the site 0.25–10 km, slip the date, or **check the landing area**: if the lander touches down anywhere within 100 m to 2 km, how bad can it get, and where is a **safer place to aim**?
-5. **Report**: one page to print or save as PDF, a share link, or a JSON decision summary.
+5. **Drive**: plan a short drive from the landing site (below).
+6. **Report**: one page to print or save as PDF, a share link, or a JSON decision summary.
 
 ![What if: the landing-area check finds a safer aim point](docs/screenshots/what-if.jpg)
+
+## Drive: where, and when, to go after touchdown
+
+Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain is loaded), step 5 plans a short drive from the landing site. The centre becomes a map of the terrain around the site, with ground too steep for the chosen vehicle in red. Click it to set a destination.
+
+- **Where:** the cheapest route on the 20 m terrain that never goes steeper than the vehicle's limit, along the way or across the ground. Steeper ground and climbing cost more; the zig-zags are pulled straight only where that stays within the limit ([`src/core/route.js`](src/core/route.js)).
+- **When:** shadows at the pole move about as fast as a rover drives. The drive is played forward in 15-minute steps: the vehicle moves only in sunlight (and, if it is driven from Earth, with Earth in view), checked with the full LOLA skyline at points every 250 m, and waits otherwise. Every stop is checked against how long the vehicle lasts in the dark ([`src/core/drive.js`](src/core/drive.js)).
+- **Results:** arrives safely / with care / too long in the dark / does not get there; distance, time, steepest stretch, stops; a height profile coloured by steepness; a when-it-moves timeline; what happens if you leave up to 4 h earlier or later; and the fastest safe start in the next 30 days.
+- **Watch it:** a replay moves the rover while the real shadows sweep across the map, and **In Terrain 3D** replays it on the 3D terrain with the Sun following the drive. The route goes into the report, the JSON and the share link.
+- **Vehicles:** VIPER-class rover (15°, ~0.9 km a day, needs Sun and Earth), crewed rover (LTV) driven from Earth or with astronauts (20°), and astronauts on foot (15°, within ~2 km). Limits and sources: [docs/research](docs/research/terrain-resolution-and-rover-routes.md).
+- **Limits, stated in the app:** 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive blind. The cost weights are our own choice (no published lunar values). Earth in view is geometry, not a radio link.
 
 ## Flight: from the launch pad to touchdown
 
