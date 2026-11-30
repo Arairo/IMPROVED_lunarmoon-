@@ -227,8 +227,8 @@ function skyline(ctx, scan, loadW = 100) {
     <text data-b="sunlbl" class="tag">Sun</text><text data-b="earthlbl" class="tag">Earth</text>
 
     <line x1="${skyLeft}" x2="${skyRight}" y1="179" y2="179" stroke="rgba(255,255,255,0.1)"/>
-    <text x="${skyLeft}" y="199" class="hd">30-DAY SURVIVAL TIMELINE</text>
-    <text x="${skyRight}" y="199" text-anchor="end" class="lbl"><tspan fill="#ffd60a">● Sun ${sunPct}%</tspan> · <tspan fill="#38bdf8">● Earth ${earthPct}%</tspan> · <tspan fill="#30d158">● Both ${bothPct}%</tspan></text>
+    <text x="${skyLeft}" y="193" class="hd">30-DAY SURVIVAL TIMELINE</text>
+    <text x="${skyRight}" y="193" text-anchor="end" class="lbl"><tspan fill="#ffd60a">● Sun ${sunPct}%</tspan> · <tspan fill="#38bdf8">● Earth ${earthPct}%</tspan> · <tspan fill="#30d158">● Both ${bothPct}%</tspan></text>
 
     <text x="${skyLeft}" y="${pTop + 21}" class="tl-lbl">Power (Sun)</text>
     <text x="${skyLeft}" y="${pTop + 36}" class="tl-sub">Solar watts</text>
@@ -254,8 +254,8 @@ function skyline(ctx, scan, loadW = 100) {
     <line data-b="playhead" y1="${pTop - 4}" y2="${bTop + bH + 3}" stroke="#ffffff" stroke-width="2" pointer-events="none"/>
     <circle data-b="tlSunDot" r="4.5" fill="#ffd60a" stroke="#070a12" stroke-width="1.5" pointer-events="none"/>
     <circle data-b="tlEarthDot" cy="${rTop + rH / 2}" r="4.5" fill="#38bdf8" stroke="#070a12" stroke-width="1.5" pointer-events="none"/>
-    <rect data-b="nowBox" y="${pTop - 20}" width="54" height="17" rx="8" fill="#ffffff" pointer-events="none"/>
-    <text data-b="nowLbl" y="${pTop - 8}" text-anchor="middle" class="now-pill" pointer-events="none">Day 1</text>
+    <rect data-b="nowBox" y="${pTop - 17}" width="54" height="15" rx="7.5" fill="#ffffff" pointer-events="none"/>
+    <text data-b="nowLbl" y="${pTop - 6}" text-anchor="middle" class="now-pill" pointer-events="none">Day 1</text>
     <text x="${tlLeft + tlW / 2}" y="${H - 9}" text-anchor="middle" class="tl-sub">Click or drag anywhere on the 30-day timeline to jump to that day</text>
     <rect data-tl x="${tlLeft}" y="${pTop - 10}" width="${tlW}" height="${bTop + bH - pTop + 22}" fill="transparent" class="tl-hit"/>
   </svg>`;
@@ -282,8 +282,10 @@ function skyline(ctx, scan, loadW = 100) {
     set('earthlbl', { x: elx.toFixed(1), y: ely.toFixed(1), opacity: earthHidden ? 0.72 : 1 });
     const sunTxt = root.querySelector('[data-b="sunlbl"]');
     const earthTxt = root.querySelector('[data-b="earthlbl"]');
-    if (sunTxt) sunTxt.textContent = sunHidden ? 'Sun · hidden' : `Sun +${Math.round(s.sunEl[i])}°`;
-    if (earthTxt) earthTxt.textContent = earthHidden ? 'Earth · hidden' : `Earth +${Math.round(s.earthEl[i])}°`;
+    // Signed angle: "+3°", "−2°" (a body can be visible slightly below eye level from high ground).
+    const signed = (v) => { const r = Math.round(v); return `${r < 0 ? '−' : '+'}${Math.abs(r)}°`; };
+    if (sunTxt) sunTxt.textContent = sunHidden ? 'Sun · hidden' : `Sun ${signed(s.sunEl[i])}`;
+    if (earthTxt) earthTxt.textContent = earthHidden ? 'Earth · hidden' : `Earth ${signed(s.earthEl[i])}`;
 
     // Update timeline playhead and active indicators.
     const px = txOf(i);
