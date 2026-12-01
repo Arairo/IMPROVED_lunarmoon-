@@ -129,15 +129,17 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     return getSharedTerrain();
   }
   async function ensureArea() {
-    if (!isPolar()) { map.setRoute(null); return; }
+    if (!isPolar()) { st.areaKey = ''; map.clearArea(); renderControls(); return; }
     const key = `${app.site.lat},${app.site.lon}|${st.half}`;
     if (key === st.areaKey) return;
     st.areaKey = key;
     hint.textContent = 'Loading the 20 m terrain around the landing site…';
     const c = toSouthPolar(app.site.lat, app.site.lon), h = st.half;
     const corners = [[-h, -h], [h, -h], [-h, h], [h, h]].map(([dx, dy]) => fromSouthPolar(c.x + dx, c.y + dy));
-    const terrain = await loadAround([app.site, ...corners]);
-    if (key !== st.areaKey || !terrain) return;
+    let terrain = null;
+    try { terrain = await loadAround([app.site, ...corners]); } catch { terrain = null; }
+    if (key !== st.areaKey) return;
+    if (!terrain) { st.areaKey = ''; hint.textContent = 'The terrain could not be loaded. Check the connection and open this step again.'; return; }
     map.setArea(terrain, app.site, st.half);
     map.setVehicleSlope(vehicle().maxSlopeDeg);
     map.setGoal(st.goal);
@@ -179,8 +181,8 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
       status('Timing the drive…');
       await new Promise((r) => setTimeout(r, 0));
       const departMs = app.windowStartMs + st.offsetH * HOUR;
-      const study = departureStudy(route, cps, v, departMs);
-      if (stale()) return;
+      const study = departureStudy(route, cps, v, departMs, { offsetsH: offsets() });
+      if (stale() || app.site !== site) return;
       const sim = study.sens.find((x) => x.offsetH === 0).sim;
       st.result = { route, cps, study, sim, vehicle: v, vehicleId: st.vehicle, departMs, site: { ...site }, goal: { ...goal } };
       map.setRoute(route, sim.stops);
@@ -241,16 +243,28 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     setReplay(0);
   }
 
-  /** Same route, new departure: only the timing is redone. */
+  /** Departure offsets to compare: up to 4 h either way, never before touchdown. */
+  const offsets = () => [-4, -2, 0, 2, 4].filter((h) => st.offsetH + h >= 0);
+
+  /** Same route, new departure: only the timing is redone (debounced, off the click). */
+  let retimeTimer = 0;
   function retime() {
     const r = st.result;
     if (!r) return plan();
-    const departMs = app.windowStartMs + st.offsetH * HOUR;
-    const study = departureStudy(r.route, r.cps, r.vehicle, departMs);
-    Object.assign(r, { study, sim: study.sens.find((x) => x.offsetH === 0).sim, departMs });
-    map.setRoute(r.route, r.sim.stops);
-    renderResult();
-    window.dispatchEvent(new Event('lsp-drive'));
+    clearTimeout(retimeTimer);
+    const run = ++st.run;
+    status('Re-timing the drive…');
+    retimeTimer = setTimeout(() => {
+      if (run !== st.run || st.result !== r) return;
+      const departMs = app.windowStartMs + st.offsetH * HOUR;
+      const study = departureStudy(r.route, r.cps, r.vehicle, departMs, { offsetsH: offsets() });
+      if (run !== st.run || st.result !== r) return;
+      Object.assign(r, { study, sim: study.sens.find((x) => x.offsetH === 0).sim, departMs });
+      map.setRoute(r.route, r.sim.stops);
+      renderResult();
+      status('');
+      window.dispatchEvent(new Event('lsp-drive'));
+    }, 250);
   }
 
   // ---- Replay ---------------------------------------------------------------------------
@@ -333,10 +347,16 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     const k = `${app.site?.lat},${app.site?.lon}`;
     if (k !== siteKey) {
       siteKey = k; st.result = null; st.areaKey = '';
-      if (st.goal && app.site && Math.abs(app.site.lat - st.goal.lat) > 0.6) st.goal = null;
+      // Any plan still running belongs to the old site.
+      st.run++; st.busy = false; clearTimeout(retimeTimer);
+      // Keep the destination only if this vehicle could still reach it from the new site.
+      if (st.goal && app.site) {
+        const a = toSouthPolar(app.site.lat, app.site.lon), b = toSouthPolar(st.goal.lat, st.goal.lon);
+        if (app.site.lat > DRIVE_LAT || Math.hypot(b.x - a.x, b.y - a.y) > vehicle().maxKm * 1000) st.goal = null;
+      }
       map.setGoal(st.goal); map.setRoute(null); resultEl.innerHTML = ''; stopReplay();
       if (app.view === 'drive') ensureArea();
-    } else if (st.result && st.result.departMs !== app.windowStartMs + st.offsetH * HOUR) {
+    } else if (st.result && !st.busy && st.result.departMs !== app.windowStartMs + st.offsetH * HOUR) {
       retime();
     }
     renderControls();

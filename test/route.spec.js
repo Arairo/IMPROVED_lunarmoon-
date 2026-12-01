@@ -116,6 +116,9 @@ test('real 20 m terrain: every point of every route keeps to the vehicle slope l
       assert.ok(p.slopeDeg <= lim, `${id} ${v}: ground slope ${p.slopeDeg.toFixed(2)} at ${p.distM.toFixed(0)} m`);
     }
     assert.ok(r.lengthM >= r.straightM * 0.99 && r.lengthM < r.straightM * 2.5);
+    // The zig-zags really were pulled straight (not dropped back to the 8-neighbour path).
+    assert.equal(r.smoothed, true, `${id} ${v}: not straightened`);
+    assert.ok(r.lengthM < r.rawLengthM, `${id} ${v}: ${r.lengthM} vs raw ${r.rawLengthM}`);
   }
   assert.ok(planned >= 3, `${planned} routes planned`);
 });

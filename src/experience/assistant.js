@@ -47,7 +47,7 @@ const EXPLAIN = {
   calendar: 'In step 2 each day is coloured for the site you picked, landing at the same time of day. <b>Green</b>: the Sun and Earth stay up together for at least 3 days. <b>Amber</b>: the Sun is up but Earth is hidden or sets sooner. <b>Red</b>: the Sun is down, so no solar power. The little bar shows how long Sun and Earth stay up together (full = 14+ days).',
   solarpower: '',
   earthrise: 'An Earthrise is Earth coming up over the Moon’s horizon, made famous by the Apollo 8 photo in 1968. From the surface Earth barely moves in the sky, so you only see it rise from places near the edge of the near side, where the Moon’s wobble lifts it over the hills. Say “show me the Earthrise” and I’ll point the camera at it.',
-  modes: '<b>Beginner</b> is a calm walk with Lumi: one question at a time, with the “why” whenever you want it. <b>Professional</b> is the full planner: five steps from site to report, the 3D Moon, the timeline, What if and the Compare Lab. You can switch any time under Settings.',
+  modes: '<b>Beginner</b> is a calm walk with Lumi: one question at a time, with the “why” whenever you want it. <b>Professional</b> is the full planner: six steps from site to report (including planning a drive), the 3D Moon, the timeline, What if and the Compare Lab. You can switch any time under Settings.',
   farside: 'The far side is the half of the Moon that always faces away from Earth (it is not darker: it gets just as much sunlight). Earth never rises there, so landers like Chang’e 4 need a relay satellite to talk home.',
 };
 
@@ -205,7 +205,7 @@ export function createAssistant(api) {
       case 'small': return smallTalk(r.kind);
       case 'step':
         actions.step?.(r.step);
-        return add('lumi', `Here’s step ${r.step + 1}: <b>${['Site', 'Date', 'Check', 'What if', 'Report'][r.step]}</b>.`);
+        return add('lumi', `Here’s step ${r.step + 1}: <b>${['Site', 'Date', 'Check', 'What if', 'Drive', 'Report'][r.step]}</b>.${r.step === 4 ? ' Near the south pole, click the map to set where to drive.' : ''}`);
       case 'report':
         actions.step?.(5);
         actions.print?.();
@@ -267,7 +267,7 @@ export function createAssistant(api) {
       how: ['I’m great, thanks: lots of sunshine on the ridge today. ☀️ How’s the mission planning going?', []],
       who: ['I’m <b>Lumi</b>, the planner’s helper. I’m not a chatbot like ChatGPT: I’m a set of rules that runs right here in your browser, so I work offline and never make numbers up. I turn what you type into planner actions and read every figure from the same engine you see on screen.', [{ label: 'What can you do?', run: () => ask('help') }]],
       made: ['Lunar Site Planner was made by Team <b>Dell Monitors</b> from Kuala Lumpur for the NASA Space Apps Challenge 2026 (“Lunar Landing Site Navigator”).', [{ label: 'About the project', run: () => actions.about?.() }]],
-      app: ['It’s a planner for choosing <b>where</b> and <b>when</b> to land on the Moon. For any site and date it works out whether the lander gets sunlight for power and Earth in view for radio, using NASA LOLA terrain and real ephemerides. Follow the five steps on the left: Site → Date → Check → What if → Report.', [{ label: 'Start the tour', run: () => ask('start the tour') }]],
+      app: ['It’s a planner for choosing <b>where</b> and <b>when</b> to land on the Moon. For any site and date it works out whether the lander gets sunlight for power and Earth in view for radio, using NASA LOLA terrain and real ephemerides. Follow the six steps on the left: Site → Date → Check → What if → Drive → Report.', [{ label: 'Start the tour', run: () => ask('start the tour') }]],
       joke: [joke, [{ label: 'Another one', run: () => ask('tell me a joke') }]],
       fact: [fact, [{ label: 'Another fact', run: () => ask('fun fact') }]],
       love: ['Aww, thank you! 💛 You’re a great mission planner yourself.', []],

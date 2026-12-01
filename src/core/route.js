@@ -174,8 +174,11 @@ function segmentCost(g, slope, a, b, maxSlopeDeg) {
   for (let s = 1; s <= steps; s++) {
     const x = ax + ((bx - ax) * s) / steps, y = ay + ((by - ay) * s) / steps;
     const hh = bilinear(g, x, y);
-    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(nx - 1, x0 + 1), y1 = Math.min(g.ny - 1, y0 + 1);
-    const sl = Math.max(slope[y0 * nx + x0], slope[y0 * nx + x1], slope[y1 * nx + x0], slope[y1 * nx + x1]);
+    // Every cell within half a cell of the sample (symmetric, also on grid nodes).
+    const x0 = Math.max(0, Math.floor(x - 0.5 + 1e-9)), y0 = Math.max(0, Math.floor(y - 0.5 + 1e-9));
+    const x1 = Math.min(nx - 1, Math.ceil(x + 0.5 - 1e-9)), y1 = Math.min(g.ny - 1, Math.ceil(y + 0.5 - 1e-9));
+    let sl = 0;
+    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) sl = Math.max(sl, slope[yy * nx + xx]);
     const d = Math.hypot(x - px, y - py) * cell;
     if (!Number.isFinite(hh)) return Infinity;
     c += stepCost(d, hh - ph, sl, maxSlopeDeg);
@@ -196,9 +199,16 @@ function bilinear(g, x, y) {
 /** Pull the zig-zags straight where a straight line is allowed and costs no more (+2%). */
 export function smoothPath(g, slope, path, maxSlopeDeg) {
   if (path.length < 3) return path.slice();
-  // Cumulative cost along the A* path, to compare a shortcut with what it replaces.
+  // Cumulative cost along the A* path, with exactly the step cost A* used (a stricter
+  // re-check could make a legal step Infinity, and Infinity <= Infinity would then
+  // accept any shortcut).
+  const { nx, h, cell } = g;
   const cum = [0];
-  for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + segmentCost(g, slope, path[i - 1], path[i], maxSlopeDeg));
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const d = Math.hypot((b % nx) - (a % nx), Math.floor(b / nx) - Math.floor(a / nx)) * cell;
+    cum.push(cum[i - 1] + stepCost(d, h[b] - h[a], Math.max(slope[a], slope[b]), maxSlopeDeg));
+  }
   const out = [path[0]];
   let i = 0;
   while (i < path.length - 1) {
@@ -206,7 +216,7 @@ export function smoothPath(g, slope, path, maxSlopeDeg) {
     // Look ahead in growing jumps, then keep the farthest point that works.
     for (let j = path.length - 1; j > i + 1; j -= Math.max(1, Math.floor((j - i) / 8))) {
       const c = segmentCost(g, slope, path[i], path[j], maxSlopeDeg);
-      if (c <= (cum[j] - cum[i]) * 1.02) { best = j; break; }
+      if (Number.isFinite(c) && c <= (cum[j] - cum[i]) * 1.02) { best = j; break; }
     }
     out.push(path[best]);
     i = best;
@@ -240,9 +250,9 @@ export function* planRoute(terrain, start, goal, vehicle = VEHICLES.viper, { cel
   if (!raw) return { ok: false, reason: `No way through: every path is steeper than ${max}° somewhere. Try another destination or vehicle.` };
   // The straightened path must still keep to the limit everywhere it is sampled; if it
   // does not (a corner cut across steep ground), keep the A* path itself, which does.
-  let prof = profile(g, slope, smoothPath(g, slope, raw, max), a, b, max);
-  if (prof.maxGradeDeg > max + 0.05 || prof.maxSlopeDeg > max + 0.05) prof = profile(g, slope, raw, a, b, max);
-  return { ok: true, ...prof, straightM, cellM: c, finestM: g.finest, vehicle, grid: g, slope };
+  let prof = profile(g, slope, smoothPath(g, slope, raw, max), a, b, max), smoothed = true;
+  if (prof.maxGradeDeg > max + 0.05 || prof.maxSlopeDeg > max + 0.05) { prof = profile(g, slope, raw, a, b, max); smoothed = false; }
+  return { ok: true, ...prof, smoothed, rawLengthM: profile(g, slope, raw, a, b, max).lengthM, straightM, cellM: c, finestM: g.finest, vehicle, grid: g, slope };
 }
 
 /** Points every ~cell along the path, with distance, height, grade along the way and ground slope. */

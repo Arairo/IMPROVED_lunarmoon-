@@ -73,7 +73,10 @@ export function simulateDrive(route, checkpoints, vehicle, departMs, table, { ma
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m].distM <= s) lo = m; else hi = m; }
     return pts[lo].gradeDeg;
   };
-  let i = Math.max(0, Math.round((departMs - table.t0) / step));
+  // Leave at the first 15-minute step at or after the requested time; times below are
+  // measured from that step, so the track, arrival and totals agree.
+  let i = Math.max(0, Math.ceil((departMs - table.t0) / step - 1e-9));
+  const startMs = table.t0 + i * step;
   const iEnd = Math.min(table.states.length - 1, i + Math.ceil((maxDays * 24 * HOUR) / step));
   let s = 0;
   const track = [], runs = [];
@@ -111,21 +114,23 @@ export function simulateDrive(route, checkpoints, vehicle, departMs, table, { ma
     if (last && Math.abs(last.distM - r.s0) < 1 && last.t1 === r.t0) {
       last.t1 = r.t1; last.hours = (last.t1 - last.t0) / HOUR;
       if (!r.sun) last.darkHours += (r.t1 - r.t0) / HOUR;
-      last.reasons.add(!r.sun ? 'sun' : 'earth');
+      const why = !r.sun ? 'sun' : 'earth';
+      if (last.reasons[last.reasons.length - 1] !== why) last.reasons.push(why);
     } else {
       const p = pointAt(pts, r.s0);
-      stops.push({ distM: r.s0, lat: p.lat, lon: p.lon, t0: r.t0, t1: r.t1, hours: (r.t1 - r.t0) / HOUR, darkHours: r.sun ? 0 : (r.t1 - r.t0) / HOUR, reasons: new Set([!r.sun ? 'sun' : 'earth']) });
+      stops.push({ distM: r.s0, lat: p.lat, lon: p.lon, t0: r.t0, t1: r.t1, hours: (r.t1 - r.t0) / HOUR, darkHours: r.sun ? 0 : (r.t1 - r.t0) / HOUR, reasons: [!r.sun ? 'sun' : 'earth'] });
     }
   }
   // Ignore flickers shorter than one step at a shadow edge.
   const realStops = stops.filter((x) => x.hours > (STEP_MIN / 60) * 1.01).map((x) => ({
     ...x, reasons: undefined,
-    reason: x.reasons.has('sun') && x.reasons.has('earth') ? 'no sunlight, then no Earth' : x.reasons.has('sun') ? 'no sunlight' : 'Earth out of view',
+    // In the order they happened, e.g. "no sunlight, then Earth out of view".
+    reason: x.reasons.slice(0, 3).map((w) => (w === 'sun' ? 'no sunlight' : 'Earth out of view')).join(', then ') + (x.reasons.length > 3 ? ', …' : ''),
     tooLongDark: x.darkHours > vehicle.maxDarkH,
   }));
   return {
-    arrived, departMs, arriveMs,
-    totalH: ((arriveMs ?? table.t0 + i * step) - departMs) / HOUR,
+    arrived, departMs: startMs, requestedMs: departMs, arriveMs,
+    totalH: ((arriveMs ?? table.t0 + i * step) - startMs) / HOUR,
     drivingH: driving / HOUR, waitingH: waiting / HOUR, darkWaitH: darkWait / HOUR,
     longestDarkH: Math.max(0, ...realStops.map((x) => x.darkHours)),
     distanceM: s,

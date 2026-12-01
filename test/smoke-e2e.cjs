@@ -206,7 +206,7 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return JSON.stringify(out);
   });
 
-  await check('Drive (step 5): plan a route from the ridge, replay it, open it in Terrain 3D', async () => {
+  await check('Drive (step 5): plan a route from the ridge, replay it, reopen it from a link, open it in Terrain 3D', async () => {
     const { ctx, page, errors } = await open(browser, '#pro&id=ridge&t=2027-03-07T18:00Z');
     await page.waitForSelector('[data-go="4"]', { state: 'attached' });
     await goStep(page, 4);
@@ -217,6 +217,7 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     await page.$eval('[data-qset]', (b) => b.click());
     await page.waitForFunction(() => document.querySelector('[data-result] .f-v'), null, { timeout: 120000 });
     const verdict = await page.$eval('[data-result] .f-v', (e) => e.innerText.replace(/\s+/g, ' '));
+    assert(/Arrives|Does not get there|Too long in the dark/.test(verdict), `verdict ${verdict}`);
     const charts = await page.$$eval('[data-result] figure.rc', (f) => f.length);
     assert(charts === 2, `charts ${charts}`);
     // Replay moves the rover and the clock.
@@ -225,6 +226,13 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     assert(/Day \d+ .* km of /.test(cap), `caption ${cap}`);
     // The share link carries the drive; Terrain 3D replans it.
     assert(!errors.length, errors.join(' | '));
+    // A shared link with drive=… opens step 5 and plans the same drive again.
+    const p2 = await ctx.newPage();
+    await p2.goto(BASE + '#pro&id=ridge&t=2027-03-07T18:00Z&drive=-89.44,-137.9,ltvCrew,0', { waitUntil: 'load' });
+    await p2.waitForFunction(() => document.querySelector('[data-result] .f-v'), null, { timeout: 120000 });
+    const shared = await p2.$eval('[data-veh].is-on', (b) => b.dataset.veh);
+    assert(shared === 'ltvCrew', `shared link vehicle ${shared}`);
+    await p2.close();
     const p3 = await ctx.newPage();
     const e3 = []; p3.on('pageerror', (e) => e3.push(e.message));
     await p3.goto(BASE.replace(/\/?$/, '/') + 'planner.html#from=pro&site=-89.45000,-137.31000&t=2027-03-07T18:00Z&drive=-89.44,-137.9,ltvCrew,0', { waitUntil: 'load' });

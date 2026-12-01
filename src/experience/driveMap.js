@@ -41,7 +41,7 @@ export function createDriveMap(canvas, { onPick } = {}) {
       }
     }
     // Far skyline from the landing site, starting where the map ends.
-    const far = computeHorizon(terrain, site.lat, site.lon, { mastHeight: 2, azStepDeg: 2, minDistM: halfM * 1.05 });
+    const far = computeHorizon(terrain, site.lat, site.lon, { mastHeight: 2, azStepDeg: 2, minDistM: halfM * 1.45 }); // past the map's corners (1.41 x half)
     const ground = terrain.heightAt(site.lat, site.lon);
     area = { site, cx: c.x, cy: c.y, half: halfM, n, cell, h, hmax, finest, far: { elevations: far.elevations }, siteCtx: { lat: site.lat, lon: site.lon, height: (ground?.height ?? 0) + 2, basis: enuBasis(site.lat, site.lon) } };
     mask = null; maskKey = '';
@@ -88,7 +88,8 @@ export function createDriveMap(canvas, { onPick } = {}) {
     if (!area || ms == null) { sunNow = null; if (mask) { mask = null; paintBase(); } return; }
     const topo = topocentric(moonFixedState(ms), area.siteCtx);
     sunNow = { az: topo.sun.az, el: topo.sun.el, farHz: horizonAt(area.far, topo.sun.az) };
-    const key = `${sunNow.az.toFixed(1)}|${sunNow.el.toFixed(3)}`;
+    // Quantised so the replay does not redo the whole mask every frame.
+    const key = `${(Math.round(sunNow.az * 2) / 2).toFixed(1)}|${(Math.round(sunNow.el * 20) / 20).toFixed(2)}|${sunNow.el <= sunNow.farHz}`;
     if (key !== maskKey) { maskKey = key; mask = shadowMask(sunNow); paintBase(); }
   }
 
@@ -96,15 +97,16 @@ export function createDriveMap(canvas, { onPick } = {}) {
     const { n, h, cell, cx, cy, half, hmax } = area;
     const out = new Uint8Array(n * n);
     if (el <= farHz) return out; // the Sun is behind the mountains beyond the map: all dark
+    // The Sun's direction across the map, from its azimuth at the landing site and the
+    // site's own north. (Turning that azimuth by each cell's north would rotate the
+    // shadows by the difference in longitude: up to ~50° at the corners of a 24 km map.)
     const tanEl = Math.tan(el / RAD), a = az / RAD, ca = Math.cos(a), sa = Math.sin(a);
+    const srho = Math.hypot(cx, cy) || 1, snx = cx / srho, sny = cy / srho;
+    const dx = snx * ca + sny * sa, dy = sny * ca - snx * sa; // map x right, y up
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
         const k = j * n + i, h0 = h[k];
         if (!Number.isFinite(h0)) continue;
-        // Local north points away from the pole; east is north turned clockwise.
-        const x = cx - half + (i + 0.5) * cell, y = cy + half - (j + 0.5) * cell, rho = Math.hypot(x, y) || 1;
-        const nx = x / rho, ny = y / rho;
-        const dx = nx * ca + ny * sa, dy = ny * ca - nx * sa; // map x right, y up
         let lit = 1;
         const eye = h0 + 2;
         for (let s = 1; ; s++) {
@@ -260,6 +262,7 @@ export function createDriveMap(canvas, { onPick } = {}) {
   return {
     setArea,
     get area() { return area; },
+    clearArea() { area = null; mask = null; maskKey = ''; route = null; stops = []; roverS = null; draw(); },
     setInsets(t, b) { if (t !== insets.top || b !== insets.bottom) { insets = { top: t, bottom: b }; draw(); } },
     setVehicleSlope(deg) { if (deg !== maxSlope) { maxSlope = deg; paintBase(); draw(); } },
     setRoute(r, st = []) {
