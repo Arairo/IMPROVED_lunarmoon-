@@ -150,8 +150,9 @@ export function parseRequest(text, sites, nowMs = Date.now()) {
   if (/^\s*(hi+|hello+|hey+|yo|hiya|howdy|good (morning|afternoon|evening)|greetings|salam|assalamualaikum)( there| lumi| everyone| all)?\s*[!.]*\s*$/.test(t)) return { type: 'small', kind: 'hello' };
   for (const [kind, re] of SMALL) if (re.test(t.trim())) return { type: 'small', kind };
   // Steps of the mission flow and report actions.
-  const stepWords = { site: 0, sites: 0, date: 1, dates: 1, check: 2, verdict: 2, 'what if': 3, whatif: 3, report: 4 };
-  const st = /\b(?:go to|open|show( me)?|take me to)?\s*(?:the\s+)?(?:step\s*([1-5])|(site|date|check|what if|report) step)\b/.exec(t);
+  const stepWords = { site: 0, sites: 0, date: 1, dates: 1, check: 2, verdict: 2, 'what if': 3, whatif: 3, drive: 4, report: 5 };
+  const st = /\b(?:go to|open|show( me)?|take me to)?\s*(?:the\s+)?(?:step\s*([1-6])|(site|date|check|what if|drive|report) step)\b/.exec(t);
+  if (/\b(plan|planning) (a |the )?(drive|route|traverse)\b|\brover route\b|\bdrive (planner|step)\b/.test(t)) return { type: 'step', step: 4 };
   if (st) return { type: 'step', step: st[2] ? +st[2] - 1 : stepWords[st[3]] };
   if (/\b(print|save|download|export)\b.*\b(report|pdf)\b|\b(make|create|give me) (a |the )?report\b/.test(t)) return { type: 'report' };
   if (/\b(copy|share|send)\b.*\b(link|url|scenario)\b/.test(t)) return { type: 'copyLink' };

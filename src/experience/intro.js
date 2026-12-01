@@ -252,6 +252,12 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
           <figure class="xa-tile xa-reveal"><img data-src="${base}about/check.webp" alt="The Check step: GO WITH CARE, with lines for power, Earth contact and slope" loading="lazy" width="960" height="600"><figcaption><b><span>3</span> Get a clear answer</b>GO, GO WITH CARE or NO GO at touchdown, with the reasons, the terrain used and every assumption.</figcaption></figure>
         </div>
       </section>
+      <section class="xa-sec xa-drive" aria-labelledby="xa-drive-h">
+        <p class="xa-eyebrow xa-reveal">New · After touchdown</p>
+        <h2 class="xa-h2 xa-reveal" id="xa-drive-h">Then plan the drive.</h2>
+        <p class="xa-lead xa-reveal">At the pole, shadows sweep across the ground about as fast as a rover drives. Pick a rover, crewed vehicle or moonwalk and a destination: the planner finds a route that stays within the vehicle’s slope limit on NASA’s 20 m terrain, works out when it can move as the light changes, and checks every stop in the dark. Then watch it drive, in 2D or on 3D terrain.</p>
+        <figure class="xa-tile xa-wide xa-reveal"><img data-src="${base}about/drive.webp" alt="The Drive map: a VIPER-class rover partway along a 3 km route from the peak near Shackleton, with ground too steep for it in red and shadow in blue" loading="lazy" width="960" height="600"><figcaption><b>Where, and when, to drive</b>A route sketch for planning: 20 m terrain cannot show boulders, so it is not a path to drive blind.</figcaption></figure>
+      </section>
       <section class="xa-sec" id="xa-ways" aria-labelledby="xa-ways-h">
         <p class="xa-eyebrow xa-reveal">Two ways in</p>
         <h2 class="xa-h2 xa-reveal" id="xa-ways-h">Same engine. Your pace.</h2>
@@ -259,7 +265,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
           <div class="xa-way xa-reveal"><img data-src="${base}about/beginner.webp" alt="Beginner mode: Lumi asks you to find the sunny spot on a map of the south pole" loading="lazy" width="960" height="600">
             <div class="xa-way-body"><h3>Beginner</h3><p>A guided mission with Lumi. Six short steps, no jargon, and the “why” whenever you want it.</p><button type="button" class="xp-btn xp-btn-light" data-start="beginner">Start Beginner</button></div></div>
           <div class="xa-way xa-reveal"><img data-src="${base}about/pro.webp" alt="Professional mode: the mission flow, the 3D Moon and the report column" loading="lazy" width="960" height="600">
-            <div class="xa-way-body"><h3>Professional</h3><p>The full planner: map layers, flight, Terrain 3D, side-by-side comparison, reports and data exports.</p><button type="button" class="xp-btn xp-btn-primary" data-start="pro">Open Professional</button></div></div>
+            <div class="xa-way-body"><h3>Professional</h3><p>The full planner: map layers, flight, drive planning, Terrain 3D, side-by-side comparison, reports and data exports.</p><button type="button" class="xp-btn xp-btn-primary" data-start="pro">Open Professional</button></div></div>
         </div>
       </section>
       <section class="xa-sec xa-proof" aria-labelledby="xa-proof-h">

@@ -1,5 +1,5 @@
-// Professional mode as a guided mission flow: a left rail with five steps
-// (Site → Date → Check → What if → Report). Each step shows only the controls
+// Professional mode as a guided mission flow: a left rail with six steps
+// (Site → Date → Check → What if → Drive → Report). Each step shows only the controls
 // it needs; the 3D Moon stays in the centre. Existing panels are moved into the
 // steps (moving DOM nodes keeps their event listeners).
 
@@ -40,10 +40,11 @@ const STEPS = [
   { key: 'date', title: 'Date', lead: 'When do you touch down? A lunar day lasts about a month, so the date matters as much as the place. Times are UTC.' },
   { key: 'check', title: 'Check', lead: 'What the lander gets from touchdown: sunlight for power and Earth in view for radio.' },
   { key: 'whatif', title: 'What if', lead: 'Plans change. See what a small move, a day’s delay or a launch slip does.' },
+  { key: 'drive', title: 'Drive', lead: 'After touchdown: plan a short drive from the landing site on NASA’s 20 m terrain, with sunlight and Earth checked along the way.' },
   { key: 'report', title: 'Report', lead: 'Your scenario on one page, ready to share or print.' },
 ];
 
-export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
+export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, drive = null }) {
   const rail = document.getElementById('paneSite');
   if (!rail) return { refresh() {}, go() {} };
   rail.classList.add('xp-flow');
@@ -51,7 +52,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
   const original = [...rail.children];
   rail.innerHTML = `
     <div class="f-top">
-      <div class="f-title"><b>Mission flow</b><small>Five steps from a site to a report</small></div>
+      <div class="f-title"><b>Mission flow</b><small>Six steps from a site to a report</small></div>
       <ol class="f-steps">${STEPS.map((s, i) => `
         <li><button type="button" data-go="${i}"><span class="f-num">${i + 1}</span><span class="f-txt"><b>${s.title}</b><small data-sub="${s.key}"></small></span></button></li>`).join('')}
       </ol>
@@ -170,9 +171,13 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
   });
   trayGo.addEventListener('click', () => { if (app.scenarios.length >= 2) { app.cmpView = 'result'; switchMode('compare'); } });
 
-  // 5 · Report
-  slot(4).innerHTML = '<div class="f-report f-report-sum" data-report-sum></div><button type="button" class="f-primary f-openreport" data-r="open" aria-haspopup="dialog">Open the full report</button><div class="f-row f-wrap"><button type="button" data-r="print">Print / save as PDF</button><button type="button" data-r="json">Download JSON</button><button type="button" data-r="csv" title="Sun, power, Earth, DSN and link margin at every time step of the window">Time series (CSV)</button><button type="button" data-r="link">Copy link</button><button type="button" data-r="terrain">Terrain 3D ↗</button><button type="button" data-r="lumi">Ask Lumi</button></div><p class="f-note">For GIS and scripts: <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/API.md" target="_blank" rel="noopener">GeoTIFF lighting maps, day-by-day tables, Artemis III region outlines and the engine as a JavaScript module</a>.</p>';
-  const s5 = slot(4);
+  // 5 · Drive: the step panel; the map takes the centre of the screen (driveUi.js).
+  if (drive) slot(4).appendChild(drive.panel);
+  else slot(4).innerHTML = '<p class="f-note">Drive planning is not available here.</p>';
+
+  // 6 · Report
+  slot(5).innerHTML = '<div class="f-report f-report-sum" data-report-sum></div><button type="button" class="f-primary f-openreport" data-r="open" aria-haspopup="dialog">Open the full report</button><div class="f-row f-wrap"><button type="button" data-r="print">Print / save as PDF</button><button type="button" data-r="json">Download JSON</button><button type="button" data-r="csv" title="Sun, power, Earth, DSN and link margin at every time step of the window">Time series (CSV)</button><button type="button" data-r="link">Copy link</button><button type="button" data-r="terrain">Terrain 3D ↗</button><button type="button" data-r="lumi">Ask Lumi</button></div><p class="f-note">For GIS and scripts: <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/API.md" target="_blank" rel="noopener">GeoTIFF lighting maps, day-by-day tables, Artemis III region outlines and the engine as a JavaScript module</a>.</p>';
+  const s5 = slot(5);
   // The full report opens as a column on the right that the 3D Moon and timeline make
   // room for (they shrink, nothing is covered); Expand widens it for reading or
   // printing. Full screen on phones and small tablets.
@@ -270,6 +275,9 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
 
   function go(i, { quiet = false } = {}) {
     if (i < 0 || i >= STEPS.length) return;
+    const DRIVE = STEPS.findIndex((x) => x.key === 'drive');
+    if (i === DRIVE) drive?.show();
+    else if (current === DRIVE && app.view === 'drive') actions.view?.('globe');
     current = i;
     visited.add(i);
     rail.querySelectorAll('.f-step').forEach((s) => { s.hidden = Number(s.dataset.step) !== i; });
@@ -426,6 +434,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
         ${(() => { const d = app.lastDispersion; return d && d.siteId === app.site.id && d.start === app.windowStartMs ? `<tr><td>Landing anywhere within ${d.radiusM >= 1000 ? `${d.radiusM / 1000} km` : `${d.radiusM} m`}: worst / typical</td><td>${pct(d.min)} / ${pct(d.p50)}</td></tr>` : ''; })()}
       </table>
       ${range ? `<p class="f-note">${esc(range)}: how much the exact landing point matters (positional sensitivity), not an error bar.</p>` : ''}
+      ${drive?.reportHtml() || ''}
       ${borderline(v).length ? `<p class="f-note"><b>Close to the line:</b> ${esc(borderline(v).join('; '))}. Small terrain or timing errors could change the screening result.</p>` : ''}
       <p class="f-note"><b>Not included in these numbers:</b> terrain error (LOLA heights and grid size), model simplifications (no thermal, dust or detailed radio losses) and your spacecraft assumptions. Checks against NASA data are in docs/VALIDATION.md (e.g. sunlight within a median 1.2 points of NASA Goddard's maps at the south-polar sites).</p>
       </div><div class="r-side">
@@ -493,6 +502,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
         averageSolarPowerW: r2(s.avgPowerW), batteryNeededKWh: r2(s.batteryKWh),
       },
       groundSlope: sl && sl.cell <= 1000 ? { degrees: r2(sl.slopeDeg), baselineM: Math.round(sl.baselineM) } : null,
+      drive: drive?.summary() || null,
       landingDispersion: d ? { radiusM: d.radiusM, samples: d.points.length, sunAndEarthTogether: { worst: r2(d.min), p10: r2(d.p10), median: r2(d.p50), best: r2(d.max) } } : null,
       flight: (() => { const f = flightNow(); return { route: f.route, model: 'patched conics planning model', launchSite: f.launchSite.name, launchUtc: new Date(f.launchMs).toISOString(), leaveEarthOrbitUtc: new Date(f.tliMs).toISOString(), lunarOrbitArrivalUtc: new Date(f.loiMs).toISOString(), doorToDoorDays: r2(f.doorToDoorDays), landerDeltaVKmS: r2(f.landerDv), landerDryKg: f.lander.dryKg, propellantKg: Math.round(f.propKg), burns: f.burns.map((b) => ({ burn: b.label, utc: new Date(b.t).toISOString(), deltaVKmS: r2(b.dv), by: b.byLander ? 'lander' : 'rocket', basis: b.basis })), modelInfo: f.model }; })(),
       spacecraft: app.config,
@@ -535,23 +545,26 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions }) {
     sub('date', day(app.windowStartMs));
     sub('check', v ? `${LIGHT[v.overall][0]} at touchdown` : '');
     sub('whatif', 'Nudge, slip, compare');
+    sub('drive', drive?.hasResult ? drive.subtitle() : 'Plan a drive from here');
     sub('report', 'Share or print');
+    drive?.refresh();
     if (current === 0) renderBest();
     if (current === 1) { renderDate(); cal.refresh(); }
     if (current === 2) renderVerdict();
-    if (current === 4) {
+    if (current === 5) {
       const range = document.querySelector('.xp-plan .p-range')?.textContent || '';
-      const k = `${app.site.lat},${app.site.lon}|${app.windowStartMs}|${app.windowDays}|${JSON.stringify(app.config)}|${getBestSpots().length}|${range}`;
+      const k = `${app.site.lat},${app.site.lon}|${app.windowStartMs}|${app.windowDays}|${JSON.stringify(app.config)}|${getBestSpots().length}|${range}|${drive?.summary()?.departUtc || ''}|${drive?.summary()?.routeKm || ''}`;
       if (force || k !== reportKey) {
         reportKey = k;
-        slot(4).querySelector('[data-report-sum]').innerHTML = reportSummaryHtml();
+        slot(5).querySelector('[data-report-sum]').innerHTML = reportSummaryHtml();
         const full = document.querySelector('#xp-report:not([hidden]) [data-report]');
         if (full) full.innerHTML = reportHtml();
       }
     }
   }
   let reportKey = '';
-  window.addEventListener('lsp-range', () => { if (current === 4) refresh(); });
+  window.addEventListener('lsp-range', () => { if (current === 5) refresh(); });
+  window.addEventListener('lsp-drive', () => refresh());
   window.addEventListener('lsp-terrain', () => { keys.verdict = null; if (current === 2) renderVerdict(); });
 
   go(0, { quiet: true });

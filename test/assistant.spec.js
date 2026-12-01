@@ -79,7 +79,10 @@ test('Ask Lumi handles small talk, flow steps and more questions', () => {
   assert.equal(ask('bye').kind, 'bye');
   assert.equal(ask('hello what is libration').term, 'libration', 'a greeting with a question answers the question');
   assert.deepEqual(ask('step 3'), { type: 'step', step: 2 });
-  assert.deepEqual(ask('open the report step'), { type: 'step', step: 4 });
+  assert.deepEqual(ask('open the report step'), { type: 'step', step: 5 });
+  assert.deepEqual(ask('step 6'), { type: 'step', step: 5 });
+  assert.deepEqual(ask('go to the drive step'), { type: 'step', step: 4 });
+  assert.deepEqual(ask('plan a drive'), { type: 'step', step: 4 });
   assert.equal(ask('print the report').type, 'report');
   assert.equal(ask('copy link').type, 'copyLink');
   assert.equal(ask('how far is the moon').term, 'distance');

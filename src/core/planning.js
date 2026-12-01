@@ -219,7 +219,7 @@ function runSync(gen) {
  * Resolves with the result, or null if `isCancelled()` turns true (a newer
  * request replaced this one).
  */
-async function runSliced(gen, { isCancelled = () => false, sliceMs = 25 } = {}) {
+export async function runSliced(gen, { isCancelled = () => false, sliceMs = 25 } = {}) {
   let t0 = performance.now();
   for (;;) {
     if (isCancelled()) return null;
