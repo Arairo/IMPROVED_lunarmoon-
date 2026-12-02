@@ -1741,6 +1741,32 @@ html[data-theme='light'] .rc { --rc-sun: #B87F00; --rc-earth: #2F7FE0; --rc-both
 .dv-k-steep { background: rgba(235, 70, 60, 0.75); }
 .dv-k-shadow { background: #1a2036; border: 1px solid #3b4566; }
 .dv-k-stop { background: #ffd60a; border-radius: 50% !important; }
+.dv-sure-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dv-lvl { padding: 3px 9px; border-radius: 999px; font: 700 11.5px var(--xp-font); white-space: nowrap; }
+.dv-lvl.is-high { background: rgba(48, 209, 88, 0.16); color: #30d158; }
+.dv-lvl.is-medium { background: rgba(255, 159, 10, 0.16); color: #ff9f0a; }
+.dv-lvl.is-low { background: rgba(255, 69, 58, 0.16); color: #ff453a; }
+html[data-theme='light'] .dv-lvl.is-high { color: #1f8a3b; } html[data-theme='light'] .dv-lvl.is-medium { color: #b25e00; } html[data-theme='light'] .dv-lvl.is-low { color: #c4271e; }
+.dv-sure-text { margin: 8px 0 0; font: 500 12.5px/1.45 var(--xp-font); color: var(--xp-ink); }
+.dv-sure-warn { margin: 6px 0 0; font: 600 12px/1.45 var(--xp-font); color: #ff9f0a; }
+.dv-busy { margin-top: 8px; }
+.dv-sure-list { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 5px; font: 400 12px/1.45 var(--xp-font); color: var(--xp-ink-2); }
+.dv-sure-list li { position: relative; padding-left: 20px; }
+.dv-sure-list li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.dv-sure-list li.ok::before { content: '✓'; color: #30d158; }
+.dv-sure-list li.est::before { content: '~'; color: #ff9f0a; }
+.dv-k-reach { background: transparent; border: 2px dashed #ffd60a; border-radius: 50% !important; }
+.dv-k-coarse { background: repeating-linear-gradient(135deg, #46506e 0 3px, #1e2538 3px 6px); }
+.xp-drive .dv-hint.is-warn { border-color: rgba(255, 159, 10, 0.6); background: rgba(40, 24, 6, 0.92); }
+.xp-drive .dv-hint .dv-dist { margin-left: 6px; color: #ffd60a; font-weight: 600; white-space: nowrap; }
+.dv-reach { margin: 8px 0 2px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 214, 10, 0.1); border: 1px solid rgba(255, 214, 10, 0.28); font: 500 12.5px/1.4 var(--xp-font); color: var(--xp-ink-2); }
+.dv-reach b { color: var(--xp-ink); }
+/* Opening the step: the map opens out of the 3D Moon (driveUi.js show()). */
+.xp-drive.dv-reveal { z-index: 40; animation: dvIris 0.72s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.xp-drive.dv-reveal .dv-canvas { animation: dvSettle 0.72s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes dvIris { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes dvSettle { from { transform: scale(1.12); filter: brightness(1.6); } to { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .xp-drive.dv-reveal, .xp-drive.dv-reveal .dv-canvas { animation: none; } }
 .xp-drive .dv-bar { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 16px; background: rgba(10, 14, 26, 0.9); border: 1px solid rgba(148, 163, 184, 0.22); }
 .xp-drive .dv-bar[hidden] { display: none; }
 .xp-drive .dv-play { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fbbf24; color: #1c1917; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35); }

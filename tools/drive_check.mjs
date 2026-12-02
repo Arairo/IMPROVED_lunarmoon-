@@ -17,7 +17,8 @@
 // 4. Wobble test. Slope change caused by the nudged terrain, against NASA's slope
 //    uncertainty (is the nudge the right size?), the 400 m height-error grid against the
 //    20 m one, and the wobble result for every test route.
-// Writes docs/validation/drive-check.{json,md}. Changes no app data.
+// Writes docs/validation/drive-check.{json,md} and public/data/drive_check_summary.json (the
+// numbers the Drive step quotes).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -259,6 +260,12 @@ const rec = {
 };
 const outDir = path.join(root, 'docs/validation');
 fs.writeFileSync(path.join(outDir, 'drive-check.json'), JSON.stringify(rec, null, 1));
+// The few numbers the Drive step's "How sure is this?" card quotes.
+fs.writeFileSync(path.join(dataDir, 'drive_check_summary.json'), JSON.stringify({
+  generated: rec.validationDateUtc, commit, quick: QUICK, details: 'docs/validation/drive-check.md',
+  slopes: { cells: slopeSummary.cells, rmsDeg: slopeSummary.rmsDeg, withinNasaErrShare: slopeSummary.withinNasaErrShare, missedAt20: slopeSummary.limits[20].missedBeyondErrShareOfSteep, missedAt15: slopeSummary.limits[15].missedBeyondErrShareOfSteep },
+  routes: routeSummary, sunlight: sunStats,
+}, null, 1));
 
 const pct = (v, k = 1) => (v == null ? '–' : `${(v * 100).toFixed(k)}%`);
 const L20 = slopeSummary.limits[20], L15 = slopeSummary.limits[15];

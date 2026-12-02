@@ -12,6 +12,9 @@ import { destination, toSouthPolar, fromSouthPolar } from '../core/geo.js';
 import { createDriveMap } from './driveMap.js';
 import { profileChart, driveTimelineChart } from './driveCharts.js';
 import { icon } from './icons.js';
+import { reducedMotion } from '../ui/motion.js';
+import { routeConfidence, DEFAULT_RUNS } from '../core/routeConfidence.js';
+import { loadErrGrid } from '../core/heightErr.js';
 
 const HOUR = 3600000, DAY = 86400000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -19,11 +22,12 @@ const when = (ms) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', mont
 const dur = (h) => (h >= 48 ? `${(h / 24).toFixed(1)} days` : h >= 1 ? `${h.toFixed(h >= 10 ? 0 : 1)} h` : `${Math.round(h * 60)} min`);
 const km = (m) => `${(m / 1000).toFixed(m >= 10000 ? 1 : 2)} km`;
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-const ZOOMS = [3000, 6000, 12000];
+/** Map half-widths: 6, 12, 24 and 48 km across (48 km shows the longest reach, 20 km, whole). */
+const ZOOMS = [3000, 6000, 12000, 24000];
 /** Drive planning needs the 20 m tiles: within ~160 km of the pole (about 84.7° S). */
 export const DRIVE_LAT = -84.6;
 
-export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
+export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe }) {
   const host = document.getElementById('globeViewport')?.parentElement;
   if (!host || !viewTabs) return null;
   const st = { vehicle: 'viper', goal: null, offsetH: 0, half: 3000, result: null, busy: false, run: 0, areaKey: '' };
@@ -48,7 +52,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     <canvas class="dv-canvas" aria-label="Map of the terrain around the landing site. Click to set where to drive."></canvas>
     <div class="dv-top"><div class="dv-hint" aria-live="polite"></div>
       <div class="dv-zoom" role="group" aria-label="Map size">${ZOOMS.map((z) => `<button type="button" data-z="${z}">${(2 * z) / 1000} km</button>`).join('')}</div></div>
-    <div class="dv-legend"><span><i class="dv-k-steep"></i> Too steep for this vehicle</span><span><i class="dv-k-shadow"></i> In shadow (during the replay)</span><span><i class="dv-k-stop"></i> Stop</span></div>
+    <div class="dv-legend"><span><i class="dv-k-reach"></i> How far this vehicle may go</span><span><i class="dv-k-steep"></i> Too steep for this vehicle</span><span><i class="dv-k-coarse"></i> No 20 m terrain (no routes)</span><span><i class="dv-k-shadow"></i> In shadow (during the replay)</span><span><i class="dv-k-stop"></i> Stop</span></div>
     <div class="dv-bar" hidden>
       <button type="button" class="dv-play" data-d="play" aria-label="Play the drive">${icon('play', 18)}</button>
       <input type="range" min="0" max="1000" value="0" data-d="scrub" aria-label="Drive time">
@@ -61,7 +65,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
   const bar = pane.querySelector('.dv-bar');
   const cap = pane.querySelector('.dv-cap');
   const scrub = pane.querySelector('[data-d="scrub"]');
-  const map = createDriveMap(canvas, { onPick: (p) => setGoal(p) });
+  const map = createDriveMap(canvas, { onPick: (p) => pick(p), onHover: (p) => hover(p) });
   // Keep the map clear of the hint above and the replay bar below.
   const fit = () => {
     const pr = pane.getBoundingClientRect();
@@ -77,10 +81,11 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
   panel.innerHTML = `
     <div class="f-card"><b>Vehicle</b>
       <div class="f-pills dv-veh" role="radiogroup" aria-label="Vehicle">${Object.entries(VEHICLES).map(([k, v]) => `<button type="button" role="radio" data-veh="${k}">${esc(v.short)}</button>`).join('')}</div>
+      <p class="dv-reach" data-reach></p>
       <p class="f-note" data-veh-note></p></div>
     <div class="f-card"><b>Where to?</b>
       <p class="f-note" data-goal>Click the map to set a destination, or:</p>
-      <div class="f-row f-wrap dv-quick"><select data-qd aria-label="Distance"><option value="0.5">0.5 km</option><option value="1">1 km</option><option value="2" selected>2 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="8">8 km</option></select>
+      <div class="f-row f-wrap dv-quick"><select data-qd aria-label="Distance">${[0.5, 1, 2, 3, 5, 8, 10, 15, 20].map((d) => `<option value="${d}"${d === 2 ? ' selected' : ''}>${d} km</option>`).join('')}</select>
       <select data-qa aria-label="Direction">${COMPASS.map((c, i) => `<option value="${i * 45}">${c}</option>`).join('')}</select>
       <button type="button" data-qset>Set</button></div>
       <label class="f-field" style="margin-top:10px">Leave
@@ -109,6 +114,11 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
   function renderControls() {
     panel.querySelectorAll('[data-veh]').forEach((b) => { const on = b.dataset.veh === st.vehicle; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
     $('[data-veh-note]').textContent = vehicle().note;
+    $('[data-reach]').innerHTML = `Plans up to <b>${vehicle().maxKm} km</b> from the landing site, on NASA’s 20 m terrain (within about 160 km of the south pole).`;
+    // Quick distances beyond this vehicle's reach can't be chosen.
+    const qd = $('[data-qd]');
+    [...qd.options].forEach((o) => { o.disabled = Number(o.value) > vehicle().maxKm; });
+    if (Number(qd.value) > vehicle().maxKm) qd.value = [...qd.options].filter((o) => !o.disabled).pop().value;
     $('[data-goal]').innerHTML = goalWords();
     $('[data-leave]').value = String(st.offsetH);
     if (![...$('[data-leave]').options].some((o) => o.value === String(st.offsetH))) {
@@ -118,8 +128,30 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     pane.querySelectorAll('[data-z]').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.z) === st.half));
     hint.innerHTML = !isPolar()
       ? 'Drive planning works near the south pole, where NASA’s 20 m terrain is loaded (within about 160 km of the pole). Pick a south-polar site in step 1.'
-      : st.goal ? `${esc(vehicle().label)} · ${goalWords().replace(' Click the map to move it.', '')}` : `<b>Click the map</b> to choose where the ${esc(vehicle().short)} should go.`;
+      : st.goal ? `${esc(vehicle().label)} · ${goalWords().replace(' Click the map to move it.', '')}` : `<b>Click the map</b> inside the ring to choose where the ${esc(vehicle().short)} should go (up to ${vehicle().maxKm} km).`;
+    hint.classList.remove('is-warn');
+    hintBase = hint.innerHTML;
   }
+
+  // ---- Pointer feedback: say why a spot can't be chosen before it is clicked ---------
+  let hintBase = '';
+  const whyNot = (p) => (!p.has20
+    ? 'No 20 m terrain there: routes are planned only on NASA’s 20 m data (within about 160 km of the south pole).'
+    : !p.inReach ? `Too far: the ${esc(vehicle().short)} is planned up to ${vehicle().maxKm} km from the landing site (this spot is ${km(p.distM)}).` : null);
+  function hover(p) {
+    if (!isPolar()) return;
+    const why = p && whyNot(p);
+    hint.classList.toggle('is-warn', !!why);
+    hint.innerHTML = why || (p && !st.goal ? `${hintBase} <span class="dv-dist">${km(p.distM)} from the landing site</span>` : hintBase);
+  }
+  function pick(p) {
+    const why = whyNot(p);
+    if (why) { hint.classList.add('is-warn'); hint.innerHTML = why; return; }
+    setGoal(p);
+  }
+  /** The smallest map that shows the vehicle's whole reach ring. */
+  const fitReach = () => ZOOMS.find((z) => z >= vehicle().maxKm * 1000 * 1.1) ?? ZOOMS[ZOOMS.length - 1];
+  const setReach = (animate, force = false) => map.setReach(vehicle().maxKm * 1000, `${vehicle().short}: up to ${vehicle().maxKm} km`, { animate, force });
 
   // ---- Terrain around the site --------------------------------------------------------
   const BASE = `${import.meta.env.BASE_URL}data`;
@@ -135,25 +167,78 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     st.areaKey = key;
     hint.textContent = 'Loading the 20 m terrain around the landing site…';
     const c = toSouthPolar(app.site.lat, app.site.lon), h = st.half;
-    const corners = [[-h, -h], [h, -h], [-h, h], [h, h]].map(([dx, dy]) => fromSouthPolar(c.x + dx, c.y + dy));
+    // Points no more than ~12 km apart: each loads the 20 m tiles within 10 km of it.
+    const k = Math.max(1, Math.ceil(h / 12000)), pts = [];
+    for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) pts.push(fromSouthPolar(c.x + (a * h) / k, c.y + (b * h) / k));
     let terrain = null;
-    try { terrain = await loadAround([app.site, ...corners]); } catch { terrain = null; }
+    try { terrain = await loadAround(pts); } catch { terrain = null; }
     if (key !== st.areaKey) return;
     if (!terrain) { st.areaKey = ''; hint.textContent = 'The terrain could not be loaded. Check the connection and open this step again.'; return; }
     map.setArea(terrain, app.site, st.half);
     map.setVehicleSlope(vehicle().maxSlopeDeg);
+    setReach(false);
     map.setGoal(st.goal);
     if (st.result) map.setRoute(st.result.route, st.result.sim.stops);
     renderControls();
   }
 
+  // ---- How sure? NASA's height error and the GitHub check's summary (loaded once) -----
+  let errGrid, checkSummary;
+  const errReady = () => (errGrid !== undefined ? Promise.resolve(errGrid) : loadErrGrid(`${BASE}/`).then((g) => (errGrid = g)));
+  const checkReady = () => (checkSummary !== undefined ? Promise.resolve(checkSummary)
+    : fetch(`${BASE}/drive_check_summary.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => (checkSummary = j)));
+
+  /** The wobble test for the current result, in the background; updates the card as it goes. */
+  async function checkSure(r, terrain) {
+    const run = st.run, stale = () => run !== st.run || st.result !== r;
+    r.conf = { busy: true, done: 0, runs: DEFAULT_RUNS };
+    renderSure();
+    const [eg] = await Promise.all([errReady(), checkReady()]);
+    if (stale()) return;
+    r.errSiteM = eg?.errAt(toSouthPolar(r.site.lat, r.site.lon).x, toSouthPolar(r.site.lat, r.site.lon).y) ?? null;
+    const conf = await runSliced(routeConfidence(terrain, r.site, r.goal, r.vehicle, r.route, {
+      errAt: eg?.errAt || null,
+      onRun: (k) => { if (!stale()) { r.conf.done = k; renderSure(); } },
+    }), { isCancelled: stale });
+    if (!conf || stale()) return;
+    r.conf = { ...conf, busy: false, errSource: eg ? 'nasa' : 'fallback' };
+    renderSure();
+    window.dispatchEvent(new Event('lsp-drive'));
+  }
+
+  function sureHtml(r) {
+    const c = r.conf, v = r.vehicle;
+    const lvl = c && !c.busy ? c.level : null;
+    const badge = lvl ? `<span class="dv-lvl is-${lvl}">${lvl === 'high' ? 'High confidence' : lvl === 'medium' ? 'Medium confidence' : 'Low confidence'}</span>` : '';
+    const nasa = checkSummary?.routes;
+    const plan = !c ? '' : c.busy
+      ? `<p class="f-note dv-busy">Re-planning on terrain nudged by NASA’s height error… ${c.done} of ${c.runs}</p>`
+      : `<p class="dv-sure-text">${esc(c.text)}</p>${c.tight ? `<p class="dv-sure-warn">! ${esc(c.tightText)}</p>` : ''}`;
+    return `<div class="f-card dv-sure" data-sure><div class="dv-sure-head"><b>How sure is this?</b>${badge}</div>
+      ${plan}
+      <ul class="dv-sure-list">
+        <li class="ok">Never steeper than ${v.maxSlopeDeg}° on any 20 m cell along the way (NASA LOLA terrain)</li>
+        <li class="ok">Sun and Earth checked every ${CHECKPOINT_M} m against the full skyline</li>
+        ${nasa ? `<li class="ok">Planner checked against NASA’s own 20 m slope map: on ${nasa.planned} test routes, ${(nasa.pointsOverLimitBeyondErrShare * 100).toFixed(nasa.pointsOverLimitBeyondErrShare < 0.001 ? 2 : 1)}% of points were steeper than the limit by more than NASA’s slope error</li>` : ''}
+        <li class="est">Heights here are known to about ±${r.errSiteM != null ? r.errSiteM.toFixed(1) : '0.2'} m (NASA’s error map); slopes to about ±0.5°</li>
+        <li class="est">Rocks, small craters and steps under about 20–40 m are not in any map of the pole</li>
+        <li class="est">Speeds are planning values, not measurements</li>
+      </ul>
+      <p class="f-note">A screening plan for choosing where to go, not a path to drive. <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/validation/drive-check.md" target="_blank" rel="noopener">How the planner was checked ↗</a></p></div>`;
+  }
+  function renderSure() {
+    const el = resultEl.querySelector('[data-sure]');
+    if (el && st.result) el.outerHTML = sureHtml(st.result);
+  }
+
   // ---- Planning -------------------------------------------------------------------------
   function setGoal(p) {
     st.goal = { lat: p.lat, lon: p.lon };
-    // Zoom the map out if the destination would be off it.
+    // Fit the map to the drive: the smallest size that shows both ends with room around.
     const a = toSouthPolar(app.site.lat, app.site.lon), b = toSouthPolar(p.lat, p.lon);
-    const need = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 1.15;
-    if (need > st.half) { st.half = ZOOMS.find((z) => z >= need) ?? ZOOMS[ZOOMS.length - 1]; if (app.view === 'drive') ensureArea(); }
+    const need = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 1.25;
+    const fit = ZOOMS.find((z) => z >= need) ?? ZOOMS[ZOOMS.length - 1];
+    if (fit !== st.half) { st.half = fit; if (app.view === 'drive') ensureArea(); }
     map.setGoal(st.goal);
     renderControls();
     plan();
@@ -185,10 +270,11 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
       if (stale() || app.site !== site) return;
       const sim = study.sens.find((x) => x.offsetH === 0).sim;
       st.result = { route, cps, study, sim, vehicle: v, vehicleId: st.vehicle, departMs, site: { ...site }, goal: { ...goal } };
-      map.setRoute(route, sim.stops);
+      map.setRoute(route, sim.stops, { animate: true });
       renderResult();
       status('');
       window.dispatchEvent(new Event('lsp-drive'));
+      checkSure(st.result, terrain);
     } finally {
       if (!stale()) { st.busy = false; renderControls(); }
     }
@@ -225,6 +311,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
         <div><small>Steepest</small><b>${route.maxGradeDeg.toFixed(1)}°</b><span>limit ${v.maxSlopeDeg}°</span></div>
         <div><small>Stops</small><b>${sim.stops.length}</b><span>${sim.stops.length ? `longest dark ${dur(sim.longestDarkH)}` : 'none'}</span></div>
       </div>
+      ${sureHtml(r)}
       <div class="f-row f-wrap"><button type="button" class="f-primary" data-watch>${icon('play', 14)} Watch the drive</button><button type="button" data-3d>${icon('mountain', 14)} In Terrain 3D ↗</button></div>
       ${profileChart(route, sim)}
       ${driveTimelineChart(sim, v)}
@@ -321,7 +408,18 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
 
   // ---- Wiring -------------------------------------------------------------------------------
   panel.querySelectorAll('[data-veh]').forEach((b) => b.addEventListener('click', () => {
-    st.vehicle = b.dataset.veh; map.setVehicleSlope(vehicle().maxSlopeDeg); renderControls(); if (st.goal) plan();
+    st.vehicle = b.dataset.veh; map.setVehicleSlope(vehicle().maxSlopeDeg);
+    // A destination beyond the new vehicle's reach is dropped (with a word why).
+    let dropped = false;
+    if (st.goal && app.site) {
+      const a = toSouthPolar(app.site.lat, app.site.lon), g = toSouthPolar(st.goal.lat, st.goal.lon);
+      if (Math.hypot(g.x - a.x, g.y - a.y) > vehicle().maxKm * 1000) { st.goal = null; st.result = null; map.setGoal(null); map.setRoute(null); resultEl.innerHTML = ''; stopReplay(); dropped = true; }
+    }
+    if (!st.goal) { const z = fitReach(); if (z !== st.half) { st.half = z; if (app.view === 'drive') ensureArea(); } }
+    setReach(true);
+    renderControls();
+    if (dropped) { hint.classList.add('is-warn'); hint.innerHTML = `The destination was beyond the ${esc(vehicle().short)}’s ${vehicle().maxKm} km reach. Click inside the ring to choose a new one.`; }
+    if (st.goal) plan();
   }));
   $('[data-qset]').addEventListener('click', () => {
     if (!isPolar()) return;
@@ -332,13 +430,46 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
   $('[data-plan]').addEventListener('click', () => plan());
   pane.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => { st.half = Number(b.dataset.z); ensureArea(); renderControls(); }));
 
-  function show() { switchSubView('drive'); }
+  // ---- Opening the step: from the Moon down to the map ---------------------------------
+  // The 3D Moon flies to the landing site while the terrain loads, then the map opens out
+  // of it (an iris from the centre) and the reach ring draws itself. Skipped in efficient
+  // mode, for reduced motion, and when the Moon is not on screen.
+  let revealing = false, opening = null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function show() {
+    if (app.view === 'drive' || opening) return opening;
+    const globe = getGlobe?.();
+    const globeOn = app.view === 'globe' && !document.getElementById('globeViewport')?.classList.contains('hidden');
+    if (reducedMotion() || !globe || !globeOn || !app.site) { switchSubView('drive'); return null; }
+    if (!st.goal && !st.result) st.half = fitReach();
+    opening = (async () => {
+      globe.flyToSite(app.site);
+      st.areaKey = '';
+      const ready = isPolar() ? ensureArea() : Promise.resolve();
+      await Promise.all([wait(850), ready.catch(() => {})]);
+      if (app.view !== 'globe') return; // the person moved on meanwhile
+      // The map opens over the Moon (still showing underneath), then takes over.
+      revealing = true;
+      pane.classList.remove('hidden');
+      pane.classList.add('dv-reveal');
+      map.draw();
+      if (map.area) setReach(true, true);
+      await wait(720);
+      pane.classList.remove('dv-reveal');
+      switchSubView('drive');
+      revealing = false;
+    })().finally(() => { opening = null; });
+    return opening;
+  }
   window.addEventListener('lsp-view', (e) => {
     const on = e.detail === 'drive';
     pane.classList.toggle('hidden', !on);
     tab.classList.toggle('is-on', on);
     tab.setAttribute('aria-selected', String(on));
-    if (on) { ensureArea(); requestAnimationFrame(() => map.draw()); } else play(false);
+    if (on) {
+      if (!st.goal && !st.result && !revealing && st.areaKey === '') st.half = fitReach();
+      ensureArea(); requestAnimationFrame(() => map.draw());
+    } else play(false);
   });
 
   // A new site or date makes the old drive stale.
@@ -385,6 +516,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
       climbM: Math.round(r.route.climbM), descentM: Math.round(r.route.descentM), steepestDeg: +r.route.maxGradeDeg.toFixed(1), slopeLimitDeg: r.vehicle.maxSlopeDeg,
       totalHours: +r.sim.totalH.toFixed(2), movingHours: +r.sim.drivingH.toFixed(2), stops: r.sim.stops.map((s) => ({ alongKm: +(s.distM / 1000).toFixed(2), hours: +s.hours.toFixed(2), darkHours: +s.darkHours.toFixed(2), reason: s.reason, tooLongInDark: s.tooLongDark })),
       sensitivity: r.study.sens.map((x) => ({ leaveOffsetH: x.offsetH, arrives: x.sim.arrived, hours: x.sim.arrived ? +x.sim.totalH.toFixed(2) : null, safe: isSafe(x.sim) })),
+      confidence: r.conf && !r.conf.busy ? { level: r.conf.level, summary: r.conf.text, rePlans: r.conf.runs, gotThrough: r.conf.found, sameLine: r.conf.sameLine, sameLineToleranceM: r.conf.toleranceM, slopeMarginDeg: +r.conf.marginDeg.toFixed(1), heightError: r.conf.errSource === 'nasa' ? 'NASA LDEM_80S_20MPP_ADJ_ERR (400 m average)' : '1 m everywhere (NASA error map not loaded)' } : null,
       method: `A* on a ${r.route.cellM} m grid of LOLA ${r.route.finestM} m terrain, slope limit ${r.vehicle.maxSlopeDeg}°, cost weights slope ${COST.slope} / climb ${COST.climb}; timing in ${STEP_MIN}-min steps with full LOLA skylines every ${CHECKPOINT_M} m. A planning sketch: 20 m terrain cannot show boulders or small steps.`,
       path: r.route.points.filter((_, i, a) => i % Math.max(1, Math.round(a.length / 60)) === 0 || i === a.length - 1).map((p) => [+p.lat.toFixed(5), +p.lon.toFixed(5)]),
     };
@@ -396,6 +528,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep }) {
     return `<section class="r-sec r-drive"><h3>Drive: ${esc(r.vehicle.label)}</h3>
       <p><b>${vd.head}.</b> ${esc(vd.text)} ${km(r.route.lengthM)} from the landing site, leaving ${when(r.sim.departMs)}${r.sim.arriveMs ? `, arriving ${when(r.sim.arriveMs)} (${dur(r.sim.totalH)}, ${dur(r.sim.drivingH)} moving)` : ''}; steepest ${r.route.maxGradeDeg.toFixed(1)}° (limit ${r.vehicle.maxSlopeDeg}°), ${r.sim.stops.length} stop${r.sim.stops.length === 1 ? '' : 's'}.</p>
       ${profileChart(r.route, r.sim)}${driveTimelineChart(r.sim, r.vehicle)}
+      ${r.conf && !r.conf.busy ? `<p><b>How sure: ${r.conf.level}.</b> ${esc(r.conf.text)}${r.conf.tight ? ` ${esc(r.conf.tightText)}` : ''}</p>` : ''}
       <p class="f-note">A planning sketch on 20 m terrain: it cannot show boulders or small steps.</p></section>`;
   }
 

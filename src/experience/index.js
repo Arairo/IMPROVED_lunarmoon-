@@ -191,7 +191,7 @@ export function initExperience(api) {
   const mapLayers = mountLayers({ getGlobe, viewTabs: toolRow || viewTabs, app, setMarksVisible: (on) => api.setMarksVisible?.(on) });
   const flight = mountFlight({ app, viewTabs, switchSubView: api.switchSubView, setTime });
   // Step 5 opens the drive map; the Drive tab above the Moon opens step 5.
-  const drive = mountDrive({ app, viewTabs, switchSubView: api.switchSubView, openStep: () => flow?.go(4, { quiet: true }) });
+  const drive = mountDrive({ app, viewTabs, switchSubView: api.switchSubView, getGlobe, openStep: () => flow?.go(4, { quiet: true }) });
 
   const controlsCoach = createSpotlight([
     {

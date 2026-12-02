@@ -1,6 +1,8 @@
 // The Drive view's map: shaded relief of the LOLA 20 m terrain around the landing site,
-// ground too steep for the vehicle tinted red, the route, its stops, and (in the replay)
-// the rover and the shadows at that moment.
+// ground too steep for the vehicle tinted red, how far the vehicle may go (a ring, dimmed
+// outside), where there is no 20 m terrain (hatched), the route, its stops, and (in the
+// replay) the rover and the shadows at that moment. The ring and the route draw
+// themselves in, except in efficient mode or when the system asks to reduce motion.
 //
 // Shadows: every map cell looks toward the Sun across the terrain on the map, and the
 // Sun must also clear the skyline beyond the map (one far skyline from the landing site,
@@ -11,12 +13,30 @@ import { fromSouthPolar, toSouthPolar, enuBasis } from '../core/geo.js';
 import { computeHorizon, horizonAt } from '../core/horizon.js';
 import { moonFixedState, topocentric } from '../core/ephemeris.js';
 import { RAD } from '../core/constants.js';
+import { reducedMotion } from '../ui/motion.js';
 
 const R = 1737400;
 
-export function createDriveMap(canvas, { onPick } = {}) {
+export function createDriveMap(canvas, { onPick, onHover } = {}) {
   const ctx = canvas.getContext('2d');
   let area = null;
+  let reach = null; // { m, label }
+  // Draw-in progress (0..1) of the reach ring and of the route.
+  const anim = { ring: 1, route: 1 };
+  const raf = {};
+  function animate(key, ms) {
+    cancelAnimationFrame(raf[key]);
+    if (reducedMotion()) { anim[key] = 1; draw(); return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms);
+      anim[key] = 1 - (1 - t) ** 3; // ease out
+      draw();
+      if (t < 1) raf[key] = requestAnimationFrame(step);
+    };
+    anim[key] = 0;
+    raf[key] = requestAnimationFrame(step);
+  }
   let maxSlope = 15;
   let route = null, stops = [], goal = null;
   let roverS = null, sunNow = null;
@@ -24,10 +44,11 @@ export function createDriveMap(canvas, { onPick } = {}) {
   const base = document.createElement('canvas');
 
   // ---- Terrain around the site -------------------------------------------------
-  function setArea(terrain, site, halfM, n = 240) {
+  function setArea(terrain, site, halfM, n = halfM >= 12000 ? 360 : 240) {
     const c = toSouthPolar(site.lat, site.lon);
     const cell = (2 * halfM) / n;
     const h = new Float32Array(n * n);
+    const coarse = new Uint8Array(n * n); // 1 where there is no 20 m terrain
     let finest = Infinity, hmax = -Infinity;
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
@@ -36,6 +57,7 @@ export function createDriveMap(canvas, { onPick } = {}) {
         const s = terrain.heightAt(p.lat, p.lon);
         const v = s ? s.height : NaN;
         h[j * n + i] = v;
+        coarse[j * n + i] = !s || s.cell > 20 ? 1 : 0;
         if (s && s.cell < finest) finest = s.cell;
         if (v > hmax) hmax = v;
       }
@@ -43,7 +65,7 @@ export function createDriveMap(canvas, { onPick } = {}) {
     // Far skyline from the landing site, starting where the map ends.
     const far = computeHorizon(terrain, site.lat, site.lon, { mastHeight: 2, azStepDeg: 2, minDistM: halfM * 1.45 }); // past the map's corners (1.41 x half)
     const ground = terrain.heightAt(site.lat, site.lon);
-    area = { site, cx: c.x, cy: c.y, half: halfM, n, cell, h, hmax, finest, far: { elevations: far.elevations }, siteCtx: { lat: site.lat, lon: site.lon, height: (ground?.height ?? 0) + 2, basis: enuBasis(site.lat, site.lon) } };
+    area = { site, cx: c.x, cy: c.y, half: halfM, n, cell, h, coarse, hmax, finest, far: { elevations: far.elevations }, siteCtx: { lat: site.lat, lon: site.lon, height: (ground?.height ?? 0) + 2, basis: enuBasis(site.lat, site.lon) } };
     mask = null; maskKey = '';
     paintBase();
     draw();
@@ -76,6 +98,8 @@ export function createDriveMap(canvas, { onPick } = {}) {
         let r = 34 + 170 * shade, g = 36 + 168 * shade, bl = 42 + 160 * shade;
         if (s.deg > maxSlope) { const a = 0.5; r = r * (1 - a) + 235 * a; g = g * (1 - a) + 70 * a; bl = bl * (1 - a) + 60 * a; }
         if (mask && !mask[k]) { r *= 0.42; g *= 0.46; bl = bl * 0.55 + 18; }
+        // No 20 m terrain here (no routes): blue-grey diagonal hatching.
+        if (area.coarse[k]) { const stripe = (i + j) % 8 < 3; r = r * 0.45 + (stripe ? 70 : 30); g = g * 0.45 + (stripe ? 90 : 40); bl = bl * 0.45 + (stripe ? 130 : 70); }
         img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = bl; img.data[o + 3] = 255;
       }
     }
@@ -155,9 +179,12 @@ export function createDriveMap(canvas, { onPick } = {}) {
     ctx.drawImage(base, v.ox, v.oy, v.size, v.size);
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.strokeRect(v.ox + 0.5, v.oy + 0.5, v.size - 1, v.size - 1);
+    if (reach && area.site) drawReach(v);
 
     if (route) {
       const pts = route.points.map((p) => toPx(p.x, p.y));
+      // While the route draws itself in, only the part up to `traced` metres shows.
+      const traced = anim.route < 1 ? anim.route * route.lengthM : null;
       const line = (upto, color, width) => {
         ctx.beginPath();
         let started = false;
@@ -167,10 +194,12 @@ export function createDriveMap(canvas, { onPick } = {}) {
         }
         ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
       };
-      line(null, 'rgba(0,0,0,0.6)', 7);
-      line(null, 'rgba(255,255,255,0.85)', 3);
+      line(traced, 'rgba(0,0,0,0.6)', 7);
+      line(traced, 'rgba(255,255,255,0.85)', 3);
+      if (traced != null) { const p = pointAtS(traced), [px, py] = toPx(p.x, p.y); ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
       if (roverS != null) { line(roverS, 'rgba(0,0,0,0.6)', 7); line(roverS, '#ffb300', 3.5); }
       for (const st of stops) {
+        if (traced != null && st.distM > traced) continue; // stops appear as the trace passes them
         const [px, py] = toPx(st.x, st.y);
         ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
         ctx.fillStyle = st.tooLongDark ? '#ff453a' : '#ffd60a'; ctx.fill();
@@ -199,6 +228,30 @@ export function createDriveMap(canvas, { onPick } = {}) {
       ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffb300'; ctx.stroke();
     }
     compassAndScale(v);
+  }
+
+  /** Dim the map beyond the vehicle's reach, and draw the reach ring (drawing itself in). */
+  function drawReach(v) {
+    const s = toSouthPolar(area.site.lat, area.site.lon);
+    const [cx, cy] = toPx(s.x, s.y);
+    const r = (reach.m / (2 * area.half)) * v.size;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(v.ox, v.oy, v.size, v.size); ctx.clip();
+    if (r < v.size * 0.75) {
+      ctx.beginPath(); ctx.rect(v.ox, v.oy, v.size, v.size); ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
+      ctx.fillStyle = `rgba(5,7,12,${0.55 * anim.ring})`; ctx.fill('evenodd');
+    }
+    const a0 = -Math.PI / 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a0 + 2 * Math.PI * anim.ring);
+    ctx.setLineDash([7, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,214,10,0.9)'; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    if (anim.ring >= 1 && cy - r > v.oy + 10) {
+      ctx.font = '600 12px -apple-system, Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+      const t = reach.label, w = ctx.measureText(t).width + 14;
+      ctx.fillStyle = 'rgba(5,7,12,0.8)'; ctx.fillRect(cx - w / 2, cy - r - 11, w, 20);
+      ctx.fillStyle = '#ffd60a'; ctx.fillText(t, cx, cy - r + 3);
+    }
   }
 
   function label(x, y, text) {
@@ -230,7 +283,7 @@ export function createDriveMap(canvas, { onPick } = {}) {
     ctx.textBaseline = 'alphabetic';
     ctx.restore();
     // Scale bar
-    const km = area.half >= 5000 ? 2 : area.half >= 2500 ? 1 : 0.5;
+    const km = area.half >= 20000 ? 10 : area.half >= 10000 ? 5 : area.half >= 5000 ? 2 : area.half >= 2500 ? 1 : 0.5;
     const len = ((km * 1000) / (2 * area.half)) * v.size;
     const bx = v.ox + 14, by = v.oy + v.size - 16;
     ctx.fillStyle = 'rgba(5,7,12,0.7)'; ctx.fillRect(bx - 6, by - 16, len + 12, 24);
@@ -254,8 +307,28 @@ export function createDriveMap(canvas, { onPick } = {}) {
     const px = e.clientX - r.left, py = e.clientY - r.top;
     if (px < v.ox || py < v.oy || px > v.ox + v.size || py > v.oy + v.size) return;
     const { x, y } = fromPx(px, py);
-    onPick(fromSouthPolar(x, y));
+    const p = probe(px, py);
+    onPick({ ...fromSouthPolar(x, y), inReach: p?.inReach ?? true, has20: p?.has20 ?? true, distM: p?.distM ?? 0 });
   });
+  /** What is under the pointer: distance from the landing site, whether 20 m terrain is there. */
+  function probe(px, py) {
+    const v = view();
+    if (px < v.ox || py < v.oy || px > v.ox + v.size || py > v.oy + v.size) return null;
+    const { x, y } = fromPx(px, py);
+    const s = toSouthPolar(area.site.lat, area.site.lon);
+    const i = Math.floor(((x - (area.cx - area.half)) / (2 * area.half)) * area.n), j = Math.floor((((area.cy + area.half) - y) / (2 * area.half)) * area.n);
+    const k = Math.min(area.n - 1, Math.max(0, j)) * area.n + Math.min(area.n - 1, Math.max(0, i));
+    const distM = Math.hypot(x - s.x, y - s.y);
+    return { x, y, distM, inReach: !reach || distM <= reach.m, has20: !area.coarse[k] };
+  }
+  canvas.addEventListener('pointermove', (e) => {
+    if (!area || !onHover) return;
+    const r = canvas.getBoundingClientRect();
+    const p = probe(e.clientX - r.left, e.clientY - r.top);
+    canvas.style.cursor = !p ? '' : p.inReach && p.has20 ? 'crosshair' : 'not-allowed';
+    onHover(p);
+  });
+  canvas.addEventListener('pointerleave', () => { canvas.style.cursor = ''; onHover?.(null); });
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => draw()) : null;
   ro?.observe(canvas);
 
@@ -265,10 +338,18 @@ export function createDriveMap(canvas, { onPick } = {}) {
     clearArea() { area = null; mask = null; maskKey = ''; route = null; stops = []; roverS = null; draw(); },
     setInsets(t, b) { if (t !== insets.top || b !== insets.bottom) { insets = { top: t, bottom: b }; draw(); } },
     setVehicleSlope(deg) { if (deg !== maxSlope) { maxSlope = deg; paintBase(); draw(); } },
-    setRoute(r, st = []) {
+    setRoute(r, st = [], { animate: anim0 = false } = {}) {
+      const fresh = r && r !== route;
       route = r;
       stops = (st || []).map((x) => ({ ...x, ...(toSouthPolar(x.lat, x.lon)) }));
-      draw();
+      if (fresh && anim0) animate('route', Math.min(1800, 700 + r.lengthM / 10));
+      else { if (fresh || !r) { cancelAnimationFrame(raf.route); anim.route = 1; } draw(); } // the same route again keeps drawing in
+    },
+    /** How far the vehicle may go (m) and the ring's label; `animate` draws the ring in. */
+    setReach(m, labelText, { animate: anim0 = false, force = false } = {}) {
+      const changed = !reach || reach.m !== m || reach.label !== labelText;
+      reach = m ? { m, label: labelText } : null;
+      if ((changed || force) && anim0 && reach) animate('ring', 650); else draw();
     },
     setGoal(g) { goal = g; draw(); },
     setRover(s, ms) { roverS = s; setTime(ms); draw(); },

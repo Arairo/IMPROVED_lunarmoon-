@@ -94,7 +94,7 @@ export function slopeGrid(g) {
 // weights are planning choices (no published lunar values), shown in the result.
 export const COST = { slope: 1.5, climb: 8 };
 
-function stepCost(d, dz, cellSlopeDeg, maxSlopeDeg) {
+export function stepCost(d, dz, cellSlopeDeg, maxSlopeDeg) {
   const grade = Math.atan(Math.abs(dz) / d) * RAD;
   if (grade > maxSlopeDeg || cellSlopeDeg > maxSlopeDeg) return Infinity;
   const f = cellSlopeDeg / maxSlopeDeg;

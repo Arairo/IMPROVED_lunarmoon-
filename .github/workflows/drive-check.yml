@@ -5,7 +5,8 @@ name: Drive accuracy check
 # Barker et al. 2023) and the 60 m average-sunlight map (PGDA product 69). Also builds
 # the 400 m height-error grid the app's wobble test uses (tools/drive_check_fetch.py).
 # Reads windows of NASA's cloud-optimised GeoTIFFs; no big download.
-# Commits docs/validation/drive-check.{json,md} and public/data/sp_height_err.*.
+# Commits docs/validation/drive-check.{json,md}, public/data/drive_check_summary.json
+# and public/data/sp_height_err.*.
 on:
   workflow_dispatch:
     inputs:
@@ -57,7 +58,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/validation/drive-check.json docs/validation/drive-check.md public/data/sp_height_err.json public/data/sp_height_err.u8z
+          git add docs/validation/drive-check.json docs/validation/drive-check.md public/data/drive_check_summary.json public/data/sp_height_err.json public/data/sp_height_err.u8z
           git commit -m "Drive accuracy check: results and height-error grid" || echo "Nothing changed"
           git pull --rebase -q origin "$GITHUB_REF_NAME"
           git push
