@@ -211,6 +211,10 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     await page.waitForSelector('[data-go="4"]', { state: 'attached' });
     await goStep(page, 4);
     await page.waitForFunction(() => !document.getElementById('driveViewport')?.classList.contains('hidden'), null, { timeout: 30000 });
+    // The vehicle's reach is stated before anything is planned, and quick distances beyond it are disabled.
+    const reach = await page.$eval('[data-reach]', (e) => e.innerText);
+    assert(/up to 15 km/.test(reach), `reach ${reach}`);
+    assert(await page.$eval('[data-qd] option[value="20"]', (o) => o.disabled), 'a 20 km quick distance is disabled for a 15 km vehicle');
     await page.$eval('[data-veh="ltvCrew"]', (b) => b.click());
     await page.selectOption('[data-qd]', '1');
     await page.selectOption('[data-qa]', '270');
@@ -220,6 +224,10 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     assert(/Arrives|Does not get there|Too long in the dark/.test(verdict), `verdict ${verdict}`);
     const charts = await page.$$eval('[data-result] figure.rc', (f) => f.length);
     assert(charts === 2, `charts ${charts}`);
+    // How sure: the wobble test finishes with a level and says what it did.
+    await page.waitForFunction(() => document.querySelector('[data-sure] .dv-lvl'), null, { timeout: 120000 });
+    const sure = await page.$eval('[data-sure]', (e) => e.innerText.replace(/\s+/g, ' '));
+    assert(/(High|Medium|Low) confidence/.test(sure) && /re-plans/.test(sure) && /not a path to drive/.test(sure), `sure ${sure}`);
     // Replay moves the rover and the clock.
     await page.$eval('[data-d="scrub"]', (i) => { i.value = '700'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     const cap = await page.$eval('.dv-cap', (e) => e.innerText);
@@ -241,6 +249,20 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     assert(/km, steepest/.test(sum) && !e3.length, `${sum} ${e3.join(' | ')}`);
     await ctx.close();
     return `${verdict.slice(0, 60)}… · Terrain 3D: ${sum.slice(0, 50)}…`;
+  });
+
+  await check('Efficient mode: remembered, no animations or transitions', async () => {
+    const { ctx, page, errors } = await open(browser, '#pro&id=ridge');
+    await page.waitForSelector('[data-x="settings"]');
+    await page.$eval('[data-x="settings"]', (b) => b.click());
+    await page.evaluate(() => [...document.querySelectorAll('.xp-menu:not([hidden]) button')].find((b) => /Efficient mode/.test(b.textContent)).click());
+    const on = await page.evaluate(() => [document.documentElement.hasAttribute('data-efficient'), parseFloat(getComputedStyle(document.querySelector('.xp-chip')).transitionDuration)]);
+    assert(on[0] && on[1] < 0.001, `efficient ${JSON.stringify(on)}`);
+    await page.reload({ waitUntil: 'load' });
+    assert(await page.evaluate(() => document.documentElement.hasAttribute('data-efficient')), 'remembered after reload');
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return 'on, remembered';
   });
 
   await check('Phone size (iPhone 14): no sideways scroll, Check step reachable', async () => {

@@ -123,7 +123,9 @@ for (const A of areas) {
     limits: Object.fromEntries(LIMITS.map((L) => [L, { ...cls[L], missedShareOfSteep: r2(cls[L].missed / Math.max(1, cls[L].nasaSteep), 4), falseAlarmShare: r2(cls[L].falseAlarm / Math.max(1, cls[L].cells), 4) }])),
   };
   slopeRows.push(row);
-  agg.ours.push(...d.filter((_, q) => q % 7 === 0)); agg.method.push(...dm.filter((_, q) => q % 7 === 0));
+  // Every 7th cell for the pooled numbers (a spread of millions of values would overflow the call stack).
+  for (let q = 0; q < d.length; q += 7) agg.ours.push(d[q]);
+  for (let q = 0; q < dm.length; q += 7) agg.method.push(dm[q]);
   agg.within += within; agg.n += d.length;
   for (const L of LIMITS) for (const k of ['nasaSteep', 'missed', 'missedBeyondErr', 'falseAlarm', 'cells']) agg.cls[L][k] += cls[L][k];
   console.log(`slopes ${A.id}: ${row.cells} cells, bias ${row.biasDeg}°, rms ${row.rmsDeg}° (method only ${row.methodOnlyRmsDeg}°), within NASA error ${(row.withinNasaErrShare * 100).toFixed(1)}%, 20°: missed ${row.limits[20].missed}/${row.limits[20].nasaSteep}`);

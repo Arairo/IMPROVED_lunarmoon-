@@ -42,14 +42,17 @@ One kilometre, or one bad landing, can decide a mission. Lunar Site Planner show
 
 ## Drive: where, and when, to go after touchdown
 
-Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain is loaded), step 5 plans a short drive from the landing site. The centre becomes a map of the terrain around the site, with ground too steep for the chosen vehicle in red. Click it to set a destination.
+Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain is loaded), step 5 plans a short drive from the landing site. Opening the step flies the 3D Moon down to the site and opens a map of the terrain around it, with ground too steep for the chosen vehicle in red and a ring showing how far that vehicle may go (15 km for a VIPER-class rover, 20 km for a crewed rover driven from Earth, 2 km on foot). Click inside the ring to set a destination; the map says why before you click if a spot is too far or has no 20 m terrain.
 
 - **Where:** the cheapest route on the 20 m terrain that never goes steeper than the vehicle's limit, along the way or across the ground. Steeper ground and climbing cost more; the zig-zags are pulled straight only where that stays within the limit ([`src/core/route.js`](src/core/route.js)).
 - **When:** shadows at the pole move about as fast as a rover drives. The drive is played forward in 15-minute steps: the vehicle moves only in sunlight (and, if it is driven from Earth, with Earth in view), checked with the full LOLA skyline at points every 250 m, and waits otherwise. Every stop is checked against how long the vehicle lasts in the dark ([`src/core/drive.js`](src/core/drive.js)).
 - **Results:** arrives safely / with care / too long in the dark / does not get there; distance, time, steepest stretch, stops; a height profile coloured by steepness; a when-it-moves timeline; what happens if you leave up to 4 h earlier or later; and the fastest safe start in the next 30 days.
 - **Watch it:** a replay moves the rover while the real shadows sweep across the map, and **In Terrain 3D** replays it on the 3D terrain with the Sun following the drive. The route goes into the report, the JSON and the share link.
 - **Vehicles:** VIPER-class rover (15°, ~0.9 km a day, needs Sun and Earth), crewed rover (LTV) driven from Earth or with astronauts (20°), and astronauts on foot (15°, within ~2 km). Limits and sources: [docs/research](docs/research/terrain-resolution-and-rover-routes.md).
+- **How sure is this?** Every plan is re-planned 20 times on terrain nudged by NASA's own height-error map (LDEM_80S_20MPP_ADJ_ERR): if the route keeps its line, it doesn't hinge on detail finer than the data can pin down ([`src/core/routeConfidence.js`](src/core/routeConfidence.js)). The card under each plan says what is checked, what is estimated, and the result for that route. The planner itself is checked against NASA's 20 m slope map and the 60 m sunlight map: [docs/validation/drive-check.md](docs/validation/drive-check.md).
 - **Limits, stated in the app:** 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive blind. The cost weights are our own choice (no published lunar values). Earth in view is geometry, not a radio link.
+
+**Efficient mode** (Settings, the ⚡ button in Beginner mode and in Terrain 3D) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
 
 ## Flight: from the launch pad to touchdown
 
