@@ -18,8 +18,8 @@ import { flightTimeline } from './flightPacing.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 import { evaluate } from '../core/analysis.js';
 import { moonFixedState } from '../core/ephemeris.js';
+import { reducedMotion, efficient, setEfficient } from '../ui/motion.js';
 const moonThumbs = () => import('../scene/moonThumb.js');
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const DAY = 86400000;
 const R = 1737400;
@@ -367,6 +367,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
       <nav class="w-path" aria-label="Mission chapters"></nav>
       <button type="button" class="xp-chip xp-icon-btn" data-a="read" aria-pressed="false" title="Read each step aloud" aria-label="Read aloud">${icon('speech', 16)}</button>
       <button type="button" class="xp-chip xp-icon-btn" data-a="sound" data-sound-label aria-label="Mute sounds" title="Sound on / off"></button>
+      <button type="button" class="xp-chip xp-icon-btn" data-a="efficient" aria-pressed="${efficient()}" aria-label="Efficient mode: no animations" title="Efficient mode: no animations or visual extras">${icon('zap', 16)}</button>
       <button type="button" class="xp-chip xp-icon-btn" data-a="theme" data-theme-label aria-label="Switch light or dark mode" title="Light / dark"></button>
       <button type="button" class="xp-chip" data-a="pro">Professional mode</button>
     </div>
@@ -384,6 +385,9 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
   root.querySelector('[data-a="pro"]').addEventListener('click', () => onOpenPro(st.site, st.startMs, false));
   root.querySelector('[data-a="theme"]').addEventListener('click', onToggleTheme);
   root.querySelector('[data-a="sound"]').addEventListener('click', () => onToggleSound?.());
+  const effBtn = root.querySelector('[data-a="efficient"]');
+  effBtn.addEventListener('click', () => setEfficient(!efficient()));
+  window.addEventListener('lsp-efficient', () => effBtn.setAttribute('aria-pressed', String(efficient())));
   syncSoundLabels();
   backBtn.addEventListener('click', () => go(st.step - 1));
   nextBtn.addEventListener('click', () => (STEPS[st.step].next ? STEPS[st.step].next() : go(st.step + 1)));

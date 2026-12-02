@@ -1,6 +1,7 @@
 // Three.js 3D Moon Globe interactive renderer with real-time solar illumination and Earth vector rays.
 import * as THREE from 'three';
 import { clamp, DEG, RAD } from '../core/constants.js';
+import { efficient, reducedMotion } from '../ui/motion.js';
 
 export function createGlobeRenderer(canvas, onPickSite, options = {}) {
   let yaw = -0.45, pitch = -1.15, distance = 3.1;
@@ -27,12 +28,14 @@ export function createGlobeRenderer(canvas, onPickSite, options = {}) {
 
   const textureUrl = options.textureUrl || `${import.meta.env.BASE_URL}data/moonGlobal.jpg`;
 
-  let three = null;
+  let three = null, stars = null;
   try {
     if (window.THREE || THREE) {
       const T = window.THREE || THREE;
       const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      // Efficient mode draws at one pixel per CSS pixel (much less GPU work on sharp screens).
+      const pixelRatio = () => (efficient() ? 1 : Math.min(2, window.devicePixelRatio || 1));
+      renderer.setPixelRatio(pixelRatio());
       const scene = new T.Scene();
       scene.background = new T.Color(0x05070c);
       const camera = new T.PerspectiveCamera(40, 1, 0.05, 100);
@@ -55,7 +58,10 @@ export function createGlobeRenderer(canvas, onPickSite, options = {}) {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(pos, 3));
         g.setAttribute('color', new T.BufferAttribute(col, 3));
-        scene.add(new T.Points(g, new T.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false })));
+        stars = new T.Points(g, new T.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
+        stars.visible = !efficient();
+        scene.add(stars);
+        window.addEventListener('lsp-efficient', () => { stars.visible = !efficient(); renderer.setPixelRatio(pixelRatio()); renderGlobe(); });
       }
 
       const texLoader = new T.TextureLoader();
@@ -273,19 +279,21 @@ export function createGlobeRenderer(canvas, onPickSite, options = {}) {
     const ch = canvas.clientHeight || 0;
     if (cw < 24 || ch < 24) return;
 
-    yaw += (targetYaw - yaw) * 0.25;
-    pitch += (targetPitch - pitch) * 0.25;
-    distance += (targetDist - distance) * 0.25;
-    panX += (targetPanX - panX) * 0.25;
-    panY += (targetPanY - panY) * 0.25;
+    // Camera moves glide; in efficient mode / reduced motion they jump straight there.
+    const ease = reducedMotion() ? 1 : 0.25, easeC = reducedMotion() ? 1 : 0.2;
+    yaw += (targetYaw - yaw) * ease;
+    pitch += (targetPitch - pitch) * ease;
+    distance += (targetDist - distance) * ease;
+    panX += (targetPanX - panX) * ease;
+    panY += (targetPanY - panY) * ease;
     if (freeUp) { const u = orbitUp(); targetUp[0] = u[0]; targetUp[1] = u[1]; targetUp[2] = u[2]; }
     let dc = 0;
     // Ease the "up" only when leaving a mast view; in normal orbiting it follows exactly.
     const upGap = Math.abs(targetUp[0] - camUp[0]) + Math.abs(targetUp[1] - camUp[1]) + Math.abs(targetUp[2] - camUp[2]);
     const snapUp = freeUp && upGap < 0.05;
     for (let k = 0; k < 3; k++) {
-      center[k] += (targetCenter[k] - center[k]) * 0.2; dc += Math.abs(targetCenter[k] - center[k]);
-      camUp[k] = snapUp ? targetUp[k] : camUp[k] + (targetUp[k] - camUp[k]) * 0.2; dc += Math.abs(targetUp[k] - camUp[k]);
+      center[k] += (targetCenter[k] - center[k]) * easeC; dc += Math.abs(targetCenter[k] - center[k]);
+      camUp[k] = snapUp ? targetUp[k] : camUp[k] + (targetUp[k] - camUp[k]) * easeC; dc += Math.abs(targetUp[k] - camUp[k]);
     }
     const settling = dc + Math.abs(targetYaw - yaw) + Math.abs(targetPitch - pitch) + Math.abs(targetDist - distance) + Math.abs(targetPanX - panX) + Math.abs(targetPanY - panY) > 1e-4;
 

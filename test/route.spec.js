@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { planRoute, VEHICLES } from '../src/core/route.js';
+import { planRoute, VEHICLES, astar, sampleGrid, slopeGrid, stepCost } from '../src/core/route.js';
 import { simulateDrive, stateTable, departureStudy, pointAt, isSafe } from '../src/core/drive.js';
 import { toSouthPolar, fromSouthPolar, destination, enuBasis } from '../src/core/geo.js';
 import { createTerrain } from '../src/core/horizon.js';
@@ -121,4 +121,50 @@ test('real 20 m terrain: every point of every route keeps to the vehicle slope l
     assert.ok(r.lengthM < r.rawLengthM, `${id} ${v}: ${r.lengthM} vs raw ${r.rawLengthM}`);
   }
   assert.ok(planned >= 3, `${planned} routes planned`);
+});
+
+// ---- Best route under the planner's own rules -----------------------------------
+test('real 20 m terrain: the fast search (A*) finds exactly the cheapest path an exhaustive search finds', () => {
+  const terrain = createTerrain([...readHiresTiles(), readGrid('sp_fine'), readGrid('sp_coarse')]);
+  const sites = JSON.parse(readFileSync(new URL('../src/data/sites.json', import.meta.url), 'utf8'));
+  const cases = [['peak-shackleton', 'viper', 60, 2500], ['ridge', 'ltvCrew', 270, 2000], ['haworth', 'viper', 0, 2500], ['best-1', 'ltvCrew', 135, 2000]];
+  let compared = 0;
+  for (const [id, vid, az, d] of cases) {
+    const s = sites.find((x) => x.id === id), v = VEHICLES[vid];
+    const goal = destination(s.lat, s.lon, az, d);
+    const g = sampleGrid(terrain, s, goal, { cell: 20 }), slope = slopeGrid(g);
+    const a = toSouthPolar(s.lat, s.lon), b = toSouthPolar(goal.lat, goal.lon);
+    const [si, sj, gi, gj] = [a.x, a.y, b.x, b.y].map((q, k) => Math.round((q - (k % 2 ? g.y0 : g.x0)) / 20));
+    const path = run(astar(g, slope, si, sj, gi, gj, v.maxSlopeDeg));
+    // Exhaustive: Dijkstra over every cell (no heuristic), the same moves and step costs.
+    const { nx, ny, h } = g, N = nx * ny, cost = new Float64Array(N).fill(Infinity), done = new Uint8Array(N);
+    const start = sj * nx + si, end = gj * nx + gi;
+    cost[start] = 0;
+    const open = [start];
+    while (open.length) {
+      let bi = 0;
+      for (let q = 1; q < open.length; q++) if (cost[open[q]] < cost[open[bi]]) bi = q;
+      const k = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+      if (done[k]) continue;
+      done[k] = 1;
+      const i = k % nx, j = (k - i) / nx;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+        const q = jj * nx + ii;
+        if (done[q] || !Number.isFinite(h[q])) continue;
+        const c = cost[k] + stepCost(di && dj ? 20 * Math.SQRT2 : 20, h[q] - h[k], Math.max(slope[q], slope[k]), v.maxSlopeDeg);
+        if (c < cost[q]) { cost[q] = c; open.push(q); }
+      }
+    }
+    if (!path) { assert.equal(cost[end], Infinity, `${id}: A* found nothing but a path exists`); continue; }
+    let c = 0;
+    for (let q = 1; q < path.length; q++) {
+      const p0 = path[q - 1], p1 = path[q], diag = (p0 % nx !== p1 % nx) && (Math.floor(p0 / nx) !== Math.floor(p1 / nx));
+      c += stepCost(diag ? 20 * Math.SQRT2 : 20, h[p1] - h[p0], Math.max(slope[p0], slope[p1]), v.maxSlopeDeg);
+    }
+    assert.ok(Math.abs(c - cost[end]) < 1e-6 * cost[end], `${id} ${vid}: A* ${c.toFixed(3)} vs exhaustive ${cost[end].toFixed(3)}`);
+    compared++;
+  }
+  assert.ok(compared >= 3, `${compared} compared`);
 });

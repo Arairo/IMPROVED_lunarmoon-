@@ -1,6 +1,7 @@
 // Main application bootstrap: Mission Explorer (Pro mode) and Scenario Compare.
 import './tailwind.css';
 import './styles.css';
+import './ui/efficient.css';
 import sitesData from './data/sites.js';
 import { clamp, SITE_GROUPS, SITE_BADGES, SYNODIC_MONTH_DAYS } from './core/constants.js';
 import { prepareSite, scanWindow, evaluate } from './core/analysis.js';

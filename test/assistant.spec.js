@@ -126,3 +126,11 @@ test('Ask Lumi plans the flight and explains routes and delta-v', () => {
   assert.equal(ask('what are the routes to the moon').term, 'routes');
   assert.equal(ask('what is delta-v').term, 'deltav');
 });
+
+test('Lumi: drive reach, how sure, and efficient mode', () => {
+  assert.equal(parseRequest('how far can the rover go?', []).term, 'drivereach');
+  assert.equal(parseRequest('how sure is this route', []).term, 'drivesure');
+  assert.equal(parseRequest('my laptop is laggy', []).term, 'efficient');
+  assert.equal(parseRequest('turn off animations', []).term, 'efficient');
+  assert.equal(parseRequest('how far is the earth', []).term, 'distance');
+});

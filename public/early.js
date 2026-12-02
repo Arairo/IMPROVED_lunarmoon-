@@ -6,6 +6,8 @@
   try {
     var t = localStorage.getItem('lsp.theme');
     if (t) d.dataset.theme = t;
+    // Efficient mode (Settings): no animations from the very first frame.
+    if (localStorage.getItem('lsp.efficient') === 'on') d.setAttribute('data-efficient', '');
   } catch (e) {}
   if (/planner\.html$/.test(location.pathname)) {
     // Terrain 3D opened from Professional mode hides the controls Professional already has.

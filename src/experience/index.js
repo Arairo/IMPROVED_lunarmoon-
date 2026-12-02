@@ -12,6 +12,7 @@ import { createSpotlight } from './spotlight.js';
 import { createWalk } from './walk.js';
 import { findBestSpots } from './bestSpots.js';
 import { soundOn, toggleSound, setSound, syncSoundLabels, play } from './sound.js';
+import { efficient, setEfficient } from '../ui/motion.js';
 import { icon } from './icons.js';
 import { createMenu } from './menu.js';
 import { openAbout } from './about.js';
@@ -124,6 +125,7 @@ export function initExperience(api) {
         { head: 'Appearance' },
         { seg: [{ label: 'Light', icon: 'sun', on: !dark, run: () => applyTheme('light') }, { label: 'Dark', icon: 'moon', on: dark, run: () => applyTheme('dark') }] },
         { icon: soundOn() ? 'volume' : 'volumeOff', label: 'Sound effects', toggle: soundOn(), run: () => setSound(!soundOn()), keepOpen: true },
+        { icon: 'zap', label: 'Efficient mode', sub: 'No animations or visual extras: answers first', toggle: efficient(), run: () => setEfficient(!efficient()), keepOpen: true },
         { icon: 'info', label: 'Plain-English notes', sub: 'Extra explanations in the assessment', toggle: notes, run: () => clickOld('learnToggleBtn'), keepOpen: true },
         { sep: true },
         { head: 'Mission' },
@@ -189,7 +191,7 @@ export function initExperience(api) {
   const mapLayers = mountLayers({ getGlobe, viewTabs: toolRow || viewTabs, app, setMarksVisible: (on) => api.setMarksVisible?.(on) });
   const flight = mountFlight({ app, viewTabs, switchSubView: api.switchSubView, setTime });
   // Step 5 opens the drive map; the Drive tab above the Moon opens step 5.
-  const drive = mountDrive({ app, viewTabs, switchSubView: api.switchSubView, openStep: () => flow?.go(4, { quiet: true }) });
+  const drive = mountDrive({ app, viewTabs, switchSubView: api.switchSubView, getGlobe, openStep: () => flow?.go(4, { quiet: true }) });
 
   const controlsCoach = createSpotlight([
     {

@@ -3905,6 +3905,38 @@
    "pipelineCommit": "ade880100b5ddd7bda8d528186c90c0db2c605ca"
   },
   {
+   "id": "lola-pgda-height-error",
+   "version": "ed2bde7d40c4",
+   "title": "LOLA 20 m terrain: height uncertainty, 400 m averages",
+   "files": [
+    {
+     "path": "data/sp_height_err.json",
+     "bytes": 637,
+     "sha256": "414d4ca01741bd6be8eeb69d30ad411040d16f91be23f505b0c0f8d9042b5512"
+    },
+    {
+     "path": "data/sp_height_err.u8z",
+     "bytes": 183022,
+     "sha256": "7845a0416c1dd4d58499fc464ad23e1107ea93dbce1ebc5a21227e64f5366002"
+    }
+   ],
+   "provider": "NASA GSFC PGDA",
+   "source": "LDEM_80S_20MPP_ADJ_ERR (Barker et al. 2023, https://pgda.gsfc.nasa.gov/products/90), averaged to 400 m",
+   "resolutionM": 400,
+   "coverage": "±172 km around the south pole",
+   "frame": "south-polar stereographic on the 1737.4 km sphere, metres",
+   "units": "uint8, metres × 10 (1-sigma), 255 = no data, gzip",
+   "noData": 255,
+   "generator": "tools/drive_check_fetch.py (Drive accuracy check workflow)",
+   "licence": "NASA data: no US copyright (public domain); credit the source",
+   "limitations": "Averages over 400 m: a single 20 m cell can be more or less certain. Used only by the Drive step’s wobble test (src/core/routeConfidence.js).",
+   "crs": "Moon body-fixed (IAU rotation model, mean Earth / polar axis), planetocentric latitude, east-positive longitude",
+   "horizontalDatum": "IAU Moon sphere, radius 1737.4 km",
+   "verticalDatum": "heights above the 1737.4 km reference sphere (metres)",
+   "generated": "not recorded",
+   "pipelineCommit": "not recorded"
+  },
+  {
    "id": "compact-south-pole",
    "version": "8411977170b5",
    "title": "Compact south-polar terrain and lighting (5 km / 2 km)",
@@ -4056,7 +4088,7 @@
   },
   {
    "id": "validation-results",
-   "version": "ca2db2de4d3a",
+   "version": "e0d16389951c",
    "title": "Validation results",
    "files": [
     {
@@ -4078,6 +4110,11 @@
      "path": "data/lroc_check.png",
      "bytes": 171597,
      "sha256": "f72905db364d6dc9ea3820053a73a862ee7dbf0fc5e0ebfe815fb9e40d6ce4e5"
+    },
+    {
+     "path": "data/drive_check_summary.json",
+     "bytes": 734,
+     "sha256": "532d2bb0d0efa359ecc6eb488701afba3a90aadb3cfd41fbb5bf643cd1a718c0"
     }
    ],
    "provider": "this project",
@@ -4086,7 +4123,7 @@
    "coverage": "see docs/VALIDATION.md",
    "frame": "—",
    "units": "—",
-   "generator": "tools/validate-horizons.mjs, tools/build_hires_terrain.mjs, tools/refresh_pgda_site_shares.mjs, tools/lroc_shadow_check.mjs",
+   "generator": "tools/validate-horizons.mjs, tools/build_hires_terrain.mjs, tools/refresh_pgda_site_shares.mjs, tools/lroc_shadow_check.mjs, tools/drive_check.mjs",
    "licence": "MIT (this project), derived from NASA data",
    "limitations": "Each file records when it was generated.",
    "crs": "Moon body-fixed (IAU rotation model, mean Earth / polar axis), planetocentric latitude, east-positive longitude",
