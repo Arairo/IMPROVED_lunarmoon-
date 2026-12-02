@@ -147,9 +147,27 @@ for sid in SITE_IDS:
 # --- Height error for the app: 400 m averages (from the file's own overviews) --------
 t = time.time()
 tmp = os.path.join(out, 'err400.tif')
-gdal.Warp(tmp, files['demerr'], outputBounds=[-ERR_HALF / unit, -ERR_HALF / unit, ERR_HALF / unit, ERR_HALF / unit],
-          xRes=ERR_CELL / unit, yRes=ERR_CELL / unit, resampleAlg='average', outputType=gdal.GDT_Float32, dstNodata=float('nan'))
-e = gdal.Open(tmp).GetRasterBand(1).ReadAsArray().astype(np.float32)
+e = None
+# NASA's server now and then refuses one range request (HTTP 403): try the whole warp again.
+for attempt in range(5):
+    try:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        wds = gdal.Warp(tmp, files['demerr'], outputBounds=[-ERR_HALF / unit, -ERR_HALF / unit, ERR_HALF / unit, ERR_HALF / unit],
+                        xRes=ERR_CELL / unit, yRes=ERR_CELL / unit, resampleAlg='average', outputType=gdal.GDT_Float32, dstNodata=float('nan'))
+        if wds is None:
+            raise RuntimeError('warp returned nothing')
+        e = wds.GetRasterBand(1).ReadAsArray().astype(np.float32)  # keep wds alive while reading
+        wds = None
+        if not np.isfinite(e).mean() > 0.9:
+            raise RuntimeError(f'only {np.isfinite(e).mean():.2%} of the grid was read')
+        break
+    except RuntimeError as err:
+        print(f'height-error warp failed ({attempt + 1}/5): {str(err)[:200]}', flush=True)
+        time.sleep(20 * (attempt + 1))
+        files['demerr'] = opened(PRODUCTS['demerr'])
+if e is None:
+    sys.exit('could not build the height-error grid')
 np.save(os.path.join(out, 'err400.npy'), e)
 q = np.where(np.isfinite(e), np.clip(np.round(e * 10), 0, 254), 255).astype(np.uint8)
 dst = os.path.join(root, 'public', 'data')
