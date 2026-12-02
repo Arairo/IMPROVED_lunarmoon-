@@ -206,20 +206,26 @@ export function createDriveMap(canvas, { onPick, onHover } = {}) {
         ctx.lineWidth = 2; ctx.strokeStyle = '#05070c'; ctx.stroke();
       }
     }
-    // Landing site
-    if (area.site) {
-      const s = toSouthPolar(area.site.lat, area.site.lon);
-      const [px, py] = toPx(s.x, s.y);
+    // Landing site and destination, with their labels kept apart on short drives.
+    const pxOf = (p) => { const q = toSouthPolar(p.lat, p.lon); return toPx(q.x, q.y); };
+    const sp = area.site ? pxOf(area.site) : null, gp = goal ? pxOf(goal) : null;
+    let siteLy = sp ? sp[1] - 14 : 0, goalLy = gp ? gp[1] + 18 : 0;
+    if (sp && gp && Math.abs(sp[0] - gp[0]) < 90 && Math.abs(siteLy - goalLy) < 18) {
+      // Put each label on the side away from the other point.
+      if (gp[1] >= sp[1]) { siteLy = sp[1] - 14; goalLy = gp[1] + 18; if (Math.abs(siteLy - goalLy) < 18) { siteLy = Math.min(sp[1], gp[1]) - 30; goalLy = Math.max(sp[1], gp[1]) + 20; } }
+      else { siteLy = sp[1] + 24; goalLy = gp[1] - 30; }
+    }
+    if (sp) {
+      const [px, py] = sp;
       ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fillStyle = '#30d158'; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = '#05070c'; ctx.stroke();
-      label(px, py - 14, 'Landing site');
+      label(px, siteLy, 'Landing site');
     }
-    if (goal) {
-      const g = toSouthPolar(goal.lat, goal.lon);
-      const [px, py] = toPx(g.x, g.y);
+    if (gp) {
+      const [px, py] = gp;
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 22); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(px, py - 22); ctx.lineTo(px + 13, py - 17); ctx.lineTo(px, py - 12); ctx.closePath(); ctx.fillStyle = '#bf5af2'; ctx.fill();
-      label(px, py + 18, 'Destination');
+      label(px, goalLy, 'Destination');
     }
     if (route && roverS != null) {
       const p = pointAtS(roverS);

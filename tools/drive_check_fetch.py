@@ -159,7 +159,8 @@ for attempt in range(5):
             raise RuntimeError('warp returned nothing')
         e = wds.GetRasterBand(1).ReadAsArray().astype(np.float32)  # keep wds alive while reading
         wds = None
-        if not np.isfinite(e).mean() > 0.9:
+        print(f'height-error grid: {np.isfinite(e).mean():.4%} of cells read', flush=True)
+        if not np.isfinite(e).mean() > 0.99:
             raise RuntimeError(f'only {np.isfinite(e).mean():.2%} of the grid was read')
         break
     except RuntimeError as err:
@@ -171,7 +172,7 @@ if e is None:
 np.save(os.path.join(out, 'err400.npy'), e)
 q = np.where(np.isfinite(e), np.clip(np.round(e * 10), 0, 254), 255).astype(np.uint8)
 dst = os.path.join(root, 'public', 'data')
-with gzip.open(os.path.join(dst, 'sp_height_err.u8z'), 'wb', compresslevel=9, mtime=0) as f:
+with gzip.GzipFile(os.path.join(dst, 'sp_height_err.u8z'), 'wb', compresslevel=9, mtime=0) as f:
     f.write(q.tobytes())
 size = q.shape[0]
 json.dump({

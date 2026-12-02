@@ -1809,6 +1809,7 @@ html[data-theme='light'] .dv-lvl.is-high { color: #1f8a3b; } html[data-theme='li
   .xp-drive .dv-bar { left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; gap: 6px 10px; }
   .xp-drive .dv-play { width: 36px; height: 36px; }
   .xp-drive .dv-cap { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .xp-drive .dv-legend { top: auto; bottom: 12px; right: 12px; }
+  .xp-drive .dv-legend { top: auto; bottom: 12px; right: 12px; padding: 6px 9px; gap: 2px; font-size: 10.5px; }
+  .xp-drive .dv-legend .dv-l-extra { display: none; }
   .xp-drive .dv-bar:not([hidden]) ~ .dv-legend, .xp-drive .dv-legend:has(~ .dv-bar:not([hidden])) { display: none; }
 }

@@ -52,7 +52,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     <canvas class="dv-canvas" aria-label="Map of the terrain around the landing site. Click to set where to drive."></canvas>
     <div class="dv-top"><div class="dv-hint" aria-live="polite"></div>
       <div class="dv-zoom" role="group" aria-label="Map size">${ZOOMS.map((z) => `<button type="button" data-z="${z}">${(2 * z) / 1000} km</button>`).join('')}</div></div>
-    <div class="dv-legend"><span><i class="dv-k-reach"></i> How far this vehicle may go</span><span><i class="dv-k-steep"></i> Too steep for this vehicle</span><span><i class="dv-k-coarse"></i> No 20 m terrain (no routes)</span><span><i class="dv-k-shadow"></i> In shadow (during the replay)</span><span><i class="dv-k-stop"></i> Stop</span></div>
+    <div class="dv-legend"><span><i class="dv-k-reach"></i> How far this vehicle may go</span><span><i class="dv-k-steep"></i> Too steep for this vehicle</span><span><i class="dv-k-coarse"></i> No 20 m terrain (no routes)</span><span class="dv-l-extra"><i class="dv-k-shadow"></i> In shadow (during the replay)</span><span class="dv-l-extra"><i class="dv-k-stop"></i> Stop</span></div>
     <div class="dv-bar" hidden>
       <button type="button" class="dv-play" data-d="play" aria-label="Play the drive">${icon('play', 18)}</button>
       <input type="range" min="0" max="1000" value="0" data-d="scrub" aria-label="Drive time">
@@ -220,7 +220,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
         <li class="ok">Never steeper than ${v.maxSlopeDeg}° on any 20 m cell along the way (NASA LOLA terrain)</li>
         <li class="ok">Sun and Earth checked every ${CHECKPOINT_M} m against the full skyline</li>
         ${nasa ? `<li class="ok">Planner checked against NASA’s own 20 m slope map: on ${nasa.planned} test routes, ${(nasa.pointsOverLimitBeyondErrShare * 100).toFixed(nasa.pointsOverLimitBeyondErrShare < 0.001 ? 2 : 1)}% of points were steeper than the limit by more than NASA’s slope error</li>` : ''}
-        <li class="est">Heights here are known to about ±${r.errSiteM != null ? r.errSiteM.toFixed(1) : '0.2'} m (NASA’s error map); slopes to about ±0.5°</li>
+        <li class="est">${r.errSiteM != null ? `Heights here are known to about ±${r.errSiteM < 0.95 ? r.errSiteM.toFixed(2) : r.errSiteM.toFixed(1)} m (NASA’s error map)` : 'NASA’s height-error map is not loaded, so the re-plans assume ±1 m everywhere'}; 20 m terrain rounds heights to 1 m, so slopes are good to about a degree</li>
         <li class="est">Rocks, small craters and steps under about 20–40 m are not in any map of the pole</li>
         <li class="est">Speeds are planning values, not measurements</li>
       </ul>
