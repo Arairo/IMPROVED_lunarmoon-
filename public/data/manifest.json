@@ -3906,9 +3906,20 @@
   },
   {
    "id": "lola-pgda-height-error",
-   "version": "e3b0c44298fc",
+   "version": "ed2bde7d40c4",
    "title": "LOLA 20 m terrain: height uncertainty, 400 m averages",
-   "files": [],
+   "files": [
+    {
+     "path": "data/sp_height_err.json",
+     "bytes": 637,
+     "sha256": "414d4ca01741bd6be8eeb69d30ad411040d16f91be23f505b0c0f8d9042b5512"
+    },
+    {
+     "path": "data/sp_height_err.u8z",
+     "bytes": 183022,
+     "sha256": "7845a0416c1dd4d58499fc464ad23e1107ea93dbce1ebc5a21227e64f5366002"
+    }
+   ],
    "provider": "NASA GSFC PGDA",
    "source": "LDEM_80S_20MPP_ADJ_ERR (Barker et al. 2023, https://pgda.gsfc.nasa.gov/products/90), averaged to 400 m",
    "resolutionM": 400,
@@ -4077,7 +4088,7 @@
   },
   {
    "id": "validation-results",
-   "version": "ca2db2de4d3a",
+   "version": "e0d16389951c",
    "title": "Validation results",
    "files": [
     {
@@ -4099,6 +4110,11 @@
      "path": "data/lroc_check.png",
      "bytes": 171597,
      "sha256": "f72905db364d6dc9ea3820053a73a862ee7dbf0fc5e0ebfe815fb9e40d6ce4e5"
+    },
+    {
+     "path": "data/drive_check_summary.json",
+     "bytes": 734,
+     "sha256": "532d2bb0d0efa359ecc6eb488701afba3a90aadb3cfd41fbb5bf643cd1a718c0"
     }
    ],
    "provider": "this project",

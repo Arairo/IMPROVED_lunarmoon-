@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "kind": "rover routes: slopes and route sunlight vs NASA maps; wobble test",
- "applicationCommit": "123911ad40c5810acfb4cd4d66895d23da0669d8",
- "datasetVersion": "public/data/manifest.json sha256 1ae24d3862c774e885f28bc14178895a5cf3c1d9a1df860e4443b3ab27605941",
- "validationDateUtc": "2026-12-02T12:35:19.538Z",
+ "applicationCommit": "a2849774c5345fee317000d44ccfb036e265f13c",
+ "datasetVersion": "public/data/manifest.json sha256 473f5f52ec4034a1783dbb240fb1699d863e8faecc0482562507f553305b2f8c",
+ "validationDateUtc": "2026-12-02T12:42:42.393Z",
  "reference": "NASA GSFC PGDA product 90 (Barker et al. 2023): LDSM_80S_20MPP_ADJ (slope), LDSM_80S_20MPP_ADJ_ERR, LDEM_80S_20MPP_ADJ_ERR; PGDA product 69: AVGVISIB_85S_060M_201608 (average Sun visibility)",
  "caseCount": 20437438,
  "sites": [
@@ -37,7 +37,7 @@
   ],
   "wobble": {
    "runs": 20,
-   "noiseSpacingM": 60,
+   "noiseSpacingM": 45,
    "heightError": "LDEM_80S_20MPP_ADJ_ERR averaged to 400 m (public/data/sp_height_err.*)"
   },
   "quick": false
@@ -81,8 +81,8 @@
    "pointsOverLimitBeyondErrShare": 0.0005,
    "routesWithAnyPointBeyondErr": 4,
    "wobble": {
-    "high": 32,
-    "medium": 18,
+    "high": 31,
+    "medium": 19,
     "low": 0
    }
   },
@@ -99,56 +99,56 @@
   "wobbleCalibration": [
    {
     "id": "a3-g2",
-    "nudgeSlopeRmsDeg": 0.28,
+    "nudgeSlopeRmsDeg": 0.38,
     "nasaSlopeErrMedianDeg": 0.41,
     "heightErr20mMedianM": 0.19,
     "heightErr400mMedianM": 0.2
    },
    {
     "id": "a3-mm",
-    "nudgeSlopeRmsDeg": 0.34,
+    "nudgeSlopeRmsDeg": 0.43,
     "nasaSlopeErrMedianDeg": 0.46,
     "heightErr20mMedianM": 0.2,
     "heightErr400mMedianM": 0.3
    },
    {
     "id": "a3-n1",
-    "nudgeSlopeRmsDeg": 0.38,
+    "nudgeSlopeRmsDeg": 0.48,
     "nasaSlopeErrMedianDeg": 0.49,
     "heightErr20mMedianM": 0.22,
     "heightErr400mMedianM": 0.3
    },
    {
     "id": "faustini",
-    "nudgeSlopeRmsDeg": 0.39,
+    "nudgeSlopeRmsDeg": 0.49,
     "nasaSlopeErrMedianDeg": 0.49,
     "heightErr20mMedianM": 0.23,
     "heightErr400mMedianM": 0.3
    },
    {
     "id": "haworth",
-    "nudgeSlopeRmsDeg": 0.26,
+    "nudgeSlopeRmsDeg": 0.33,
     "nasaSlopeErrMedianDeg": 0.39,
     "heightErr20mMedianM": 0.19,
     "heightErr400mMedianM": 0.2
    },
    {
     "id": "nobile",
-    "nudgeSlopeRmsDeg": 0.49,
+    "nudgeSlopeRmsDeg": 0.65,
     "nasaSlopeErrMedianDeg": 0.57,
     "heightErr20mMedianM": 0.31,
     "heightErr400mMedianM": 0.4
    },
    {
     "id": "peak-shackleton",
-    "nudgeSlopeRmsDeg": 0.33,
+    "nudgeSlopeRmsDeg": 0.42,
     "nasaSlopeErrMedianDeg": 0.43,
     "heightErr20mMedianM": 0.2,
     "heightErr400mMedianM": 0.25
    },
    {
     "id": "ridge",
-    "nudgeSlopeRmsDeg": 0.29,
+    "nudgeSlopeRmsDeg": 0.37,
     "nasaSlopeErrMedianDeg": 0.41,
     "heightErr20mMedianM": 0.19,
     "heightErr400mMedianM": 0.2
@@ -431,11 +431,11 @@
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
     "level": "medium",
-    "found": 18,
-    "sameLine": 7,
+    "found": 19,
+    "sameLine": 9,
     "runs": 20,
     "toleranceM": 117,
-    "medianShiftM": 239,
+    "medianShiftM": 180,
     "marginDeg": 0.1
    }
   },
@@ -455,10 +455,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 10,
+    "sameLine": 9,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 81,
+    "medianShiftM": 113,
     "marginDeg": 0
    }
   },
@@ -489,7 +489,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 20,
+    "medianShiftM": 26,
     "marginDeg": 2.7
    }
   },
@@ -512,7 +512,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 16,
+    "medianShiftM": 20,
     "marginDeg": 2.2
    }
   },
@@ -532,10 +532,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 18,
+    "sameLine": 16,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 39,
+    "medianShiftM": 75,
     "marginDeg": 4.6
    }
   },
@@ -558,7 +558,7 @@
     "sameLine": 19,
     "runs": 20,
     "toleranceM": 305,
-    "medianShiftM": 83,
+    "medianShiftM": 93,
     "marginDeg": 1.5
    }
   },
@@ -578,10 +578,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 11,
+    "sameLine": 7,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 52,
+    "medianShiftM": 271,
     "marginDeg": 0.3
    }
   },
@@ -604,7 +604,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 20,
+    "medianShiftM": 23,
     "marginDeg": 0.9
    }
   },
@@ -627,7 +627,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 20,
+    "medianShiftM": 26,
     "marginDeg": 4.5
    }
   },
@@ -647,10 +647,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 19,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 33,
+    "medianShiftM": 39,
     "marginDeg": 4.2
    }
   },
@@ -668,12 +668,12 @@
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
-    "level": "high",
-    "found": 20,
-    "sameLine": 18,
+    "level": "medium",
+    "found": 18,
+    "sameLine": 15,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 43,
+    "medianShiftM": 46,
     "marginDeg": 0.5
    }
   },
@@ -693,10 +693,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 18,
+    "sameLine": 16,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 43,
+    "medianShiftM": 37,
     "marginDeg": 7
    }
   },
@@ -716,10 +716,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 19,
     "runs": 20,
     "toleranceM": 307,
-    "medianShiftM": 40,
+    "medianShiftM": 44,
     "marginDeg": 5.5
    }
   },
@@ -762,7 +762,7 @@
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
     "level": "medium",
-    "found": 19,
+    "found": 17,
     "sameLine": 3,
     "runs": 20,
     "toleranceM": 104,
@@ -786,10 +786,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 10,
+    "sameLine": 6,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 118,
+    "medianShiftM": 177,
     "marginDeg": 3.9
    }
   },
@@ -809,10 +809,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 14,
+    "sameLine": 10,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 52,
+    "medianShiftM": 86,
     "marginDeg": 3.6
    }
   },
@@ -843,7 +843,7 @@
     "sameLine": 18,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 28,
+    "medianShiftM": 40,
     "marginDeg": 3.9
    }
   },
@@ -866,7 +866,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 67,
+    "medianShiftM": 24,
     "marginDeg": 4.9
    }
   },
@@ -886,10 +886,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 18,
+    "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 66,
+    "medianShiftM": 78,
     "marginDeg": 6.4
    }
   },
@@ -912,7 +912,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 109,
-    "medianShiftM": 20,
+    "medianShiftM": 21,
     "marginDeg": 9.4
    }
   },
@@ -932,10 +932,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 18,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 21,
+    "medianShiftM": 22,
     "marginDeg": 12.5
    }
   },
@@ -978,10 +978,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 8,
+    "sameLine": 5,
     "runs": 20,
     "toleranceM": 314,
-    "medianShiftM": 411,
+    "medianShiftM": 597,
     "marginDeg": 1.3
    }
   },
@@ -1004,7 +1004,7 @@
     "sameLine": 19,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 23,
+    "medianShiftM": 24,
     "marginDeg": 3.1
    }
   },
@@ -1027,7 +1027,7 @@
     "sameLine": 15,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 71,
+    "medianShiftM": 79,
     "marginDeg": 7.8
    }
   },
@@ -1047,7 +1047,7 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 19,
     "runs": 20,
     "toleranceM": 100,
     "medianShiftM": 0,
@@ -1096,7 +1096,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 9,
+    "medianShiftM": 34,
     "marginDeg": 11.1
    }
   },
@@ -1162,10 +1162,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 9,
+    "sameLine": 7,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 159,
+    "medianShiftM": 194,
     "marginDeg": 2.2
    }
   },
@@ -1185,10 +1185,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 7,
+    "sameLine": 5,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 124,
+    "medianShiftM": 141,
     "marginDeg": 1.1
    }
   },
@@ -1211,7 +1211,7 @@
     "sameLine": 16,
     "runs": 20,
     "toleranceM": 101,
-    "medianShiftM": 50,
+    "medianShiftM": 45,
     "marginDeg": 3.4
    }
   },
@@ -1231,10 +1231,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 13,
+    "sameLine": 9,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 78,
+    "medianShiftM": 121,
     "marginDeg": 5.2
    }
   },
@@ -1254,10 +1254,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 19,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 39,
+    "medianShiftM": 49,
     "marginDeg": 8.8
    }
   },
@@ -1280,7 +1280,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 25,
+    "medianShiftM": 31,
     "marginDeg": 4.8
    }
   },
@@ -1303,7 +1303,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 308,
-    "medianShiftM": 71,
+    "medianShiftM": 59,
     "marginDeg": 6.6
    }
   },
@@ -1372,7 +1372,7 @@
     "sameLine": 15,
     "runs": 20,
     "toleranceM": 104,
-    "medianShiftM": 49,
+    "medianShiftM": 57,
     "marginDeg": 0.2
    }
   },
@@ -1392,10 +1392,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 19,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 17,
+    "medianShiftM": 34,
     "marginDeg": 6.6
    }
   },
@@ -1418,7 +1418,7 @@
     "sameLine": 20,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 12,
+    "medianShiftM": 33,
     "marginDeg": 7.1
    }
   },
@@ -1438,7 +1438,7 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 3,
+    "sameLine": 5,
     "runs": 20,
     "toleranceM": 137,
     "medianShiftM": 224,
@@ -1461,10 +1461,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 14,
+    "sameLine": 15,
     "runs": 20,
     "toleranceM": 313,
-    "medianShiftM": 234,
+    "medianShiftM": 205,
     "marginDeg": 1.6
    }
   },
@@ -1484,10 +1484,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 11,
+    "sameLine": 10,
     "runs": 20,
     "toleranceM": 101,
-    "medianShiftM": 78,
+    "medianShiftM": 205,
     "marginDeg": 0
    }
   },
@@ -1515,10 +1515,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 18,
+    "sameLine": 16,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 32,
+    "medianShiftM": 44,
     "marginDeg": 0.2
    }
   },
@@ -1538,10 +1538,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 6,
+    "sameLine": 7,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 200,
+    "medianShiftM": 113,
     "marginDeg": 0.1
    }
   },
@@ -1561,10 +1561,10 @@
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 11,
+    "sameLine": 9,
     "runs": 20,
     "toleranceM": 103,
-    "medianShiftM": 61,
+    "medianShiftM": 140,
     "marginDeg": 0.5
    }
   },
@@ -1587,7 +1587,7 @@
     "sameLine": 19,
     "runs": 20,
     "toleranceM": 100,
-    "medianShiftM": 57,
+    "medianShiftM": 47,
     "marginDeg": 5.9
    }
   },
@@ -1607,10 +1607,10 @@
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 18,
+    "sameLine": 19,
     "runs": 20,
     "toleranceM": 345,
-    "medianShiftM": 60,
+    "medianShiftM": 77,
     "marginDeg": 0.8
    }
   }

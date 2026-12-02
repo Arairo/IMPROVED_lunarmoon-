@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-02T12:35:19.538Z",
- "commit": "123911ad40c5810acfb4cd4d66895d23da0669d8",
+ "generated": "2026-12-02T12:42:42.393Z",
+ "commit": "a2849774c5345fee317000d44ccfb036e265f13c",
  "quick": false,
  "details": "docs/validation/drive-check.md",
  "slopes": {
@@ -18,8 +18,8 @@
   "pointsOverLimitBeyondErrShare": 0.0005,
   "routesWithAnyPointBeyondErr": 4,
   "wobble": {
-   "high": 32,
-   "medium": 18,
+   "high": 31,
+   "medium": 19,
    "low": 0
   }
  },
