@@ -1414,6 +1414,7 @@ html[data-theme='dark'] .cc-badge.amber { color: var(--xp-warn); }
 .w-path li button.is-done { color: var(--xp-ink-2); }
 .w-path li button.is-on { color: #fbbf24; opacity: 1; }
 .w-story [data-a="read"].is-on { background: rgba(251,191,36,.18); color: #fbbf24; }
+.w-story [data-a="efficient"][aria-pressed="true"] { background: rgba(251,191,36,.18); color: #fbbf24; }
 .w-story .w-say h2 { font-size: clamp(30px, 4.4vw, 46px); }
 .w-story .w-say p { font-size: 18px; }
 

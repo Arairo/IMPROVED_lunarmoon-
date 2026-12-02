@@ -9,6 +9,7 @@ import * as Cesium from 'cesium';
 import * as Astronomy from 'astronomy-engine';
 import { eqjToMoonFixed } from '../../core/ephemeris.js';
 import { DEG } from '../../core/geo.js';
+import { reducedMotion, efficient } from '../../ui/motion.js';
 
 const MOON = Cesium.Ellipsoid.MOON;
 // Cesium reads Ellipsoid.default while constructing the viewer, globe,
@@ -20,8 +21,8 @@ const SUN_SPRITE_DISTANCE_M = 4.0e8; // inside the far plane; direction is what 
 
 const DATA = `${import.meta.env.BASE_URL}data`;
 
-// Camera flights are instant for people who ask the system to reduce motion.
-const motionScale = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1);
+// Camera flights are instant in efficient mode and for people who ask the system to reduce motion.
+const motionScale = () => (reducedMotion() ? 0 : 1);
 
 /** A plain Sun marker: a disk with a thin ring, no glow. */
 function sunSprite() {
@@ -131,6 +132,15 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
   scene.camera.frustum.far = 1.0e9;
   viewer.shadowMap.softShadows = false; // hard shadows are physically right without an atmosphere, and cheaper
   viewer.shadowMap.size = 2048;
+  // Efficient mode: coarser 3D tiles and a smaller shadow map (the look only: the
+  // numbers come from the app's own terrain, not from what Cesium draws).
+  const applyEfficientLook = () => {
+    scene.globe.maximumScreenSpaceError = efficient() ? 4 : 2;
+    viewer.shadowMap.size = efficient() ? 1024 : 2048;
+    scene.requestRender();
+  };
+  applyEfficientLook();
+  window.addEventListener('lsp-efficient', applyEfficientLook);
   viewer.shadowMap.maximumDistance = 60000;
   viewer.shadowMap.darkness = 0.15; // no atmosphere: shadows are nearly black
   scene.screenSpaceCameraController.minimumZoomDistance = 30;

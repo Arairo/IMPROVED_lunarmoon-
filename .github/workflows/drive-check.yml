@@ -1,0 +1,63 @@
+name: Drive accuracy check
+
+# Checks the rover route planner (Professional mode, step 5) against NASA's own maps
+# (tools/drive_check.mjs): NASA's 20 m slope map and its error maps (PGDA product 90,
+# Barker et al. 2023) and the 60 m average-sunlight map (PGDA product 69). Also builds
+# the 400 m height-error grid the app's wobble test uses (tools/drive_check_fetch.py).
+# Reads windows of NASA's cloud-optimised GeoTIFFs; no big download.
+# Commits docs/validation/drive-check.{json,md} and public/data/sp_height_err.*.
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: Quick run (fewer checkpoints and wobble runs)
+        type: boolean
+        default: false
+  push:
+    branches: ['claude/**']
+    paths:
+      - .github/workflows/drive-check.yml
+      - tools/drive_check.mjs
+      - tools/drive_check_fetch.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drive-check-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Get GDAL (official container)
+        run: docker pull -q ghcr.io/osgeo/gdal:ubuntu-small-latest
+      - name: Read NASA's slope, error and sunlight maps around the test sites
+        run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w ghcr.io/osgeo/gdal:ubuntu-small-latest python3 tools/drive_check_fetch.py data-raw/drive 2>&1 | tee fetch.log
+      - name: Compare
+        run: node --max-old-space-size=8192 tools/drive_check.mjs data-raw/drive ${{ inputs.quick && '--quick' || '' }} 2>&1 | tee check.log
+      - name: Summary
+        if: always()
+        run: |
+          { cat docs/validation/drive-check.md 2>/dev/null || true
+            echo '<details><summary>Logs</summary>'; echo; echo '```'; cat fetch.log 2>/dev/null; tail -150 check.log 2>/dev/null; echo '```'; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/validation/drive-check.json docs/validation/drive-check.md public/data/sp_height_err.json public/data/sp_height_err.u8z
+          git commit -m "Drive accuracy check: results and height-error grid" || echo "Nothing changed"
+          git pull --rebase -q origin "$GITHUB_REF_NAME"
+          git push

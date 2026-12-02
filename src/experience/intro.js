@@ -4,6 +4,7 @@
 
 import { icon } from './icons.js';
 import * as THREE from 'three';
+import { reducedMotion } from '../ui/motion.js';
 import { play, soundOn, toggleSound } from './sound.js';
 
 /**
@@ -14,7 +15,7 @@ import { play, soundOn, toggleSound } from './sound.js';
 function starfield(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
-  const still = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const still = reducedMotion();
   let raf = 0, alive = true, base = null, twinklers = [];
   const rnd = (a, b) => a + Math.random() * (b - a);
   function build() {
@@ -83,7 +84,7 @@ function starfield(canvas) {
  * speed decays smoothly. Returns a function that frees the WebGL context.
  */
 function spinMoon(canvas, base) {
-  const still = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const still = reducedMotion();
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -308,7 +309,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
   start.addEventListener('click', split);
   // Below the hero: the About page (scrolls inside the intro).
   const page = el.querySelector('.xa');
-  const scrollTo = (id) => el.querySelector(`#${id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  const scrollTo = (id) => el.querySelector(`#${id}`)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   el.querySelector('.xp-tourlink').addEventListener('click', () => scrollTo('xa-what'));
   el.querySelectorAll('[data-scroll]').forEach((b) => b.addEventListener('click', () => scrollTo(b.dataset.scroll)));
   el.querySelectorAll('[data-v="tour"]').forEach((b) => b.addEventListener('click', () => onVideo?.()));

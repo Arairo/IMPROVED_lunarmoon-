@@ -6,6 +6,7 @@
 // Without audio (blocked, offline, muted) an internal clock takes over and the
 // captions carry the narration.
 
+import { reducedMotion } from '../../ui/motion.js';
 import script from './tutorial/script.json';
 import timing from './tutorial/timing.json';
 import shots from './tutorial/shots.json';
@@ -18,7 +19,7 @@ const ASPECT = IMG_H / IMG_W;
 const RATES = [0.75, 1, 1.25, 1.5];
 const PREFS_KEY = 'lsp.tutorialPrefs';
 
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduceMotion = () => reducedMotion();
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const lerp = (a, b, k) => a + (b - a) * k;

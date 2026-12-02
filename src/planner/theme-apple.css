@@ -74,6 +74,8 @@ html[data-theme='dark'] .video-btn { background: #ffb300; border-color: #ffb300;
 html[data-theme] .seg { border-radius: 999px; overflow: hidden; }
 html[data-theme] .seg button { border-radius: 0; }
 .theme-toggle { min-width: 34px; padding: 6px 10px; }
+#efficientBtn[aria-pressed="true"] { background: rgba(251,191,36,.18); color: #b45309; border-color: rgba(251,191,36,.6); }
+html[data-theme="dark"] #efficientBtn[aria-pressed="true"] { color: #fbbf24; }
 
 /* Opened from Professional as the Terrain 3D view: hide the duplicate help and compare tools. */
 .terrain-view #videoBtn, .terrain-view #tourBtn, .terrain-view #learnBtn, .terrain-view #compareBtn { display: none !important; }
