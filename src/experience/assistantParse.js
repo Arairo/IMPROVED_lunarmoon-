@@ -112,6 +112,9 @@ const TERMS = [
   ['earthfixed', /earth (barely|hardly) move|why (does|is) earth|earth stay/],
   ['farside', /far side|farside|dark side/],
   ['lunarday', /lunar (day|night)|how long (is )?(a )?(day|night)|lunar month|synodic|how long does the sun/],
+  ['drivereach', /how far can (the |a |my |an )?(rover|viper|ltv|vehicle|astronauts?|crew|i drive|we drive)|(rover|drive|driving) (range|limit|reach)|reach ring/],
+  ['drivesure', /how sure|confiden(ce|t)|wobble|trust (the|this) (route|drive|plan)/],
+  ['efficient', /efficient mode|reduce (motion|animations?)|turn off (the )?animations?|no animations?|(slow|old) (phone|device|laptop|computer)|lagg?y|\blag\b/],
   ['distance', /how far|distance (to|from)|light.?second|delay|latency/],
   ['clps', /\bclps\b|commercial lunar payload/],
   ['artemis', /artemis/],
@@ -199,6 +202,8 @@ export function parseRequest(text, sites, nowMs = Date.now()) {
     const term = TERMS.find(([, re]) => re.test(t));
     if (term) return { type: 'explain', term: term[0] };
   }
+  // These two come as statements as often as questions ("my laptop is laggy", "how sure is this").
+  for (const k of ['efficient', 'drivesure']) if (TERMS.find(([n]) => n === k)[1].test(t)) return { type: 'explain', term: k };
   if (/\bsun ?(sets?|rises?)\b|\bsun (goes |go )?(down|up)\b|\bsun ?(set|rise)\b/.test(t)) return { type: 'when', what: 'sunset' };
   if (/\bearth ?(sets?|rises?)\b|\bearth (goes |go |comes )?(down|up|back)\b|\blose (contact|earth|signal)\b/.test(t)) return { type: 'when', what: 'earthset' };
   if (/\b(power|solar|sunlight|sun up|energy|watts?)\b/.test(t) && !found.length) return { type: 'status', focus: 'power' };

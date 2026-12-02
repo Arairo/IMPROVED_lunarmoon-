@@ -256,7 +256,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
       <section class="xa-sec xa-drive" aria-labelledby="xa-drive-h">
         <p class="xa-eyebrow xa-reveal">New · After touchdown</p>
         <h2 class="xa-h2 xa-reveal" id="xa-drive-h">Then plan the drive.</h2>
-        <p class="xa-lead xa-reveal">At the pole, shadows sweep across the ground about as fast as a rover drives. Pick a rover, crewed vehicle or moonwalk and a destination: the planner finds a route that stays within the vehicle’s slope limit on NASA’s 20 m terrain, works out when it can move as the light changes, and checks every stop in the dark. Then watch it drive, in 2D or on 3D terrain.</p>
+        <p class="xa-lead xa-reveal">At the pole, shadows sweep across the ground about as fast as a rover drives. Pick a rover, crewed vehicle or moonwalk and a destination: the planner finds a route that stays within the vehicle’s slope limit on NASA’s 20 m terrain, works out when it can move as the light changes, and checks every stop in the dark. Then it tells you how sure to be: the route is re-planned on terrain nudged by NASA’s own height error, to see whether it holds. Watch it drive, in 2D or on 3D terrain.</p>
         <figure class="xa-tile xa-wide xa-reveal"><img data-src="${base}about/drive.webp" alt="The Drive map: a VIPER-class rover partway along a 3 km route from the peak near Shackleton, with ground too steep for it in red and shadow in blue" loading="lazy" width="960" height="600"><figcaption><b>Where, and when, to drive</b>A route sketch for planning: 20 m terrain cannot show boulders, so it is not a path to drive blind.</figcaption></figure>
       </section>
       <section class="xa-sec" id="xa-ways" aria-labelledby="xa-ways-h">
