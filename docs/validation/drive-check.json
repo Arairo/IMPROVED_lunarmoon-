@@ -1,0 +1,3447 @@
+{
+ "schemaVersion": 1,
+ "kind": "rover routes: slopes and route sunlight vs NASA maps; wobble test",
+ "applicationCommit": "123911ad40c5810acfb4cd4d66895d23da0669d8",
+ "datasetVersion": "public/data/manifest.json sha256 1ae24d3862c774e885f28bc14178895a5cf3c1d9a1df860e4443b3ab27605941",
+ "validationDateUtc": "2026-12-02T12:35:19.538Z",
+ "reference": "NASA GSFC PGDA product 90 (Barker et al. 2023): LDSM_80S_20MPP_ADJ (slope), LDSM_80S_20MPP_ADJ_ERR, LDEM_80S_20MPP_ADJ_ERR; PGDA product 69: AVGVISIB_85S_060M_201608 (average Sun visibility)",
+ "caseCount": 20437438,
+ "sites": [
+  "a3-g2",
+  "a3-mm",
+  "a3-n1",
+  "faustini",
+  "haworth",
+  "nobile",
+  "peak-shackleton",
+  "ridge"
+ ],
+ "dates": {
+  "sunlight": "18.6-year cycle from 2009-01-01, 12-hour steps"
+ },
+ "configuration": {
+  "windowHalfM": 16000,
+  "slopeFormula": "central differences on the 20 m grid (src/core/route.js slopeGrid)",
+  "limitsDeg": [
+   15,
+   20
+  ],
+  "routes": [
+   "viper 0° 3000 m",
+   "viper 120° 3000 m",
+   "viper 240° 3000 m",
+   "ltvCrew 60° 3000 m",
+   "ltvCrew 180° 3000 m",
+   "ltvCrew 300° 3000 m",
+   "ltvCrew 30° 10000 m"
+  ],
+  "wobble": {
+   "runs": 20,
+   "noiseSpacingM": 60,
+   "heightError": "LDEM_80S_20MPP_ADJ_ERR averaged to 400 m (public/data/sp_height_err.*)"
+  },
+  "quick": false
+ },
+ "metrics": {
+  "slopes": {
+   "cells": 20428832,
+   "rmsDeg": 0.66,
+   "biasDeg": 0.05,
+   "p95AbsDeg": 1.26,
+   "methodOnlyRmsDeg": 0.35,
+   "withinNasaErrShare": 0.534,
+   "limits": {
+    "15": {
+     "nasaSteep": 6645275,
+     "missed": 193091,
+     "missedBeyondErr": 59344,
+     "falseAlarm": 305435,
+     "cells": 20428832,
+     "missedShareOfSteep": 0.0291,
+     "missedBeyondErrShareOfSteep": 0.0089,
+     "falseAlarmShare": 0.015
+    },
+    "20": {
+     "nasaSteep": 2747675,
+     "missed": 116452,
+     "missedBeyondErr": 31024,
+     "falseAlarm": 163817,
+     "cells": 20428832,
+     "missedShareOfSteep": 0.0424,
+     "missedBeyondErrShareOfSteep": 0.0113,
+     "falseAlarmShare": 0.008
+    }
+   }
+  },
+  "routes": {
+   "planned": 50,
+   "refused": 6,
+   "pointsChecked": 8345,
+   "pointsOverLimitShare": 0.0017,
+   "pointsOverLimitBeyondErrShare": 0.0005,
+   "routesWithAnyPointBeyondErr": 4,
+   "wobble": {
+    "high": 32,
+    "medium": 18,
+    "low": 0
+   }
+  },
+  "sunlight": {
+   "checkpoints": 261,
+   "r": 0.976,
+   "meanAbsDiffPts": 2.1,
+   "medianAbsDiffPts": 1.2,
+   "p90AbsDiffPts": 5.6,
+   "biasPts": 0.6,
+   "oursMean": 26.2,
+   "pgdaMean": 25.5
+  },
+  "wobbleCalibration": [
+   {
+    "id": "a3-g2",
+    "nudgeSlopeRmsDeg": 0.28,
+    "nasaSlopeErrMedianDeg": 0.41,
+    "heightErr20mMedianM": 0.19,
+    "heightErr400mMedianM": 0.2
+   },
+   {
+    "id": "a3-mm",
+    "nudgeSlopeRmsDeg": 0.34,
+    "nasaSlopeErrMedianDeg": 0.46,
+    "heightErr20mMedianM": 0.2,
+    "heightErr400mMedianM": 0.3
+   },
+   {
+    "id": "a3-n1",
+    "nudgeSlopeRmsDeg": 0.38,
+    "nasaSlopeErrMedianDeg": 0.49,
+    "heightErr20mMedianM": 0.22,
+    "heightErr400mMedianM": 0.3
+   },
+   {
+    "id": "faustini",
+    "nudgeSlopeRmsDeg": 0.39,
+    "nasaSlopeErrMedianDeg": 0.49,
+    "heightErr20mMedianM": 0.23,
+    "heightErr400mMedianM": 0.3
+   },
+   {
+    "id": "haworth",
+    "nudgeSlopeRmsDeg": 0.26,
+    "nasaSlopeErrMedianDeg": 0.39,
+    "heightErr20mMedianM": 0.19,
+    "heightErr400mMedianM": 0.2
+   },
+   {
+    "id": "nobile",
+    "nudgeSlopeRmsDeg": 0.49,
+    "nasaSlopeErrMedianDeg": 0.57,
+    "heightErr20mMedianM": 0.31,
+    "heightErr400mMedianM": 0.4
+   },
+   {
+    "id": "peak-shackleton",
+    "nudgeSlopeRmsDeg": 0.33,
+    "nasaSlopeErrMedianDeg": 0.43,
+    "heightErr20mMedianM": 0.2,
+    "heightErr400mMedianM": 0.25
+   },
+   {
+    "id": "ridge",
+    "nudgeSlopeRmsDeg": 0.29,
+    "nasaSlopeErrMedianDeg": 0.41,
+    "heightErr20mMedianM": 0.19,
+    "heightErr400mMedianM": 0.2
+   }
+  ]
+ },
+ "failedCases": [
+  {
+   "case": "peak-shackleton ltvCrew 300° 3000 m",
+   "why": "0.49% of points steeper than the limit on NASA's slope map by more than NASA's slope error (max 20.4°)"
+  },
+  {
+   "case": "ridge viper 0° 3000 m",
+   "why": "0.64% of points steeper than the limit on NASA's slope map by more than NASA's slope error (max 15.6°)"
+  },
+  {
+   "case": "ridge ltvCrew 180° 3000 m",
+   "why": "0.61% of points steeper than the limit on NASA's slope map by more than NASA's slope error (max 20.4°)"
+  },
+  {
+   "case": "ridge ltvCrew 30° 10000 m",
+   "why": "0.36% of points steeper than the limit on NASA's slope map by more than NASA's slope error (max 20.7°)"
+  }
+ ],
+ "slopeRows": [
+  {
+   "id": "a3-g2",
+   "cells": 2553604,
+   "biasDeg": 0.06,
+   "rmsDeg": 0.67,
+   "p95AbsDeg": 1.29,
+   "withinNasaErrShare": 0.483,
+   "methodOnlyRmsDeg": 0.37,
+   "nasaSlopeErrMedianDeg": 0.41,
+   "limits": {
+    "15": {
+     "nasaSteep": 658897,
+     "missed": 25015,
+     "missedBeyondErr": 8600,
+     "falseAlarm": 42073,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.038,
+     "falseAlarmShare": 0.0165
+    },
+    "20": {
+     "nasaSteep": 179990,
+     "missed": 10806,
+     "missedBeyondErr": 3188,
+     "falseAlarm": 19117,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.06,
+     "falseAlarmShare": 0.0075
+    }
+   }
+  },
+  {
+   "id": "a3-mm",
+   "cells": 2553604,
+   "biasDeg": 0.04,
+   "rmsDeg": 0.65,
+   "p95AbsDeg": 1.25,
+   "withinNasaErrShare": 0.541,
+   "methodOnlyRmsDeg": 0.35,
+   "nasaSlopeErrMedianDeg": 0.46,
+   "limits": {
+    "15": {
+     "nasaSteep": 962813,
+     "missed": 22454,
+     "missedBeyondErr": 6843,
+     "falseAlarm": 36041,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0233,
+     "falseAlarmShare": 0.0141
+    },
+    "20": {
+     "nasaSteep": 483700,
+     "missed": 19965,
+     "missedBeyondErr": 6006,
+     "falseAlarm": 25038,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0413,
+     "falseAlarmShare": 0.0098
+    }
+   }
+  },
+  {
+   "id": "a3-n1",
+   "cells": 2553604,
+   "biasDeg": 0.03,
+   "rmsDeg": 0.63,
+   "p95AbsDeg": 1.22,
+   "withinNasaErrShare": 0.582,
+   "methodOnlyRmsDeg": 0.33,
+   "nasaSlopeErrMedianDeg": 0.49,
+   "limits": {
+    "15": {
+     "nasaSteep": 1335101,
+     "missed": 24471,
+     "missedBeyondErr": 6974,
+     "falseAlarm": 35877,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0183,
+     "falseAlarmShare": 0.014
+    },
+    "20": {
+     "nasaSteep": 761627,
+     "missed": 24482,
+     "missedBeyondErr": 6413,
+     "falseAlarm": 29087,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0321,
+     "falseAlarmShare": 0.0114
+    }
+   }
+  },
+  {
+   "id": "faustini",
+   "cells": 2553604,
+   "biasDeg": 0.06,
+   "rmsDeg": 0.65,
+   "p95AbsDeg": 1.26,
+   "withinNasaErrShare": 0.567,
+   "methodOnlyRmsDeg": 0.34,
+   "nasaSlopeErrMedianDeg": 0.49,
+   "limits": {
+    "15": {
+     "nasaSteep": 1068791,
+     "missed": 33682,
+     "missedBeyondErr": 9343,
+     "falseAlarm": 43513,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0315,
+     "falseAlarmShare": 0.017
+    },
+    "20": {
+     "nasaSteep": 310334,
+     "missed": 19621,
+     "missedBeyondErr": 3615,
+     "falseAlarm": 31516,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0632,
+     "falseAlarmShare": 0.0123
+    }
+   }
+  },
+  {
+   "id": "haworth",
+   "cells": 2553604,
+   "biasDeg": 0.07,
+   "rmsDeg": 0.68,
+   "p95AbsDeg": 1.31,
+   "withinNasaErrShare": 0.449,
+   "methodOnlyRmsDeg": 0.38,
+   "nasaSlopeErrMedianDeg": 0.39,
+   "limits": {
+    "15": {
+     "nasaSteep": 638402,
+     "missed": 25512,
+     "missedBeyondErr": 9494,
+     "falseAlarm": 38105,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.04,
+     "falseAlarmShare": 0.0149
+    },
+    "20": {
+     "nasaSteep": 194780,
+     "missed": 11904,
+     "missedBeyondErr": 3898,
+     "falseAlarm": 17699,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0611,
+     "falseAlarmShare": 0.0069
+    }
+   }
+  },
+  {
+   "id": "nobile",
+   "cells": 2553604,
+   "biasDeg": 0.05,
+   "rmsDeg": 0.62,
+   "p95AbsDeg": 1.19,
+   "withinNasaErrShare": 0.651,
+   "methodOnlyRmsDeg": 0.26,
+   "nasaSlopeErrMedianDeg": 0.57,
+   "limits": {
+    "15": {
+     "nasaSteep": 395865,
+     "missed": 11562,
+     "missedBeyondErr": 2007,
+     "falseAlarm": 23509,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0292,
+     "falseAlarmShare": 0.0092
+    },
+    "20": {
+     "nasaSteep": 135251,
+     "missed": 8429,
+     "missedBeyondErr": 1237,
+     "falseAlarm": 10391,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0623,
+     "falseAlarmShare": 0.0041
+    }
+   }
+  },
+  {
+   "id": "peak-shackleton",
+   "cells": 2553604,
+   "biasDeg": 0.06,
+   "rmsDeg": 0.67,
+   "p95AbsDeg": 1.3,
+   "withinNasaErrShare": 0.507,
+   "methodOnlyRmsDeg": 0.37,
+   "nasaSlopeErrMedianDeg": 0.43,
+   "limits": {
+    "15": {
+     "nasaSteep": 513068,
+     "missed": 22926,
+     "missedBeyondErr": 6545,
+     "falseAlarm": 43321,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0447,
+     "falseAlarmShare": 0.017
+    },
+    "20": {
+     "nasaSteep": 140951,
+     "missed": 4559,
+     "missedBeyondErr": 1264,
+     "falseAlarm": 9435,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0323,
+     "falseAlarmShare": 0.0037
+    }
+   }
+  },
+  {
+   "id": "ridge",
+   "cells": 2553604,
+   "biasDeg": 0.05,
+   "rmsDeg": 0.66,
+   "p95AbsDeg": 1.28,
+   "withinNasaErrShare": 0.493,
+   "methodOnlyRmsDeg": 0.38,
+   "nasaSlopeErrMedianDeg": 0.41,
+   "limits": {
+    "15": {
+     "nasaSteep": 1072338,
+     "missed": 27469,
+     "missedBeyondErr": 9538,
+     "falseAlarm": 42996,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0256,
+     "falseAlarmShare": 0.0168
+    },
+    "20": {
+     "nasaSteep": 541042,
+     "missed": 16686,
+     "missedBeyondErr": 5403,
+     "falseAlarm": 21534,
+     "cells": 2553604,
+     "missedShareOfSteep": 0.0308,
+     "falseAlarmShare": 0.0084
+    }
+   }
+  }
+ ],
+ "routeRows": [
+  {
+   "site": "a3-g2",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3884,
+   "cellM": 20,
+   "points": 163,
+   "plannerMaxSlopeDeg": 14.9,
+   "nasaMaxSlopeDeg": 15.3,
+   "nasaOverLimitShare": 0.0184,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 18,
+    "sameLine": 7,
+    "runs": 20,
+    "toleranceM": 117,
+    "medianShiftM": 239,
+    "marginDeg": 0.1
+   }
+  },
+  {
+   "site": "a3-g2",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3110,
+   "cellM": 20,
+   "points": 130,
+   "plannerMaxSlopeDeg": 15,
+   "nasaMaxSlopeDeg": 14.6,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 10,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 81,
+    "marginDeg": 0
+   }
+  },
+  {
+   "site": "a3-g2",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": false,
+   "reason": "The destination is steeper than 15°, the limit for viper-class rover. Try a spot nearby."
+  },
+  {
+   "site": "a3-g2",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3018,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 17.3,
+   "nasaMaxSlopeDeg": 17.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 20,
+    "marginDeg": 2.7
+   }
+  },
+  {
+   "site": "a3-g2",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3072,
+   "cellM": 20,
+   "points": 153,
+   "plannerMaxSlopeDeg": 17.8,
+   "nasaMaxSlopeDeg": 17.7,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 16,
+    "marginDeg": 2.2
+   }
+  },
+  {
+   "site": "a3-g2",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3067,
+   "cellM": 20,
+   "points": 144,
+   "plannerMaxSlopeDeg": 15.4,
+   "nasaMaxSlopeDeg": 14.5,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 39,
+    "marginDeg": 4.6
+   }
+  },
+  {
+   "site": "a3-g2",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 10157,
+   "cellM": 40,
+   "points": 241,
+   "plannerMaxSlopeDeg": 17.7,
+   "nasaMaxSlopeDeg": 19.7,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 19,
+    "runs": 20,
+    "toleranceM": 305,
+    "medianShiftM": 83,
+    "marginDeg": 1.5
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3213,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 14.7,
+   "nasaMaxSlopeDeg": 14,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 11,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 52,
+    "marginDeg": 0.3
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3145,
+   "cellM": 20,
+   "points": 153,
+   "plannerMaxSlopeDeg": 14.1,
+   "nasaMaxSlopeDeg": 14,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 20,
+    "marginDeg": 0.9
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3011,
+   "cellM": 20,
+   "points": 151,
+   "plannerMaxSlopeDeg": 10.5,
+   "nasaMaxSlopeDeg": 11.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 20,
+    "marginDeg": 4.5
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3127,
+   "cellM": 20,
+   "points": 158,
+   "plannerMaxSlopeDeg": 15.2,
+   "nasaMaxSlopeDeg": 15.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 33,
+    "marginDeg": 4.2
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3067,
+   "cellM": 20,
+   "points": 149,
+   "plannerMaxSlopeDeg": 19.5,
+   "nasaMaxSlopeDeg": 19.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 43,
+    "marginDeg": 0.5
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3221,
+   "cellM": 20,
+   "points": 149,
+   "plannerMaxSlopeDeg": 13,
+   "nasaMaxSlopeDeg": 13.2,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 43,
+    "marginDeg": 7
+   }
+  },
+  {
+   "site": "a3-mm",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 10244,
+   "cellM": 40,
+   "points": 247,
+   "plannerMaxSlopeDeg": 14.5,
+   "nasaMaxSlopeDeg": 15.5,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 307,
+    "medianShiftM": 40,
+    "marginDeg": 5.5
+   }
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": false,
+   "reason": "The landing spot itself is steeper than 15°."
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": false,
+   "reason": "The landing spot itself is steeper than 15°."
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": false,
+   "reason": "The landing spot itself is steeper than 15°."
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3471,
+   "cellM": 20,
+   "points": 167,
+   "plannerMaxSlopeDeg": 19.9,
+   "nasaMaxSlopeDeg": 20.2,
+   "nasaOverLimitShare": 0.006,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 19,
+    "sameLine": 3,
+    "runs": 20,
+    "toleranceM": 104,
+    "medianShiftM": 131,
+    "marginDeg": 0.1
+   }
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3346,
+   "cellM": 20,
+   "points": 164,
+   "plannerMaxSlopeDeg": 16.1,
+   "nasaMaxSlopeDeg": 16.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 10,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 118,
+    "marginDeg": 3.9
+   }
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3069,
+   "cellM": 20,
+   "points": 149,
+   "plannerMaxSlopeDeg": 16.4,
+   "nasaMaxSlopeDeg": 16.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 14,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 52,
+    "marginDeg": 3.6
+   }
+  },
+  {
+   "site": "a3-n1",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": false,
+   "reason": "The destination is steeper than 20°, the limit for crewed rover with astronauts (ltv). Try a spot nearby."
+  },
+  {
+   "site": "faustini",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3090,
+   "cellM": 20,
+   "points": 153,
+   "plannerMaxSlopeDeg": 11.1,
+   "nasaMaxSlopeDeg": 10.5,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 28,
+    "marginDeg": 3.9
+   }
+  },
+  {
+   "site": "faustini",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3204,
+   "cellM": 20,
+   "points": 155,
+   "plannerMaxSlopeDeg": 10.1,
+   "nasaMaxSlopeDeg": 10.5,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 67,
+    "marginDeg": 4.9
+   }
+  },
+  {
+   "site": "faustini",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3100,
+   "cellM": 20,
+   "points": 139,
+   "plannerMaxSlopeDeg": 8.6,
+   "nasaMaxSlopeDeg": 9.8,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 66,
+    "marginDeg": 6.4
+   }
+  },
+  {
+   "site": "faustini",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3625,
+   "cellM": 20,
+   "points": 170,
+   "plannerMaxSlopeDeg": 10.6,
+   "nasaMaxSlopeDeg": 9.8,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 109,
+    "medianShiftM": 20,
+    "marginDeg": 9.4
+   }
+  },
+  {
+   "site": "faustini",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3034,
+   "cellM": 20,
+   "points": 153,
+   "plannerMaxSlopeDeg": 7.5,
+   "nasaMaxSlopeDeg": 7.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 21,
+    "marginDeg": 12.5
+   }
+  },
+  {
+   "site": "faustini",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3008,
+   "cellM": 20,
+   "points": 151,
+   "plannerMaxSlopeDeg": 10,
+   "nasaMaxSlopeDeg": 10.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 0,
+    "marginDeg": 9.4
+   }
+  },
+  {
+   "site": "faustini",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 10467,
+   "cellM": 40,
+   "points": 260,
+   "plannerMaxSlopeDeg": 18.4,
+   "nasaMaxSlopeDeg": 19.6,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 8,
+    "runs": 20,
+    "toleranceM": 314,
+    "medianShiftM": 411,
+    "marginDeg": 1.3
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3091,
+   "cellM": 20,
+   "points": 153,
+   "plannerMaxSlopeDeg": 11.9,
+   "nasaMaxSlopeDeg": 12.2,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 19,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 23,
+    "marginDeg": 3.1
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3250,
+   "cellM": 20,
+   "points": 156,
+   "plannerMaxSlopeDeg": 7.2,
+   "nasaMaxSlopeDeg": 6,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 15,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 71,
+    "marginDeg": 7.8
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3000,
+   "cellM": 20,
+   "points": 151,
+   "plannerMaxSlopeDeg": 6.7,
+   "nasaMaxSlopeDeg": 6.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 0,
+    "marginDeg": 8.3
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 2995,
+   "cellM": 20,
+   "points": 151,
+   "plannerMaxSlopeDeg": 7.1,
+   "nasaMaxSlopeDeg": 6.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 19,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 0,
+    "marginDeg": 12.3
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3072,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 8.9,
+   "nasaMaxSlopeDeg": 8.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 9,
+    "marginDeg": 11.1
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3005,
+   "cellM": 20,
+   "points": 151,
+   "plannerMaxSlopeDeg": 7.6,
+   "nasaMaxSlopeDeg": 8.2,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 0,
+    "marginDeg": 12.4
+   }
+  },
+  {
+   "site": "haworth",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 10036,
+   "cellM": 40,
+   "points": 252,
+   "plannerMaxSlopeDeg": 11.4,
+   "nasaMaxSlopeDeg": 12.2,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 301,
+    "medianShiftM": 0,
+    "marginDeg": 8.6
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3152,
+   "cellM": 20,
+   "points": 133,
+   "plannerMaxSlopeDeg": 12.4,
+   "nasaMaxSlopeDeg": 12.8,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 9,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 159,
+    "marginDeg": 2.2
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3120,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 13.3,
+   "nasaMaxSlopeDeg": 14.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 7,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 124,
+    "marginDeg": 1.1
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3372,
+   "cellM": 20,
+   "points": 154,
+   "plannerMaxSlopeDeg": 11.6,
+   "nasaMaxSlopeDeg": 12.4,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 16,
+    "runs": 20,
+    "toleranceM": 101,
+    "medianShiftM": 50,
+    "marginDeg": 3.4
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3158,
+   "cellM": 20,
+   "points": 150,
+   "plannerMaxSlopeDeg": 14.6,
+   "nasaMaxSlopeDeg": 14.6,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 13,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 78,
+    "marginDeg": 5.2
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3028,
+   "cellM": 20,
+   "points": 142,
+   "plannerMaxSlopeDeg": 11.2,
+   "nasaMaxSlopeDeg": 10.7,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 39,
+    "marginDeg": 8.8
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3032,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 15.2,
+   "nasaMaxSlopeDeg": 14.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 25,
+    "marginDeg": 4.8
+   }
+  },
+  {
+   "site": "nobile",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 10259,
+   "cellM": 40,
+   "points": 254,
+   "plannerMaxSlopeDeg": 13.3,
+   "nasaMaxSlopeDeg": 14.1,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 308,
+    "medianShiftM": 71,
+    "marginDeg": 6.6
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3069,
+   "cellM": 20,
+   "points": 141,
+   "plannerMaxSlopeDeg": 11.9,
+   "nasaMaxSlopeDeg": 12,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 9,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 122,
+    "marginDeg": 2.9
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3062,
+   "cellM": 20,
+   "points": 147,
+   "plannerMaxSlopeDeg": 12.9,
+   "nasaMaxSlopeDeg": 13,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 28,
+    "marginDeg": 1.9
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3456,
+   "cellM": 20,
+   "points": 165,
+   "plannerMaxSlopeDeg": 14.8,
+   "nasaMaxSlopeDeg": 15,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 15,
+    "runs": 20,
+    "toleranceM": 104,
+    "medianShiftM": 49,
+    "marginDeg": 0.2
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3023,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 13.3,
+   "nasaMaxSlopeDeg": 13.1,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 17,
+    "marginDeg": 6.6
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3050,
+   "cellM": 20,
+   "points": 139,
+   "plannerMaxSlopeDeg": 12.9,
+   "nasaMaxSlopeDeg": 13,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 20,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 12,
+    "marginDeg": 7.1
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 4573,
+   "cellM": 20,
+   "points": 204,
+   "plannerMaxSlopeDeg": 20,
+   "nasaMaxSlopeDeg": 20.4,
+   "nasaOverLimitShare": 0.0245,
+   "nasaOverLimitBeyondErrShare": 0.0049,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 3,
+    "runs": 20,
+    "toleranceM": 137,
+    "medianShiftM": 224,
+    "marginDeg": 0
+   }
+  },
+  {
+   "site": "peak-shackleton",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 10438,
+   "cellM": 40,
+   "points": 241,
+   "plannerMaxSlopeDeg": 14.4,
+   "nasaMaxSlopeDeg": 13.8,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 14,
+    "runs": 20,
+    "toleranceM": 313,
+    "medianShiftM": 234,
+    "marginDeg": 1.6
+   }
+  },
+  {
+   "site": "ridge",
+   "vehicle": "viper",
+   "azDeg": 0,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3359,
+   "cellM": 20,
+   "points": 157,
+   "plannerMaxSlopeDeg": 15,
+   "nasaMaxSlopeDeg": 15.6,
+   "nasaOverLimitShare": 0.0064,
+   "nasaOverLimitBeyondErrShare": 0.0064,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 11,
+    "runs": 20,
+    "toleranceM": 101,
+    "medianShiftM": 78,
+    "marginDeg": 0
+   }
+  },
+  {
+   "site": "ridge",
+   "vehicle": "viper",
+   "azDeg": 120,
+   "distM": 3000,
+   "ok": false,
+   "reason": "No way through: every path is steeper than 15° somewhere. Try another destination or vehicle."
+  },
+  {
+   "site": "ridge",
+   "vehicle": "viper",
+   "azDeg": 240,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3240,
+   "cellM": 20,
+   "points": 151,
+   "plannerMaxSlopeDeg": 14.8,
+   "nasaMaxSlopeDeg": 15.3,
+   "nasaOverLimitShare": 0.0066,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 32,
+    "marginDeg": 0.2
+   }
+  },
+  {
+   "site": "ridge",
+   "vehicle": "ltvCrew",
+   "azDeg": 60,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3137,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 19.9,
+   "nasaMaxSlopeDeg": 19.9,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 6,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 200,
+    "marginDeg": 0.1
+   }
+  },
+  {
+   "site": "ridge",
+   "vehicle": "ltvCrew",
+   "azDeg": 180,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3421,
+   "cellM": 20,
+   "points": 163,
+   "plannerMaxSlopeDeg": 19.5,
+   "nasaMaxSlopeDeg": 20.4,
+   "nasaOverLimitShare": 0.0123,
+   "nasaOverLimitBeyondErrShare": 0.0061,
+   "wobble": {
+    "level": "medium",
+    "found": 20,
+    "sameLine": 11,
+    "runs": 20,
+    "toleranceM": 103,
+    "medianShiftM": 61,
+    "marginDeg": 0.5
+   }
+  },
+  {
+   "site": "ridge",
+   "vehicle": "ltvCrew",
+   "azDeg": 300,
+   "distM": 3000,
+   "ok": true,
+   "lengthM": 3079,
+   "cellM": 20,
+   "points": 152,
+   "plannerMaxSlopeDeg": 14.1,
+   "nasaMaxSlopeDeg": 13.8,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 19,
+    "runs": 20,
+    "toleranceM": 100,
+    "medianShiftM": 57,
+    "marginDeg": 5.9
+   }
+  },
+  {
+   "site": "ridge",
+   "vehicle": "ltvCrew",
+   "azDeg": 30,
+   "distM": 10000,
+   "ok": true,
+   "lengthM": 11489,
+   "cellM": 40,
+   "points": 275,
+   "plannerMaxSlopeDeg": 19.2,
+   "nasaMaxSlopeDeg": 20.7,
+   "nasaOverLimitShare": 0.0036,
+   "nasaOverLimitBeyondErrShare": 0.0036,
+   "wobble": {
+    "level": "high",
+    "found": 20,
+    "sameLine": 18,
+    "runs": 20,
+    "toleranceM": 345,
+    "medianShiftM": 60,
+    "marginDeg": 0.8
+   }
+  }
+ ],
+ "sunPairs": [
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 36.1,
+   "pgda": 37.2
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 243,
+   "ours": 36.1,
+   "pgda": 37.6
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 485,
+   "ours": 36.1,
+   "pgda": 37.6
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 728,
+   "ours": 36.6,
+   "pgda": 37.8
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 971,
+   "ours": 35.8,
+   "pgda": 37
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 1214,
+   "ours": 35.3,
+   "pgda": 36.8
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 1456,
+   "ours": 36.4,
+   "pgda": 38.1
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 1699,
+   "ours": 36.4,
+   "pgda": 38.2
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 1942,
+   "ours": 36.6,
+   "pgda": 38.4
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 2185,
+   "ours": 36.3,
+   "pgda": 38
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 2427,
+   "ours": 35.8,
+   "pgda": 37.9
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 2670,
+   "ours": 35.2,
+   "pgda": 36.9
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 2913,
+   "ours": 34.7,
+   "pgda": 36.6
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 3156,
+   "ours": 34.5,
+   "pgda": 36.1
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 3398,
+   "ours": 32.3,
+   "pgda": 34.8
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 3641,
+   "ours": 33.5,
+   "pgda": 35.5
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 0,
+   "distM": 3884,
+   "ours": 33.1,
+   "pgda": 34.2
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 0,
+   "ours": 36.1,
+   "pgda": 37.2
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 259,
+   "ours": 36.7,
+   "pgda": 37.8
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 518,
+   "ours": 36.8,
+   "pgda": 37.9
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 778,
+   "ours": 36.8,
+   "pgda": 38.1
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 1037,
+   "ours": 37.2,
+   "pgda": 38
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 1296,
+   "ours": 37.2,
+   "pgda": 38.7
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 1555,
+   "ours": 37.8,
+   "pgda": 39
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 1814,
+   "ours": 37.8,
+   "pgda": 38.9
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 2073,
+   "ours": 39.2,
+   "pgda": 39.8
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 2333,
+   "ours": 40.2,
+   "pgda": 40.2
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 2592,
+   "ours": 40.3,
+   "pgda": 41.4
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 2851,
+   "ours": 40.6,
+   "pgda": 41.3
+  },
+  {
+   "site": "a3-g2",
+   "azDeg": 120,
+   "distM": 3110,
+   "ours": 41,
+   "pgda": 40.8
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 20.2,
+   "pgda": 21.7
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 247,
+   "ours": 33.6,
+   "pgda": 34.6
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 494,
+   "ours": 52.5,
+   "pgda": 50.9
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 741,
+   "ours": 47.4,
+   "pgda": 46.2
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 989,
+   "ours": 48.3,
+   "pgda": 48.1
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 1236,
+   "ours": 45.4,
+   "pgda": 46
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 1483,
+   "ours": 43.6,
+   "pgda": 44
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 1730,
+   "ours": 41.5,
+   "pgda": 41.5
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 1977,
+   "ours": 40.3,
+   "pgda": 41.4
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 2224,
+   "ours": 37.6,
+   "pgda": 38.9
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 2471,
+   "ours": 30.5,
+   "pgda": 33.5
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 2718,
+   "ours": 21.1,
+   "pgda": 22
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 2966,
+   "ours": 22.2,
+   "pgda": 18.3
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 0,
+   "distM": 3213,
+   "ours": 21,
+   "pgda": 21.5
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 0,
+   "ours": 19.9,
+   "pgda": 21.7
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 242,
+   "ours": 30.8,
+   "pgda": 28.2
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 484,
+   "ours": 47.3,
+   "pgda": 33
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 726,
+   "ours": 50.5,
+   "pgda": 51.5
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 968,
+   "ours": 45.1,
+   "pgda": 45.2
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 1210,
+   "ours": 48.4,
+   "pgda": 45.4
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 1452,
+   "ours": 62.3,
+   "pgda": 45.7
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 1694,
+   "ours": 57.7,
+   "pgda": 48.7
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 1936,
+   "ours": 43.6,
+   "pgda": 44.2
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 2178,
+   "ours": 38.2,
+   "pgda": 41
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 2419,
+   "ours": 43.4,
+   "pgda": 44.3
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 2661,
+   "ours": 44.1,
+   "pgda": 49.4
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 2903,
+   "ours": 40.7,
+   "pgda": 38.5
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 120,
+   "distM": 3145,
+   "ours": 26.8,
+   "pgda": 25.3
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 0,
+   "ours": 20.2,
+   "pgda": 21.7
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 251,
+   "ours": 34.3,
+   "pgda": 28.6
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 502,
+   "ours": 39.1,
+   "pgda": 37.2
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 753,
+   "ours": 34.7,
+   "pgda": 35.9
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 1004,
+   "ours": 34.9,
+   "pgda": 36.4
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 1255,
+   "ours": 32.8,
+   "pgda": 32.6
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 1506,
+   "ours": 34.2,
+   "pgda": 20.3
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 1757,
+   "ours": 43.2,
+   "pgda": 37.6
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 2008,
+   "ours": 51,
+   "pgda": 47.1
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 2259,
+   "ours": 47.6,
+   "pgda": 47.7
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 2509,
+   "ours": 48.7,
+   "pgda": 47.2
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 2760,
+   "ours": 41.8,
+   "pgda": 35.4
+  },
+  {
+   "site": "a3-mm",
+   "azDeg": 240,
+   "distM": 3011,
+   "ours": 40.8,
+   "pgda": 41.1
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 258,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 515,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 773,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 1030,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 1288,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 1545,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 1803,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 2060,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 2318,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 2575,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 2833,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 0,
+   "distM": 3090,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 0,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 246,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 493,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 739,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 986,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 1232,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 1479,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 1725,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 1972,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 2218,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 2465,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 2711,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 2958,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 120,
+   "distM": 3204,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 0,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 258,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 517,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 775,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 1033,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 1292,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 1550,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 1808,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 2067,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 2325,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 2583,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 2841,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "faustini",
+   "azDeg": 240,
+   "distM": 3100,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 258,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 515,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 773,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 1030,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 1288,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 1545,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 1803,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 2061,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 2318,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 2576,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 2833,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 0,
+   "distM": 3091,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 0,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 500,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 750,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 1000,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 1250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 1500,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 1750,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 2000,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 2250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 2500,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 2750,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 3000,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 120,
+   "distM": 3250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 0,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 500,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 750,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 1000,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 1250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 1500,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 1750,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 2000,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 2250,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 2500,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 2750,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "haworth",
+   "azDeg": 240,
+   "distM": 3000,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 34.5,
+   "pgda": 35.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 242,
+   "ours": 34.3,
+   "pgda": 35.6
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 485,
+   "ours": 34.2,
+   "pgda": 35.4
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 727,
+   "ours": 33.9,
+   "pgda": 35.3
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 970,
+   "ours": 33.9,
+   "pgda": 35.3
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 1212,
+   "ours": 33.9,
+   "pgda": 35.3
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 1455,
+   "ours": 32.5,
+   "pgda": 32.1
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 1697,
+   "ours": 33,
+   "pgda": 34.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 1940,
+   "ours": 33.5,
+   "pgda": 35
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 2182,
+   "ours": 33.2,
+   "pgda": 34.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 2425,
+   "ours": 32.9,
+   "pgda": 34.1
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 2667,
+   "ours": 32.6,
+   "pgda": 34.2
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 2909,
+   "ours": 32.3,
+   "pgda": 34
+  },
+  {
+   "site": "nobile",
+   "azDeg": 0,
+   "distM": 3152,
+   "ours": 31.9,
+   "pgda": 33.6
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 0,
+   "ours": 34.5,
+   "pgda": 35.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 260,
+   "ours": 34.5,
+   "pgda": 35.8
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 520,
+   "ours": 34.4,
+   "pgda": 35.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 780,
+   "ours": 34.3,
+   "pgda": 35.6
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 1040,
+   "ours": 34.1,
+   "pgda": 35.4
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 1300,
+   "ours": 34,
+   "pgda": 35
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 1560,
+   "ours": 33.8,
+   "pgda": 30.4
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 1820,
+   "ours": 33.8,
+   "pgda": 35.1
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 2080,
+   "ours": 33.5,
+   "pgda": 34.8
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 2340,
+   "ours": 33.1,
+   "pgda": 34.6
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 2600,
+   "ours": 32.8,
+   "pgda": 34.2
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 2860,
+   "ours": 32.1,
+   "pgda": 33.6
+  },
+  {
+   "site": "nobile",
+   "azDeg": 120,
+   "distM": 3120,
+   "ours": 31.8,
+   "pgda": 33
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 0,
+   "ours": 34.5,
+   "pgda": 35.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 259,
+   "ours": 34.6,
+   "pgda": 35.8
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 519,
+   "ours": 34.6,
+   "pgda": 35.9
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 778,
+   "ours": 34.7,
+   "pgda": 36
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 1037,
+   "ours": 33.5,
+   "pgda": 31.6
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 1297,
+   "ours": 34.5,
+   "pgda": 35.9
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 1556,
+   "ours": 30.9,
+   "pgda": 30.4
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 1816,
+   "ours": 17.7,
+   "pgda": 16.2
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 2075,
+   "ours": 20.2,
+   "pgda": 17.3
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 2334,
+   "ours": 11.5,
+   "pgda": 10.7
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 2594,
+   "ours": 0,
+   "pgda": 0.2
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 2853,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 3112,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "nobile",
+   "azDeg": 240,
+   "distM": 3372,
+   "ours": 0,
+   "pgda": 0
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 63.1,
+   "pgda": 55.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 256,
+   "ours": 64.4,
+   "pgda": 51.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 511,
+   "ours": 58.3,
+   "pgda": 44.2
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 767,
+   "ours": 54.7,
+   "pgda": 47.8
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 1023,
+   "ours": 54,
+   "pgda": 48.5
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 1279,
+   "ours": 52.5,
+   "pgda": 47.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 1534,
+   "ours": 55.6,
+   "pgda": 51.7
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 1790,
+   "ours": 58.6,
+   "pgda": 47.7
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 2046,
+   "ours": 50.2,
+   "pgda": 47
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 2301,
+   "ours": 46,
+   "pgda": 45.9
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 2557,
+   "ours": 46.9,
+   "pgda": 42.1
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 2813,
+   "ours": 51.8,
+   "pgda": 41.2
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 0,
+   "distM": 3069,
+   "ours": 53.4,
+   "pgda": 44.2
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 0,
+   "ours": 68.8,
+   "pgda": 55.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 255,
+   "ours": 44.5,
+   "pgda": 44.4
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 510,
+   "ours": 15.2,
+   "pgda": 20.7
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 765,
+   "ours": 34.7,
+   "pgda": 36.2
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 1021,
+   "ours": 44,
+   "pgda": 44.8
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 1276,
+   "ours": 42.3,
+   "pgda": 44.5
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 1531,
+   "ours": 38.4,
+   "pgda": 40.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 1786,
+   "ours": 32.6,
+   "pgda": 36.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 2041,
+   "ours": 38.2,
+   "pgda": 44.4
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 2296,
+   "ours": 44.2,
+   "pgda": 47.5
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 2551,
+   "ours": 53.5,
+   "pgda": 44.8
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 2807,
+   "ours": 27.4,
+   "pgda": 28
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 120,
+   "distM": 3062,
+   "ours": 13.4,
+   "pgda": 10.8
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 0,
+   "ours": 61.5,
+   "pgda": 55.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 247,
+   "ours": 48.1,
+   "pgda": 50.5
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 494,
+   "ours": 49.7,
+   "pgda": 48.5
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 741,
+   "ours": 44,
+   "pgda": 49
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 988,
+   "ours": 52.3,
+   "pgda": 51.7
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 1234,
+   "ours": 47.8,
+   "pgda": 45.3
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 1481,
+   "ours": 44.5,
+   "pgda": 43
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 1728,
+   "ours": 39.8,
+   "pgda": 42.4
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 1975,
+   "ours": 39.2,
+   "pgda": 41.2
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 2222,
+   "ours": 37.2,
+   "pgda": 38.6
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 2469,
+   "ours": 38.4,
+   "pgda": 39.9
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 2716,
+   "ours": 34.1,
+   "pgda": 36.1
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 2963,
+   "ours": 42.3,
+   "pgda": 44
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 3209,
+   "ours": 40.9,
+   "pgda": 42.2
+  },
+  {
+   "site": "peak-shackleton",
+   "azDeg": 240,
+   "distM": 3456,
+   "ours": 41.1,
+   "pgda": 43
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 0,
+   "ours": 52.8,
+   "pgda": 55.5
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 258,
+   "ours": 68.5,
+   "pgda": 57.4
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 517,
+   "ours": 58.8,
+   "pgda": 52.6
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 775,
+   "ours": 63.7,
+   "pgda": 52.2
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 1033,
+   "ours": 56.8,
+   "pgda": 50.8
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 1292,
+   "ours": 62.7,
+   "pgda": 24.4
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 1550,
+   "ours": 53.2,
+   "pgda": 47
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 1809,
+   "ours": 45.8,
+   "pgda": 41
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 2067,
+   "ours": 37.1,
+   "pgda": 35.4
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 2325,
+   "ours": 26.3,
+   "pgda": 26.1
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 2584,
+   "ours": 18.4,
+   "pgda": 16.8
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 2842,
+   "ours": 9.2,
+   "pgda": 7
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 3100,
+   "ours": 7.4,
+   "pgda": 6.1
+  },
+  {
+   "site": "ridge",
+   "azDeg": 0,
+   "distM": 3359,
+   "ours": 3.6,
+   "pgda": 21.5
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 0,
+   "ours": 63.9,
+   "pgda": 55.5
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 249,
+   "ours": 46.6,
+   "pgda": 48.2
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 498,
+   "ours": 38.9,
+   "pgda": 40.5
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 748,
+   "ours": 35,
+   "pgda": 36.8
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 997,
+   "ours": 32,
+   "pgda": 11.3
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 1246,
+   "ours": 33.3,
+   "pgda": 30.7
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 1495,
+   "ours": 35.1,
+   "pgda": 38.4
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 1745,
+   "ours": 39.7,
+   "pgda": 40.4
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 1994,
+   "ours": 38.6,
+   "pgda": 37.2
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 2243,
+   "ours": 41.2,
+   "pgda": 42.6
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 2492,
+   "ours": 39.5,
+   "pgda": 40.2
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 2742,
+   "ours": 27.4,
+   "pgda": 29.6
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 2991,
+   "ours": 16.2,
+   "pgda": 18.7
+  },
+  {
+   "site": "ridge",
+   "azDeg": 240,
+   "distM": 3240,
+   "ours": 20.4,
+   "pgda": 22
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "name": "sp_height_err",
+ "projection": "south-polar-stereographic",
+ "radius": 1737400.0,
+ "halfExtent": 172000.0,
+ "cellSize": 400.0,
+ "size": 860,
+ "centreX": 0,
+ "centreY": 0,
+ "dtype": "uint8",
+ "units": "metres x 10 (1-sigma height uncertainty)",
+ "noData": 255,
+ "rowOrder": "row 0 at +y, column 0 at -x",
+ "encoding": "uint8, gzip",
+ "file": "sp_height_err.u8z",
+ "source": "NASA GSFC PGDA: LDEM_80S_20MPP_ADJ_ERR (Barker et al. 2023, https://pgda.gsfc.nasa.gov/products/90), averaged to 400 m",
+ "stats": {
+  "medianM": 0.37062883377075195,
+  "p95M": 0.7087925672531128,
+  "maxM": 2.8782083988189697,
+  "validShare": 1.0
+ }
+}

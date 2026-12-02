@@ -1,0 +1,36 @@
+{
+ "generated": "2026-12-02T12:35:19.538Z",
+ "commit": "123911ad40c5810acfb4cd4d66895d23da0669d8",
+ "quick": false,
+ "details": "docs/validation/drive-check.md",
+ "slopes": {
+  "cells": 20428832,
+  "rmsDeg": 0.66,
+  "withinNasaErrShare": 0.534,
+  "missedAt20": 0.0113,
+  "missedAt15": 0.0089
+ },
+ "routes": {
+  "planned": 50,
+  "refused": 6,
+  "pointsChecked": 8345,
+  "pointsOverLimitShare": 0.0017,
+  "pointsOverLimitBeyondErrShare": 0.0005,
+  "routesWithAnyPointBeyondErr": 4,
+  "wobble": {
+   "high": 32,
+   "medium": 18,
+   "low": 0
+  }
+ },
+ "sunlight": {
+  "checkpoints": 261,
+  "r": 0.976,
+  "meanAbsDiffPts": 2.1,
+  "medianAbsDiffPts": 1.2,
+  "p90AbsDiffPts": 5.6,
+  "biasPts": 0.6,
+  "oursMean": 26.2,
+  "pgdaMean": 25.5
+ }
+}
