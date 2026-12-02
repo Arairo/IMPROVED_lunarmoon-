@@ -13,7 +13,7 @@ import { createDriveMap } from './driveMap.js';
 import { profileChart, driveTimelineChart } from './driveCharts.js';
 import { icon } from './icons.js';
 import { reducedMotion } from '../ui/motion.js';
-import { routeConfidence, DEFAULT_RUNS } from '../core/routeConfidence.js';
+import { routeConfidence, DEFAULT_RUNS, SLOPE_ERR_P95_DEG } from '../core/routeConfidence.js';
 import { loadErrGrid } from '../core/heightErr.js';
 
 const HOUR = 3600000, DAY = 86400000;
@@ -220,7 +220,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
         <li class="ok">Never steeper than ${v.maxSlopeDeg}° on any 20 m cell along the way (NASA LOLA terrain)</li>
         <li class="ok">Sun and Earth checked every ${CHECKPOINT_M} m against the full skyline</li>
         ${nasa ? `<li class="ok">Planner checked against NASA’s own 20 m slope map: on ${nasa.planned} test routes, ${(nasa.pointsOverLimitBeyondErrShare * 100).toFixed(nasa.pointsOverLimitBeyondErrShare < 0.001 ? 2 : 1)}% of points were steeper than the limit by more than NASA’s slope error</li>` : ''}
-        <li class="est">${r.errSiteM != null ? `Heights here are known to about ±${r.errSiteM < 0.95 ? r.errSiteM.toFixed(2) : r.errSiteM.toFixed(1)} m (NASA’s error map)` : 'NASA’s height-error map is not loaded, so the re-plans assume ±1 m everywhere'}; 20 m terrain rounds heights to 1 m, so slopes are good to about a degree</li>
+        <li class="est">${r.errSiteM != null ? `Heights here are known to about ±${r.errSiteM < 0.95 ? r.errSiteM.toFixed(2) : r.errSiteM.toFixed(1)} m (NASA’s error map)` : 'NASA’s height-error map is not loaded, so the re-plans assume ±1 m everywhere'}; slopes match NASA’s own slope map to ${checkSummary?.slopes ? `${checkSummary.slopes.rmsDeg}° on average (95% within ${SLOPE_ERR_P95_DEG}°)` : `about ${SLOPE_ERR_P95_DEG}°`}</li>
         <li class="est">Rocks, small craters and steps under about 20–40 m are not in any map of the pole</li>
         <li class="est">Speeds are planning values, not measurements</li>
       </ul>

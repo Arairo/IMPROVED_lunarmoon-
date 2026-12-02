@@ -8,15 +8,16 @@
 // jumps to another corridor, or a run finds no way through, it does.
 //
 // The noise is smooth over NOISE_SPACING_M (the 20 m product is built from LOLA tracks
-// a few tens of metres apart, so neighbouring heights share their error); on its own,
-// independent noise in every 20 m cell would turn a 1 m height error into several
-// degrees of false slope. tools/drive_check.mjs compares the slope change this produces
-// with NASA's own slope-error map (docs/validation/drive-check.md).
+// a few tens of metres apart, so neighbouring heights share their error). The spacing
+// is calibrated so the slope change matches NASA's own slope-error map
+// (LDSM_80S_20MPP_ADJ_ERR): with 60 m the nudges moved slopes by 0.26-0.49° (RMS) where
+// NASA's slope error is 0.39-0.57° (median) at 8 test sites, about 25% too gentle, so
+// it is 45 m. tools/drive_check.mjs re-checks this (docs/validation/drive-check.md).
 
 import { planRoute } from './route.js';
 import { toSouthPolar } from './geo.js';
 
-export const NOISE_SPACING_M = 60;
+export const NOISE_SPACING_M = 45;
 export const DEFAULT_RUNS = 20;
 /** Height error (1 sigma, m) used where no error map is loaded. */
 export const FALLBACK_ERR_M = 1;
@@ -80,7 +81,10 @@ export function routeShiftM(a, b) {
 }
 
 /** What a set of nudged runs says, in plain words. */
-export function judge({ runs, found, sameLine, marginDeg, slopeErrDeg = 2 }) {
+/** The planner's slopes against NASA's 20 m slope map: 95% of cells within this (docs/validation/drive-check.md). */
+export const SLOPE_ERR_P95_DEG = 1.3;
+
+export function judge({ runs, found, sameLine, marginDeg, slopeErrDeg = SLOPE_ERR_P95_DEG }) {
   const fFound = found / runs, fSame = sameLine / runs;
   const level = fFound >= 0.9 && fSame >= 0.8 ? 'high' : fFound >= 0.7 ? 'medium' : 'low';
   const text = level === 'high'
@@ -89,7 +93,7 @@ export function judge({ runs, found, sameLine, marginDeg, slopeErrDeg = 2 }) {
       ? `With the terrain nudged by NASA’s own height error, ${found} of ${runs} re-plans still got through, but only ${sameLine} kept this line: the best way depends on details the 20 m data cannot pin down.`
       : `With the terrain nudged by NASA’s own height error, only ${found} of ${runs} re-plans got through: whether this way is passable depends on details finer than the data can pin down.`;
   const tight = Number.isFinite(marginDeg) && marginDeg < slopeErrDeg;
-  return { level, text, tight, tightText: tight ? `The steepest stretch is within ${marginDeg.toFixed(1)}° of the limit, less than the slope error of NASA’s data (about ${slopeErrDeg}°).` : null };
+  return { level, text, tight, tightText: tight ? `The steepest stretch is within ${marginDeg.toFixed(1)}° of the limit, and the planner’s slopes are good to about ${slopeErrDeg}° (95% of cells, checked against NASA’s slope map): it may be a little steeper there.` : null };
 }
 
 /**

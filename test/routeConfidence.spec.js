@@ -54,6 +54,7 @@ test('judge: plain-words levels and the slope-margin warning', () => {
   assert.equal(judge({ runs: 20, found: 10, sameLine: 10, marginDeg: 5 }).level, 'low');
   assert.equal(judge({ runs: 20, found: 20, sameLine: 20, marginDeg: 0.5 }).tight, true);
   assert.match(judge({ runs: 20, found: 20, sameLine: 20, marginDeg: 0.5 }).tightText, /within 0.5°/);
+  assert.equal(judge({ runs: 20, found: 20, sameLine: 20, marginDeg: 1.5 }).tight, false);
 });
 
 test('route shift: the largest gap between two routes, both ways', () => {
