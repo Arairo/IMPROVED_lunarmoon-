@@ -12,11 +12,13 @@ import { PANEL_MODES, SOLAR_CONSTANT_W_M2, DEFAULT_POWER_CONFIG, incidenceCos, s
 import { prepareSite, scanWindow, evaluate, DEFAULT_CONFIG } from '../core/analysis.js';
 import { horizonAt } from '../core/horizon.js';
 import { RADIO_PRESETS, DEFAULT_COMMS_CONFIG } from '../core/comms.js';
-import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES, LANDERS } from '../core/flight.js';
+import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES } from '../core/flight.js';
+import { flightTimeline } from '../experience/flightPacing.js';
+import { createSpotlight } from '../experience/spotlight.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 
 const DAY = 86400000;
-const BASE_MS = Date.UTC(2027, 2, 1, 12); // 1 Mar 2027 12:00 UTC
+const BASE_MS = Date.UTC(2027, 2, 1, 12);
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -37,35 +39,77 @@ function downloadCsv(filename, rows) {
 
 const LAB_SITES = ['ridge', 'shackleton', 'a3-mp', 'a3-cb', 'a11', 'ce4'].map((id) => sites.find((s) => s.id === id)).filter(Boolean);
 
+const STARS_SVG = Array.from({ length: 48 }, (_, i) => {
+  const h1 = Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1;
+  const h2 = Math.abs(Math.sin(i * 93.989 + 67.345) * 24634.6345) % 1;
+  const x = (h1 * 688 + 6).toFixed(1);
+  const y = (h2 * 165 + 6).toFixed(1);
+  const r = i % 5 === 0 ? 1.4 : i % 2 === 0 ? 1.0 : 0.7;
+  const o = (0.25 + (i % 7) * 0.08).toFixed(2);
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e2e8f0" opacity="${o}"/>`;
+}).join('');
+
+const THUMB_STARS = Array.from({ length: 24 }, (_, i) => {
+  const h1 = Math.abs(Math.sin(i * 19.13 + 31.7) * 19384.23) % 1;
+  const h2 = Math.abs(Math.sin(i * 71.7 + 11.3) * 31847.91) % 1;
+  const x = (h1 * 230 + 5).toFixed(1);
+  const y = (h2 * 85 + 4).toFixed(1);
+  const r = i % 4 === 0 ? 1.1 : 0.7;
+  const o = (0.3 + (i % 6) * 0.09).toFixed(2);
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e2e8f0" opacity="${o}"/>`;
+}).join('');
+
 // =============================================================================
 // LAB 1: Solar Power & Panel Geometry
 // =============================================================================
 function labSolar() {
-  const def = { latDeg: -89, mode: 'horizontal', areaM2: 2.0, effPct: 29, sunAzDeg: 180 };
+  const def = { latDeg: -89, mode: 'horizontal', areaM2: 2.0, effPct: 29, sunAzDeg: 0, compareGhost: true, playing: false };
   const s = { ...def };
-  const sunElForLat = (latDeg) => clamp(90 - Math.abs(latDeg) + 1.5, 1.5, 90);
+  let raf = 0;
+  const sunElForLat = (latDeg, azDeg) => {
+    const maxEl = clamp(90 - Math.abs(latDeg) + 1.5, 1.5, 90);
+    if (Math.abs(latDeg) > 75) return 1.5 * Math.cos((azDeg * Math.PI) / 180);
+    return maxEl * Math.sin((azDeg * Math.PI) / 180);
+  };
 
   return {
     id: 'solar',
+    category: 'energy',
+    level: 'High School',
+    time: '10–15 min',
     kicker: 'Lab 1 · Energy & Geometry',
     title: 'Solar Power & Panel Geometry',
-    sub: 'Explore how lunar latitude and solar-array orientation govern power generation.',
-    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><rect width="240" height="120" fill="#070a12"/><path d="M0 98 Q120 88 240 98 L240 120 L0 120 Z" fill="#1e293b"/><circle cx="188" cy="34" r="14" fill="#ffb300"/><line x1="110" y1="80" x2="188" y2="34" stroke="#ffb300" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6"/><rect x="102" y="84" width="16" height="14" rx="3" fill="#94a3b8"/><line x1="88" y1="68" x2="132" y2="78" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/></svg>`,
-    formula: 'P = I₀ · cos(θ_incidence) · A · η   (I₀ ≈ 1361 W/m² at 1 AU)',
-    citations: [
-      'Total Solar Irradiance I₀ = 1361 W/m² at 1 AU (Kopp & Lean 2011, SORCE/TIM).',
-      'Lunar axial obliquity 1.54° relative to the ecliptic (NASA JPL Horizons / IAU).',
-      'Panel incidence cosine model in src/core/power.js.',
+    sub: 'Sweep the Sun across the sky to see why flat top-deck panels fail at the South Pole while vertical tracking panels thrive.',
+    tourSteps: [
+      { target: '.lb-canvas-box', title: 'What you’re looking at', body: 'Top: your lander and its solar panel as the Sun moves. Bottom: how much power (Watts) it makes across a full 360° lunar day.', why: 'At the Moon’s South Pole, the Sun stays almost sideways (~1.5° up). Flat roof panels barely catch any rays, whereas vertical panels face the Sun head-on!', mood: 'happy' },
+      { target: '.lb-playbar', title: 'Sweep the Sun', body: 'Press Sweep Sun (or drag the slider) to move the Sun around all 360° of the lunar sky and watch the power curve update live.', mood: 'curious' },
+      { target: '.lb-readouts', title: 'Live power numbers', body: 'cos(incidence) shows how directly sunlight hits the panel (100% = head-on). Vertical vs Horiz. shows how many times stronger a vertical wing is here.', mood: 'think' },
+      { target: '.lb-controls', title: 'Experiment with geometry', body: 'Slide Landing latitude from −90° (South Pole) to 0° (Equator) and switch between Horizontal, Vertical Tracking, and Two-Axis panels.', why: 'Apollo 11 landed near the equator where the Sun goes high overhead, so flat panels worked great. Artemis at the South Pole needs upright panels!', mood: 'happy' },
+      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Complete these 3 goals to unlock the full lab—they check your live settings automatically!', mood: 'cheer' },
     ],
-    reset: () => Object.assign(s, def),
+    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient><linearGradient id="tFoil1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="60%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/></linearGradient><radialGradient id="tSun1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="35%" stop-color="#ffb300" stop-opacity="0.8"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky1)"/>${THUMB_STARS}<path d="M0 96 L45 87 L98 94 L152 84 L205 93 L240 88 L240 120 L0 120 Z" fill="#131b2e"/><circle cx="186" cy="34" r="28" fill="url(#tSun1)"/><circle cx="186" cy="34" r="7" fill="#fef08a"/><g stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.55"><line x1="186" y1="34" x2="108" y2="70"/><line x1="186" y1="26" x2="88" y2="66"/></g><path d="M0 98 Q120 88 240 98 L240 120 L0 120 Z" fill="url(#tReg1)" stroke="rgba(148,163,184,0.22)"/><g stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"><line x1="100" y1="90" x2="93" y2="99"/><line x1="116" y1="90" x2="123" y2="99"/></g><polygon points="97,79 119,79 121,91 95,91" fill="url(#tFoil1)"/><line x1="108" y1="79" x2="108" y2="70" stroke="#cbd5e1" stroke-width="2"/><line x1="86" y1="65" x2="130" y2="75" stroke="#0284c7" stroke-width="5.5" stroke-linecap="round"/><line x1="86" y1="65" x2="130" y2="75" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/></svg>`,
+    formula: 'P = I₀ · cos(θ_incidence) · A · η   (I₀ = 1361 W/m² at 1 AU)',
+    citations: [
+      'Total Solar Irradiance I₀ = 1361 W/m² at 1 AU — <a href="https://lasp.colorado.edu/sorce/" target="_blank" rel="noopener">Kopp &amp; Lean (2011), SORCE/TIM</a>.',
+      'Lunar axial obliquity 1.54° relative to the ecliptic — <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">NASA JPL Horizons</a>.',
+      'Cosine incidence model in <code>src/core/power.js</code>.',
+    ],
+    notebookCols: ['Lat (°)', 'Mode', 'Sun El (°)', 'cos(θ)', 'Power (W)'],
+    reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 680 340" data-svg role="img" aria-label="Sun angle and solar panel geometry diagram"></svg></div>
+        <div class="lb-canvas-box"><svg viewBox="0 0 700 350" data-svg role="img" aria-label="Sun angle, panel geometry, and 360 degree power curve"></svg></div>
+        <div class="lb-playbar">
+          <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Sweep Sun</span></button>
+          <input type="range" min="0" max="355" step="5" value="${s.sunAzDeg}" data-scrub aria-label="Sun azimuth">
+          <span data-az-lbl>Az ${s.sunAzDeg}°</span>
+        </div>
         <div class="lb-readouts">
-          <div class="lb-stat" data-st="el"><small>Max Sun elevation</small><b data-v="el"></b></div>
-          <div class="lb-stat" data-st="cos"><small>cos(incidence)</small><b data-v="cos"></b></div>
+          <div class="lb-stat"><small>Sun elevation</small><b data-v="el"></b></div>
+          <div class="lb-stat"><small>cos(incidence)</small><b data-v="cos"></b></div>
           <div class="lb-stat" data-st="w"><small>Array output</small><b data-v="w"></b></div>
-          <div class="lb-stat" data-st="kwh"><small>24 h energy (if lit)</small><b data-v="kwh"></b></div>
+          <div class="lb-stat"><small>Vertical vs Horiz.</small><b data-v="ratio"></b></div>
         </div>`;
     },
     renderControls: (el) => {
@@ -77,7 +121,7 @@ function labSolar() {
         <div class="lb-field">
           <div class="lb-field-top"><span>Solar array orientation</span></div>
           <div class="lb-seg" data-seg="mode">
-            ${Object.entries(PANEL_MODES).map(([k, v]) => `<button type="button" data-val="${k}" class="${s.mode === k ? 'is-on' : ''}">${v.label.split(' (')[0]}</button>`).join('')}
+            ${[['vertical_tracking', 'Vertical tracking'], ['horizontal', 'Horizontal'], ['vertical_fixed', 'Fixed vertical'], ['two_axis', 'Two-axis']].map(([k, lbl]) => `<button type="button" data-val="${k}" class="${s.mode === k ? 'is-on' : ''}">${lbl}</button>`).join('')}
           </div>
         </div>
         <div class="lb-field">
@@ -88,64 +132,150 @@ function labSolar() {
           <div class="lb-field-top"><label for="l1Eff">Solar cell efficiency (%)</label><output data-o="eff"></output></div>
           <input id="l1Eff" type="range" min="10" max="40" step="1" value="${s.effPct}">
         </div>
-        <div class="lb-field">
-          <div class="lb-field-top"><label for="l1Az">Sun azimuth (for fixed vertical)</label><output data-o="az"></output></div>
-          <input id="l1Az" type="range" min="0" max="355" step="5" value="${s.sunAzDeg}">
-        </div>`;
+        <label class="lb-toggle"><input type="checkbox" id="l1Ghost" ${s.compareGhost ? 'checked' : ''}> Compare Vertical Tracking vs. Horizontal curve</label>`;
     },
-    bind: (stage, ctrl, updateChallenge) => {
+    bind: (stage, ctrl, ctx) => {
+      const scrub = stage.querySelector('[data-scrub]');
+      const playBtn = stage.querySelector('[data-a="play"]');
+
       const update = () => {
-        const sunEl = sunElForLat(s.latDeg);
-        const cfg = { ...DEFAULT_POWER_CONFIG, mode: s.mode, areaM2: s.areaM2, efficiency: s.effPct / 100, fixedAzDeg: 0 };
-        const cos = incidenceCos(s.mode, sunEl, s.sunAzDeg, 0);
-        const p = solarPower({ sunElDeg: sunEl, sunAzDeg: s.sunAzDeg, horizonElDeg: -2, sunDistM: 149597870700 }, cfg);
+        const sunEl = sunElForLat(s.latDeg, s.sunAzDeg);
+        const lit = sunEl > -0.25;
+        const cfg = (m) => ({ ...DEFAULT_POWER_CONFIG, mode: m, areaM2: s.areaM2, efficiency: s.effPct / 100, fixedAzDeg: 0 });
+        const cos = lit ? incidenceCos(s.mode, Math.max(0, sunEl), s.sunAzDeg, 0) : 0;
+        const p = lit ? solarPower({ sunElDeg: Math.max(0, sunEl), sunAzDeg: s.sunAzDeg, horizonElDeg: -2, sunDistM: 149597870700 }, cfg(s.mode)) : { watts: 0 };
+        const pVert = lit ? solarPower({ sunElDeg: Math.max(0, sunEl), sunAzDeg: s.sunAzDeg, horizonElDeg: -2, sunDistM: 149597870700 }, cfg('vertical_tracking')).watts : 0;
+        const pHor = lit ? solarPower({ sunElDeg: Math.max(0, sunEl), sunAzDeg: s.sunAzDeg, horizonElDeg: -2, sunDistM: 149597870700 }, cfg('horizontal')).watts : 0;
 
         ctrl.querySelector('[data-o="lat"]').textContent = `${Math.abs(s.latDeg)}° ${s.latDeg === 0 ? 'Eq' : 'S'}`;
         ctrl.querySelector('[data-o="area"]').textContent = `${s.areaM2.toFixed(1)} m²`;
         ctrl.querySelector('[data-o="eff"]').textContent = `${s.effPct}%`;
-        ctrl.querySelector('[data-o="az"]').textContent = `${s.sunAzDeg}°`;
+        stage.querySelector('[data-az-lbl]').textContent = `Az ${Math.round(s.sunAzDeg)}°`;
+        scrub.value = s.sunAzDeg;
 
         stage.querySelector('[data-v="el"]').textContent = `${sunEl.toFixed(1)}°`;
         stage.querySelector('[data-v="cos"]').textContent = `${(cos * 100).toFixed(0)}%`;
         stage.querySelector('[data-v="w"]').textContent = `${Math.round(p.watts)} W`;
-        stage.querySelector('[data-v="kwh"]').textContent = `${((p.watts * 24) / 1000).toFixed(1)} kWh`;
+        stage.querySelector('[data-v="ratio"]').textContent = pHor > 1 ? `${(pVert / pHor).toFixed(1)}×` : (pVert > 0 ? '∞' : '–');
+        stage.querySelector('[data-st="w"]').className = `lb-stat ${p.watts >= 300 ? 'is-ok' : p.watts >= 120 ? 'is-warn' : 'is-bad'}`;
 
-        const wBox = stage.querySelector('[data-st="w"]');
-        wBox.className = `lb-stat ${p.watts >= 300 ? 'is-ok' : p.watts >= 120 ? 'is-warn' : 'is-bad'}`;
-
-        // Draw SVG geometry diagram
+        // Geometry (top) + 360° power curve (bottom)
         const svg = stage.querySelector('[data-svg]');
-        const cx = 340, gy = 268;
-        const rad = (sunEl * Math.PI) / 180;
-        const sx = cx + Math.cos(rad) * 210, sy = gy - Math.sin(rad) * 210;
-        const panelAngle = s.mode === 'horizontal' ? 0 : s.mode === 'two_axis' ? 90 - sunEl : 90;
+        const cx = 350, gy = 166;
+        const visEl = clamp(sunEl, -12, 90);
+        const rad = (visEl * Math.PI) / 180;
+        const sx = cx + Math.cos(rad) * 145, sy = gy - Math.sin(rad) * 128;
+        const panelAngle = s.mode === 'horizontal' ? 0 : s.mode === 'two_axis' ? 90 - Math.max(0, sunEl) : 90;
         const pRad = (panelAngle * Math.PI) / 180;
-        const px1 = cx - Math.cos(pRad) * 44, py1 = (gy - 46) - Math.sin(pRad) * 44;
-        const px2 = cx + Math.cos(pRad) * 44, py2 = (gy - 46) + Math.sin(pRad) * 44;
+        const halfWing = 16 + s.areaM2 * 6.5;
+        const px1 = cx - Math.cos(pRad) * halfWing, py1 = (gy - 42) - Math.sin(pRad) * halfWing;
+        const px2 = cx + Math.cos(pRad) * halfWing, py2 = (gy - 42) + Math.sin(pRad) * halfWing;
+
+        // Curve over 0..360° (fixed 6 m² @ 40% ceiling so area & efficiency visibly scale the curve)
+        const cL = 52, cR = 674, cT = 234, cB = 320;
+        const peakMax = Math.round(6 * 0.4 * SOLAR_CONSTANT_W_M2);
+        const curveFor = (m, closeArea = false) => {
+          let d = '';
+          for (let a = 0; a <= 360; a += 5) {
+            const e = sunElForLat(s.latDeg, a);
+            const w = e > -0.25 ? solarPower({ sunElDeg: Math.max(0, e), sunAzDeg: a, horizonElDeg: -2, sunDistM: 149597870700 }, cfg(m)).watts : 0;
+            const px = cL + (a / 360) * (cR - cL);
+            const py = cB - (w / peakMax) * (cB - cT - 6);
+            d += `${a === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)} `;
+          }
+          if (closeArea) d += `L${cR} ${cB} L${cL} ${cB} Z`;
+          return d;
+        };
+        const curX = cL + (s.sunAzDeg / 360) * (cR - cL);
+        const curY = cB - (p.watts / peakMax) * (cB - cT - 6);
+        const shadowLen = lit ? clamp(38 / Math.max(0.18, Math.sin(Math.max(0.08, rad))), 14, 120) : 0;
 
         svg.innerHTML = `
-          <rect width="680" height="340" fill="#070a12"/>
-          <path d="M0 ${gy} Q 340 ${gy - 14} 680 ${gy} L680 340 L0 340 Z" fill="#222836" stroke="#475569"/>
-          <line x1="60" y1="${gy}" x2="620" y2="${gy}" stroke="rgba(255,255,255,0.16)" stroke-dasharray="5 5"/>
-          <line x1="${cx}" y1="${gy - 46}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="rgba(255,179,0,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
-          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="18" fill="#ffb300" opacity="0.25"/>
-          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="10" fill="#ffb300"/>
-          <text x="${sx.toFixed(1)}" y="${(sy - 20).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">Sun (${sunEl.toFixed(1)}°)</text>
-          <rect x="${cx - 18}" y="${gy - 34}" width="36" height="34" rx="6" fill="#94a3b8"/>
-          <line x1="${cx}" y1="${gy - 34}" x2="${cx}" y2="${gy - 46}" stroke="#cbd5e1" stroke-width="4"/>
-          <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
-          <text x="20" y="28" fill="#94a3b8" font-size="12" font-weight="700">PANEL GEOMETRY AT ${Math.abs(s.latDeg)}° ${s.latDeg === 0 ? 'EQUATOR' : 'SOUTH'}</text>
-          <text x="20" y="48" fill="#e2e8f0" font-size="13">${PANEL_MODES[s.mode].label} · ${Math.round(p.watts)} W</text>`;
+          <defs>
+            <linearGradient id="lbSky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
+            <linearGradient id="lbReg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient>
+            <linearGradient id="lbFoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="55%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
+            <radialGradient id="lbSunGlow"><stop offset="0%" stop-color="#fffbeb"/><stop offset="25%" stop-color="#ffb300" stop-opacity="0.85"/><stop offset="60%" stop-color="#f59e0b" stop-opacity="0.22"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+            <linearGradient id="lbArea1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/></linearGradient>
+            <clipPath id="lbSkyClip1"><rect x="0" y="0" width="700" height="202"/></clipPath>
+          </defs>
+          <rect width="700" height="350" fill="#070a12"/>
+          <g clip-path="url(#lbSkyClip1)">
+            <rect width="700" height="202" fill="url(#lbSky1)"/>
+            ${STARS_SVG}
+            <path d="M0 164 L95 152 L175 160 L265 148 L360 158 L460 149 L565 161 L645 152 L700 162 L700 202 L0 202 Z" fill="#131b2e"/>
+            ${lit ? `
+              <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="46" fill="url(#lbSunGlow)"/>
+              <g stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="${(0.18 + cos * 0.45).toFixed(2)}">
+                <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${cx}" y2="${gy - 42}"/>
+                <line x1="${sx.toFixed(1)}" y1="${(sy - 10).toFixed(1)}" x2="${px1.toFixed(1)}" y2="${py1.toFixed(1)}"/>
+                <line x1="${sx.toFixed(1)}" y1="${(sy + 10).toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}"/>
+              </g>` : ''}
+            <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9.5" fill="${lit ? '#fef08a' : '#78350f'}" opacity="${lit ? 1 : 0.45}"/>
+            <path d="M0 ${gy} Q 350 ${gy - 12} 700 ${gy} L700 202 L0 202 Z" fill="url(#lbReg1)" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+            <ellipse cx="140" cy="182" rx="22" ry="4" fill="#0f172a" stroke="rgba(148,163,184,0.2)"/>
+            <ellipse cx="555" cy="186" rx="28" ry="4.5" fill="#0f172a" stroke="rgba(148,163,184,0.2)"/>
+            ${lit ? `<polygon points="${cx - 14},${gy} ${cx + 14},${gy} ${(cx - shadowLen).toFixed(1)},${gy + 7} ${(cx - shadowLen - 16).toFixed(1)},${gy + 7}" fill="rgba(2,6,23,0.65)"/>` : ''}
+            <!-- NASA-style Lunar Lander -->
+            <g stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round">
+              <line x1="${cx - 11}" y1="${gy - 12}" x2="${cx - 21}" y2="${gy + 1}"/>
+              <line x1="${cx + 11}" y1="${gy - 12}" x2="${cx + 21}" y2="${gy + 1}"/>
+              <line x1="${cx - 25}" y1="${gy + 1}" x2="${cx - 17}" y2="${gy + 1}" stroke-width="3"/>
+              <line x1="${cx + 17}" y1="${gy + 1}" x2="${cx + 25}" y2="${gy + 1}" stroke-width="3"/>
+            </g>
+            <polygon points="${cx - 7},${gy - 8} ${cx + 7},${gy - 8} ${cx + 10},${gy - 2} ${cx - 10},${gy - 2}" fill="#475569"/>
+            <polygon points="${cx - 14},${gy - 28} ${cx + 14},${gy - 28} ${cx + 17},${gy - 10} ${cx - 17},${gy - 10}" fill="url(#lbFoil)" stroke="#fef3c7" stroke-width="0.8" stroke-opacity="0.45"/>
+            <rect x="${cx - 8}" y="${gy - 24}" width="16" height="9" rx="2" fill="#1e293b" opacity="0.6"/>
+            <line x1="${cx}" y1="${gy - 28}" x2="${cx}" y2="${gy - 42}" stroke="#cbd5e1" stroke-width="3"/>
+            <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
+            <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" opacity="${(0.45 + cos * 0.55).toFixed(2)}"/>
+            <text x="${sx.toFixed(1)}" y="${(sy - 16).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">${lit ? 'SUN' : 'BELOW HORIZON'}</text>
+          </g>
+          <text x="20" y="24" fill="#cbd5e1" font-size="11" font-weight="600">${PANEL_MODES[s.mode].label} · ${Math.abs(s.latDeg)}° ${s.latDeg === 0 ? 'Eq' : 'S'}</text>
+          <text x="${cL}" y="222" fill="#cbd5e1" font-size="11.5" font-weight="600">Power over 360° Sun cycle</text>
+          <text x="${cR}" y="222" text-anchor="end" fill="#94a3b8" font-size="11"><tspan fill="#38bdf8">● Selected</tspan>${s.compareGhost ? '  <tspan fill="#4ade80">● Vertical</tspan>  <tspan fill="#f97316">● Horizontal</tspan>' : ''}</text>
+          <rect x="${cL}" y="${cT}" width="${cR - cL}" height="${cB - cT}" fill="#0c1220" stroke="rgba(255,255,255,0.1)" rx="8"/>
+          <line x1="${cL}" y1="${(cT + cB) / 2}" x2="${cR}" y2="${(cT + cB) / 2}" stroke="rgba(255,255,255,0.06)"/>
+          <text x="${cL - 6}" y="${cT + 10}" text-anchor="end" fill="#64748b" font-size="9.5">${Math.round(peakMax)}W</text>
+          <text x="${cL - 6}" y="${cB}" text-anchor="end" fill="#64748b" font-size="9.5">0W</text>
+          <path d="${curveFor(s.mode, true)}" fill="url(#lbArea1)"/>
+          ${s.compareGhost ? `<path d="${curveFor('horizontal')}" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>
+            <path d="${curveFor('vertical_tracking')}" fill="none" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>` : ''}
+          <path d="${curveFor(s.mode)}" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="${curX.toFixed(1)}" y1="${cT}" x2="${curX.toFixed(1)}" y2="${cB}" stroke="#fbbf24" stroke-width="1.5" opacity="0.8"/>
+          <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.5" fill="#fbbf24" stroke="#070a12" stroke-width="1.5"/>
+          <text x="${cL}" y="${cB + 15}" fill="#94a3b8" font-size="10">0°</text>
+          <text x="${(cL + cR) / 2}" y="${cB + 15}" text-anchor="middle" fill="#94a3b8" font-size="10">180° (Sun Azimuth)</text>
+          <text x="${cR}" y="${cB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">360°</text>`;
 
-        updateChallenge(
-          s.latDeg <= -85 && s.mode === 'vertical_tracking' && p.watts >= 400,
-          'Classroom Challenge: At a South Pole site (≤ −85°), configure a panel mode & size that generates at least 400 W.'
-        );
+        ctx.setChallenges([
+          { done: s.latDeg <= -85 && s.mode === 'horizontal' && p.watts < 60, title: '1. Observe the Polar Failure', text: 'Set latitude to ≤ −85° S with a Horizontal panel and observe why output collapses.' },
+          { done: s.latDeg <= -85 && s.mode === 'vertical_tracking' && p.watts >= 400, title: '2. Fix It with Geometry', text: 'Switch to Vertical Tracking at ≤ −85° S and size the array to produce ≥ 400 W.' },
+          { done: Math.abs(s.latDeg) <= 10 && s.mode === 'horizontal' && p.watts >= 400, title: '3. Contrast with the Equator', text: 'Move near the equator (≤ 10°) with a Horizontal panel to see why Apollo 11 used flat arrays.' },
+        ]);
+        ctx.setSnap([`${s.latDeg}°`, PANEL_MODES[s.mode].label.split(' ')[0], `${sunEl.toFixed(1)}°`, `${(cos * 100).toFixed(0)}%`, `${Math.round(p.watts)} W`]);
       };
+
+      const step = () => {
+        if (!s.playing || !stage.isConnected) return;
+        s.sunAzDeg = (s.sunAzDeg + 1.5) % 360;
+        update();
+        raf = requestAnimationFrame(step);
+      };
+      const stopPlay = () => {
+        s.playing = false;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('play', 14)} <span>Sweep Sun</span>`;
+      };
+      playBtn.addEventListener('click', () => {
+        if (s.playing) stopPlay();
+        else { s.playing = true; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+      });
+      scrub.addEventListener('input', () => { stopPlay(); s.sunAzDeg = Number(scrub.value); update(); });
       ctrl.querySelector('#l1Lat').addEventListener('input', (e) => { s.latDeg = Number(e.target.value); update(); });
       ctrl.querySelector('#l1Area').addEventListener('input', (e) => { s.areaM2 = Number(e.target.value); update(); });
       ctrl.querySelector('#l1Eff').addEventListener('input', (e) => { s.effPct = Number(e.target.value); update(); });
-      ctrl.querySelector('#l1Az').addEventListener('input', (e) => { s.sunAzDeg = Number(e.target.value); update(); });
+      ctrl.querySelector('#l1Ghost').addEventListener('change', (e) => { s.compareGhost = e.target.checked; update(); });
       ctrl.querySelectorAll('[data-seg="mode"] button').forEach((b) => b.addEventListener('click', () => {
         s.mode = b.dataset.val;
         ctrl.querySelectorAll('[data-seg="mode"] button').forEach((x) => x.classList.toggle('is-on', x === b));
@@ -156,7 +286,7 @@ function labSolar() {
     exportRows: () => {
       const rows = [['Latitude (deg)', 'Max Sun El (deg)', 'Horizontal (W)', 'Vertical Tracking (W)', 'Two-Axis (W)']];
       for (let lat = 0; lat >= -90; lat -= 10) {
-        const el = sunElForLat(lat);
+        const el = clamp(90 - Math.abs(lat) + 1.5, 1.5, 90);
         const cfg = (m) => ({ ...DEFAULT_POWER_CONFIG, mode: m, areaM2: s.areaM2, efficiency: s.effPct / 100 });
         const w = (m) => Math.round(solarPower({ sunElDeg: el, sunAzDeg: 180, horizonElDeg: -2, sunDistM: 149597870700 }, cfg(m)).watts);
         rows.push([lat, el.toFixed(1), w('horizontal'), w('vertical_tracking'), w('two_axis')]);
@@ -170,29 +300,47 @@ function labSolar() {
 // LAB 2: Horizons, Shadows & Mast Height
 // =============================================================================
 function labHorizon() {
-  const def = { siteId: 'ridge', mastM: 2, dayOffset: 0 };
+  const def = { siteId: 'ridge', mastM: 2, dayOffset: 0, show2mGhost: true, playing: false };
   const s = { ...def };
+  let raf = 0;
   return {
     id: 'horizon',
+    category: 'optics',
+    level: 'High School',
+    time: '15 min',
     kicker: 'Lab 2 · Terrain & Optics',
     title: 'Horizons, Shadows & Mast Height',
-    sub: 'See how crater rims block the low polar Sun and how the 0.5° solar disk creates partial shadows.',
-    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><rect width="240" height="120" fill="#070a12"/><circle cx="152" cy="54" r="14" fill="#ffb300" opacity=".25"/><circle cx="152" cy="54" r="8" fill="#ffb300"/><path d="M0 120 L0 74 L38 66 L76 82 L118 52 L152 60 L194 46 L240 70 L240 120 Z" fill="#262e40" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
+    sub: 'Watch the 0.53° solar disk skim real NASA LOLA crater rims and see how raising a mast clears nearby hills.',
+    tourSteps: [
+      { target: '.lb-canvas-box', title: '360° Horizon & Solar Zoom', body: 'Left: the 360° mountain skyline around your lander from real NASA LOLA laser scans. Right: a 10× zoom showing how much of the 0.53° Sun disk clears the ridge.', why: 'The Sun isn’t a single point—it’s 0.53° wide. At the poles, a ridge often slices the Sun in half for hours!', mood: 'happy' },
+      { target: '.lb-playbar', title: 'Watch a full lunar month', body: 'Press Play Month (or scrub Day 1–30) to watch the Sun circle the horizon and dip behind crater rims.', mood: 'curious' },
+      { target: '.lb-readouts', title: 'Sun vs. Terrain', body: 'Compare Sun elevation against Terrain horizon. When Sun elevation is lower than the terrain, Solar disk visible drops toward 0%.', mood: 'think' },
+      { target: '.lb-controls', title: 'Raise the Mast', body: 'Switch between real landing sites (like Connecting Ridge or Shackleton Crater) and raise Mast height up to 50 m to peek over nearby hills.', why: 'Even a 20 m tower at the South Pole can turn a shadowed landing pad into one of the sunniest spots on the Moon!', mood: 'happy' },
+      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Try catching a partial eclipse on the ridge, raising a mast, and verifying Shackleton Crater’s permanent shadow.', mood: 'cheer' },
+    ],
+    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="tTerr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><radialGradient id="tSun2"><stop offset="0%" stop-color="#fffbeb"/><stop offset="35%" stop-color="#ffb300" stop-opacity="0.8"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky2)"/>${THUMB_STARS}<circle cx="152" cy="54" r="24" fill="url(#tSun2)"/><circle cx="152" cy="54" r="8" fill="#fef08a"/><path d="M0 120 L0 74 L38 66 L76 82 L118 52 L152 60 L194 46 L240 70 L240 120 Z" fill="url(#tTerr2)" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
     formula: 'visibleDisk = f((el_sun − el_horizon) / r_sun),   r_sun ≈ 0.266°',
     citations: [
-      'Lunar terrain skylines from NASA LRO LOLA altimetry (20 m south-pole tiles, 240 m polar grid, 1.9 km global DEM).',
-      'Solar angular radius & circular-segment disk occlusion in src/core/power.js.',
-      'Validated against LROC NAC mosaics (93.5% shadow agreement; docs/VALIDATION.md).',
+      'Lunar terrain skylines from <a href="https://pgda.gsfc.nasa.gov/products/78" target="_blank" rel="noopener">NASA LRO LOLA altimetry</a> (20 m south-pole tiles, 240 m polar grid, 1.9 km global DEM).',
+      'Solar angular radius & circular-segment disk occlusion in <code>src/core/power.js</code>.',
+      'Validated against LROC NAC mosaics (93.5% shadow agreement; <code>docs/VALIDATION.md</code>).',
     ],
-    reset: () => Object.assign(s, def),
+    notebookCols: ['Site', 'Mast (m)', 'Day', 'Disk Visible (%)', '30d Sunlit (%)'],
+    reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 720 280" data-svg role="img" aria-label="360 degree lunar terrain skyline"></svg></div>
+        <div class="lb-canvas-box"><svg viewBox="0 0 720 300" data-svg role="img" aria-label="360 degree lunar terrain skyline with solar disk zoom"></svg></div>
+        <div class="lb-playbar">
+          <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Month</span></button>
+          <input type="range" min="0" max="29.5" step="0.25" value="${s.dayOffset}" data-scrub aria-label="Day in lunar month">
+          <span data-day-lbl>Day 1.0</span>
+        </div>
         <div class="lb-readouts">
-          <div class="lb-stat" data-st="el"><small>Sun elevation</small><b data-v="el"></b></div>
-          <div class="lb-stat" data-st="hor"><small>Terrain horizon</small><b data-v="hor"></b></div>
+          <div class="lb-stat"><small>Sun elevation</small><b data-v="el"></b></div>
+          <div class="lb-stat"><small>Terrain horizon</small><b data-v="hor"></b></div>
           <div class="lb-stat" data-st="frac"><small>Solar disk visible</small><b data-v="frac"></b></div>
-          <div class="lb-stat" data-st="lit30"><small>30-day sunlit</small><b data-v="lit30"></b></div>
+          <div class="lb-stat"><small>30-day sunlit</small><b data-v="lit30"></b></div>
         </div>`;
     },
     renderControls: (el) => {
@@ -205,16 +353,17 @@ function labHorizon() {
           <div class="lb-field-top"><label for="l2Mast">Mast height (m)</label><output data-o="mast"></output></div>
           <input id="l2Mast" type="range" min="0.5" max="50" step="0.5" value="${s.mastM}">
         </div>
-        <div class="lb-field">
-          <div class="lb-field-top"><label for="l2Day">Time in lunar month</label><output data-o="day"></output></div>
-          <input id="l2Day" type="range" min="0" max="29.5" step="0.25" value="${s.dayOffset}">
-        </div>`;
+        <label class="lb-toggle"><input type="checkbox" id="l2Ghost" ${s.show2mGhost ? 'checked' : ''}> Show 2 m baseline horizon (dashed)</label>`;
     },
-    bind: (stage, ctrl, updateChallenge) => {
-      let cachedKey = '', cachedCtx = null, cachedScan = null;
+    bind: (stage, ctrl, ctx) => {
+      const scrub = stage.querySelector('[data-scrub]');
+      const playBtn = stage.querySelector('[data-a="play"]');
+      let cachedKey = '', cachedCtx = null, cachedScan = null, baseCtx = null, baseId = '';
+
       const update = () => {
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
         const cfg = { ...DEFAULT_CONFIG, mastHeightM: s.mastM };
+        if (site.id !== baseId) { baseId = site.id; baseCtx = prepareSite(site, null, { ...DEFAULT_CONFIG, mastHeightM: 2 }); }
         const key = `${site.id}|${s.mastM}`;
         if (key !== cachedKey) {
           cachedKey = key;
@@ -225,17 +374,17 @@ function labHorizon() {
         const ev = evaluate(ms, cachedCtx, cfg, { withDsn: false });
 
         ctrl.querySelector('[data-o="mast"]').textContent = `${s.mastM.toFixed(1)} m`;
-        ctrl.querySelector('[data-o="day"]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
+        stage.querySelector('[data-day-lbl]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
+        scrub.value = s.dayOffset;
+
         stage.querySelector('[data-v="el"]').textContent = `${ev.sun.el.toFixed(2)}°`;
         stage.querySelector('[data-v="hor"]').textContent = `${ev.sun.horizon.toFixed(2)}°`;
         stage.querySelector('[data-v="frac"]').textContent = `${Math.round(ev.sun.fraction * 100)}%`;
         stage.querySelector('[data-v="lit30"]').textContent = `${Math.round(cachedScan.stats.litFraction * 100)}%`;
-
-        const fBox = stage.querySelector('[data-st="frac"]');
-        fBox.className = `lb-stat ${ev.sun.fraction >= 0.99 ? 'is-ok' : ev.sun.fraction > 0 ? 'is-warn' : 'is-bad'}`;
+        stage.querySelector('[data-st="frac"]').className = `lb-stat ${ev.sun.fraction >= 0.99 ? 'is-ok' : ev.sun.fraction > 0 ? 'is-warn' : 'is-bad'}`;
 
         const svg = stage.querySelector('[data-svg]');
-        const W = 720, H = 280, padL = 16, padR = 704, padT = 26, padB = 240;
+        const W = 720, H = 300, padL = 38, padR = 542, padT = 42, padB = 262;
         let maxEl = 12;
         for (let az = 0; az < 360; az += 2) maxEl = Math.max(maxEl, horizonAt(cachedCtx.horizon, az));
         maxEl = clamp(Math.ceil(Math.max(maxEl, ev.sun.el) + 4), 12, 85);
@@ -243,30 +392,81 @@ function labHorizon() {
         const xOf = (az) => padL + (az / 360) * (padR - padL);
         const yOf = (el) => padB - ((clamp(el, yMin, maxEl) - yMin) / (maxEl - yMin)) * (padB - padT);
 
-        let poly = `M${padL} ${padB} `;
-        for (let az = 0; az <= 360; az += 2) poly += `L${xOf(az).toFixed(1)} ${yOf(horizonAt(cachedCtx.horizon, az % 360)).toFixed(1)} `;
+        let poly = `M${padL} ${padB} `, ghost = '';
+        for (let az = 0; az <= 360; az += 2) {
+          poly += `L${xOf(az).toFixed(1)} ${yOf(horizonAt(cachedCtx.horizon, az % 360)).toFixed(1)} `;
+          ghost += `${az === 0 ? 'M' : 'L'}${xOf(az).toFixed(1)} ${yOf(horizonAt(baseCtx.horizon, az % 360)).toFixed(1)} `;
+        }
         poly += `L${padR} ${padB} Z`;
         const sx = xOf(ev.sun.az), sy = yOf(ev.sun.el);
 
-        svg.innerHTML = `
-          <rect width="${W}" height="${H}" fill="#070a12"/>
-          <line x1="${padL}" y1="${yOf(0).toFixed(1)}" x2="${padR}" y2="${yOf(0).toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4"/>
-          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="22" fill="#ffb300" opacity="${ev.sun.fraction > 0 ? 0.35 : 0.08}"/>
-          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9" fill="#ffb300" opacity="${ev.sun.fraction > 0 ? 1 : 0.35}"/>
-          <path d="${poly}" fill="#262e40" stroke="#94a3b8" stroke-width="1.5"/>
-          <text x="${padL + 6}" y="18" fill="#94a3b8" font-size="11" font-weight="700">360° LOLA HORIZON · ${site.short || site.name} (${s.mastM} m mast)</text>
-          <text x="${padL + 6}" y="${padB + 22}" fill="#94a3b8" font-size="11">0° N</text>
-          <text x="${xOf(180).toFixed(1)}" y="${padB + 22}" text-anchor="middle" fill="#94a3b8" font-size="11">180° S</text>
-          <text x="${padR}" y="${padB + 22}" text-anchor="end" fill="#94a3b8" font-size="11">360° N</text>`;
+        // Zoomed-in 0.53° solar disk inset on the right (x=556..702)
+        const zx = 629, zy = 148, zScale = 80; // 1° = 80 px
+        const diskR = ev.sun.sunRadiusDeg * zScale;
+        const horY = zy + (ev.sun.el - ev.sun.horizon) * zScale;
 
-        updateChallenge(
-          ev.sun.fraction > 0.05 && ev.sun.fraction < 0.95,
-          'Classroom Challenge: Scrub the lunar month to catch the Sun partially clipped by the terrain (5%–95% disk visible).'
-        );
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="lbSky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+            <linearGradient id="lbTerr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+            <radialGradient id="lbSun2"><stop offset="0%" stop-color="#fffbeb"/><stop offset="30%" stop-color="#ffb300" stop-opacity="0.85"/><stop offset="65%" stop-color="#f59e0b" stop-opacity="0.22"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+            <radialGradient id="lbDisk2"><stop offset="0%" stop-color="#fffef0"/><stop offset="65%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></radialGradient>
+            <clipPath id="lbHorClip"><rect x="${padL}" y="${padT}" width="${padR - padL}" height="${padB - padT}" rx="10"/></clipPath>
+            <clipPath id="lbZoomClip"><rect x="556" y="42" width="146" height="220" rx="10"/></clipPath>
+          </defs>
+          <rect width="${W}" height="${H}" fill="#070a12"/>
+          <text x="${padL}" y="27" fill="#cbd5e1" font-size="11.5" font-weight="600">360° LOLA Horizon · ${site.short || site.name}</text>
+          <rect x="${padL}" y="${padT}" width="${padR - padL}" height="${padB - padT}" rx="10" fill="url(#lbSky2)" stroke="rgba(255,255,255,0.14)"/>
+          <g clip-path="url(#lbHorClip)">
+            ${STARS_SVG}
+            <line x1="${padL}" y1="${yOf(0).toFixed(1)}" x2="${padR}" y2="${yOf(0).toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-dasharray="4 4"/>
+            <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="34" fill="url(#lbSun2)" opacity="${ev.sun.fraction > 0 ? 1 : 0.25}"/>
+            <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="7.5" fill="#fef08a" opacity="${ev.sun.fraction > 0 ? 1 : 0.35}"/>
+            ${s.show2mGhost ? `<path d="${ghost}" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85"/>` : ''}
+            <path d="${poly}" fill="url(#lbTerr2)" stroke="#94a3b8" stroke-width="1.5"/>
+          </g>
+          <text x="${padL - 6}" y="${yOf(0).toFixed(1)}" dy="3" text-anchor="end" fill="#64748b" font-size="9.5">0°</text>
+          <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" fill="#64748b" font-size="9.5">${maxEl}°</text>
+          <text x="${padL + 4}" y="${padB + 18}" fill="#94a3b8" font-size="10.5">0° N</text>
+          <text x="${xOf(180).toFixed(1)}" y="${padB + 18}" text-anchor="middle" fill="#94a3b8" font-size="10.5">180° S</text>
+          <text x="${padR - 4}" y="${padB + 18}" text-anchor="end" fill="#94a3b8" font-size="10.5">360° N</text>
+          <rect x="556" y="42" width="146" height="220" rx="10" fill="url(#lbSky2)" stroke="rgba(255,255,255,0.14)"/>
+          <g clip-path="url(#lbZoomClip)">
+            <circle cx="${zx}" cy="${zy}" r="${(diskR * 1.9).toFixed(1)}" fill="url(#lbSun2)" opacity="0.55"/>
+            <circle cx="${zx}" cy="${zy}" r="${diskR.toFixed(1)}" fill="url(#lbDisk2)"/>
+            <rect x="556" y="${clamp(horY, 42, 262).toFixed(1)}" width="146" height="220" fill="url(#lbTerr2)" opacity="0.96"/>
+            <line x1="556" y1="${clamp(horY, 42, 262).toFixed(1)}" x2="702" y2="${clamp(horY, 42, 262).toFixed(1)}" stroke="#cbd5e1" stroke-width="2"/>
+          </g>
+          <text x="629" y="27" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="600">0.53° Solar Disk Zoom</text>
+          <text x="629" y="280" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">${Math.round(ev.sun.fraction * 100)}% visible</text>`;
+
+        ctx.setChallenges([
+          { done: ev.sun.fraction > 0.05 && ev.sun.fraction < 0.95, title: '1. Catch Partial Occlusion', text: 'Scrub the month to catch the 0.53° Sun disk sliced by a ridge (5%–95% visible).' },
+          { done: s.mastM >= 20 && cachedScan.stats.litFraction > 0.5, title: '2. Raise the Mast', text: 'Raise the mast to ≥ 20 m at Connecting Ridge and see how much sunlight you gain.' },
+          { done: s.siteId === 'shackleton' && cachedScan.stats.litFraction === 0, title: '3. Permanent Shadow', text: 'Inspect Shackleton crater floor to verify 0% sunlight (cold trap for water ice).' },
+        ]);
+        ctx.setSnap([site.short || site.name, `${s.mastM} m`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(ev.sun.fraction * 100)}%`, `${Math.round(cachedScan.stats.litFraction * 100)}%`]);
       };
+
+      const step = () => {
+        if (!s.playing || !stage.isConnected) return;
+        s.dayOffset = (s.dayOffset + 0.1) % 29.5;
+        update();
+        raf = requestAnimationFrame(step);
+      };
+      const stopPlay = () => {
+        s.playing = false;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('play', 14)} <span>Play Month</span>`;
+      };
+      playBtn.addEventListener('click', () => {
+        if (s.playing) stopPlay();
+        else { s.playing = true; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+      });
+      scrub.addEventListener('input', () => { stopPlay(); s.dayOffset = Number(scrub.value); update(); });
       ctrl.querySelector('#l2Site').addEventListener('change', (e) => { s.siteId = e.target.value; update(); });
       ctrl.querySelector('#l2Mast').addEventListener('input', (e) => { s.mastM = Number(e.target.value); update(); });
-      ctrl.querySelector('#l2Day').addEventListener('input', (e) => { s.dayOffset = Number(e.target.value); update(); });
+      ctrl.querySelector('#l2Ghost').addEventListener('change', (e) => { s.show2mGhost = e.target.checked; update(); });
       update();
     },
     exportRows: () => {
@@ -284,28 +484,47 @@ function labHorizon() {
 // LAB 3: Earth Libration & RF Link Budget
 // =============================================================================
 function labComms() {
-  const def = { siteId: 'ridge', preset: 's_mga', kbps: 256, dayOffset: 0 };
+  const def = { siteId: 'ridge', preset: 's_mga', kbps: 256, dayOffset: 0, playing: false };
   const s = { ...def };
+  let raf = 0;
   return {
     id: 'comms',
+    category: 'orbital',
+    level: 'AP / Intro College',
+    time: '15 min',
     kicker: 'Lab 3 · Radio & Ephemeris',
     title: 'Earth Libration & RF Link Budget',
-    sub: 'Watch Earth wobble across the polar horizon and test how distance, antenna gain, and data rate set link margin.',
-    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><rect width="240" height="120" fill="#070a12"/><ellipse cx="120" cy="48" rx="44" ry="18" fill="none" stroke="rgba(56,189,248,.45)" stroke-width="1.8"/><circle cx="156" cy="44" r="9" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/><path d="M0 120 L0 84 L70 76 L140 88 L240 72 L240 120 Z" fill="#262e40" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
+    sub: 'Watch Earth wobble across the polar horizon, track Deep Space Network handoffs, and balance your RF link budget.',
+    tourSteps: [
+      { target: '.lb-canvas-box', title: 'Earth’s 28-Day Wobble', body: 'This tracks Earth’s position in the lunar sky over 28 days relative to local mountains, plus which NASA Deep Space Network dish can see it.', why: 'Even though the same side of the Moon faces Earth, optical libration makes Earth bob ±7°—enough for polar hills to block your radio!', mood: 'happy' },
+      { target: '[data-waterfall]', title: 'RF Link Budget', body: 'See every decibel in your radio connection: transmitter power (EIRP), 384,000 km distance loss (FSPL), and terrain grazing loss.', mood: 'think' },
+      { target: '.lb-readouts', title: 'Line of Sight & Margin', body: 'Light time (~1.28 s) is the one-way speed-of-light delay. Link margin above +3 dB means clean, reliable data.', mood: 'curious' },
+      { target: '.lb-controls', title: 'Pick Antenna & Speed', body: 'Switch between S-band and X-band dishes, change data rate (kbps), or jump to Chang’e 4 on the far side to see a total blackout.', mood: 'happy' },
+      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Hit 1,000+ kbps cleanly, verify the far-side blackout, and catch grazing diffraction near the horizon.', mood: 'cheer' },
+    ],
+    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tTerr3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><radialGradient id="tEarth3" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient><radialGradient id="tHalo3"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky3)"/>${THUMB_STARS}<line x1="120" y1="115" x2="156" y2="44" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45"/><ellipse cx="120" cy="48" rx="44" ry="18" fill="none" stroke="rgba(56,189,248,.45)" stroke-width="1.6"/><circle cx="156" cy="44" r="19" fill="url(#tHalo3)"/><circle cx="156" cy="44" r="9.5" fill="url(#tEarth3)" stroke="#bae6fd" stroke-width="1.2"/><path d="M152 41 q3 -2 6 0 q-2 3 -6 0 Z" fill="#4ade80" opacity="0.65"/><path d="M0 120 L0 84 L70 76 L140 88 L240 72 L240 120 Z" fill="url(#tTerr3)" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
     formula: 'FSPL = 20·log₁₀(4πd/λ),   Margin = EIRP + G/T − FSPL − 10·log₁₀(R_b) − k_B − req',
     citations: [
-      'Earth-Moon range and optical libration via astronomy-engine (checked against NASA JPL Horizons to < 0.01°).',
-      'DSN 34 m Beam-Waveguide stations: Goldstone (USA), Madrid (Spain), Canberra (Australia).',
-      'RF link budget & grazing terrain loss model in src/core/comms.js.',
+      'Earth-Moon range & optical libration via <code>astronomy-engine</code> (checked against <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">NASA JPL Horizons</a> to &lt; 0.01°).',
+      '<a href="https://eyes.nasa.gov/apps/dsn-now/dsn.html" target="_blank" rel="noopener">NASA Deep Space Network</a> 34 m Beam-Waveguide stations (Goldstone, Madrid, Canberra).',
+      'RF link budget & grazing loss model in <code>src/core/comms.js</code>.',
     ],
-    reset: () => Object.assign(s, def),
+    notebookCols: ['Site', 'Band', 'Rate (kbps)', 'Range (km)', 'Margin (dB)'],
+    reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 680 280" data-svg role="img" aria-label="Earth libration path over terrain"></svg></div>
+        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Earth libration wobble and DSN visibility"></svg></div>
+        <div class="lb-playbar">
+          <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Libration</span></button>
+          <input type="range" min="0" max="29.5" step="0.05" value="${s.dayOffset}" data-scrub aria-label="Day of lunar month">
+          <span data-day-lbl>Day 1.0</span>
+        </div>
+        <div class="lb-subchart" data-waterfall></div>
         <div class="lb-readouts">
           <div class="lb-stat" data-st="los"><small>Line of sight</small><b data-v="los"></b></div>
-          <div class="lb-stat" data-st="dist"><small>Earth range</small><b data-v="dist"></b></div>
-          <div class="lb-stat" data-st="lt"><small>One-way light time</small><b data-v="lt"></b></div>
+          <div class="lb-stat"><small>Earth range</small><b data-v="dist"></b></div>
+          <div class="lb-stat"><small>Light time (1-way)</small><b data-v="lt"></b></div>
           <div class="lb-stat" data-st="margin"><small>Link margin</small><b data-v="margin"></b></div>
         </div>`;
     },
@@ -324,62 +543,133 @@ function labComms() {
         <div class="lb-field">
           <div class="lb-field-top"><label for="l3Kbps">Target data rate (kbps)</label><output data-o="kbps"></output></div>
           <input id="l3Kbps" type="range" min="16" max="2048" step="16" value="${s.kbps}">
-        </div>
-        <div class="lb-field">
-          <div class="lb-field-top"><label for="l3Day">Day of lunar month</label><output data-o="day"></output></div>
-          <input id="l3Day" type="range" min="0" max="29.5" step="0.25" value="${s.dayOffset}">
         </div>`;
     },
-    bind: (stage, ctrl, updateChallenge) => {
+    bind: (stage, ctrl, ctx) => {
+      const scrub = stage.querySelector('[data-scrub]');
+      const playBtn = stage.querySelector('[data-a="play"]');
+      let cachedSiteId = '', sctx = null, pts = null, refAz = 0;
+      const unwrapAz = (az, ref) => {
+        let a = az;
+        while (a - ref > 180) a -= 360;
+        while (a - ref < -180) a += 360;
+        return a;
+      };
+
       const update = () => {
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
         const cfg = { ...DEFAULT_CONFIG, comms: { ...DEFAULT_COMMS_CONFIG, preset: s.preset, dataRateBps: s.kbps * 1000 } };
-        const ctx = prepareSite(site, null, cfg);
+        if (site.id !== cachedSiteId) {
+          cachedSiteId = site.id;
+          sctx = prepareSite(site, null, cfg);
+          pts = [];
+          for (let d = 0; d <= 28; d += 0.5) {
+            const e2 = evaluate(BASE_MS + d * DAY, sctx, cfg, { withDsn: false });
+            if (d === 0) refAz = e2.earth.az;
+            pts.push({ az: unwrapAz(e2.earth.az, refAz), el: e2.earth.el });
+          }
+        }
         const ms = BASE_MS + s.dayOffset * DAY;
-        const ev = evaluate(ms, ctx, cfg, { withDsn: true });
+        const ev = evaluate(ms, sctx, cfg, { withDsn: true });
 
         ctrl.querySelector('[data-o="kbps"]').textContent = `${s.kbps} kbps`;
-        ctrl.querySelector('[data-o="day"]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
+        stage.querySelector('[data-day-lbl]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
+        scrub.value = s.dayOffset;
 
         stage.querySelector('[data-v="los"]').textContent = ev.earth.los ? `${ev.earth.clearance.toFixed(1)}° up` : 'Blocked';
         stage.querySelector('[data-v="dist"]').textContent = `${Math.round(ev.earth.distM / 1000).toLocaleString('en-GB')} km`;
         stage.querySelector('[data-v="lt"]').textContent = `${ev.earth.lightTimeS.toFixed(2)} s`;
         stage.querySelector('[data-v="margin"]').textContent = ev.earth.los ? `${ev.link.margin.toFixed(1)} dB` : 'No link';
-
         stage.querySelector('[data-st="los"]').className = `lb-stat ${ev.earth.los ? 'is-ok' : 'is-bad'}`;
         stage.querySelector('[data-st="margin"]').className = `lb-stat ${!ev.earth.los || ev.link.margin < 0 ? 'is-bad' : ev.link.margin < 3 ? 'is-warn' : 'is-ok'}`;
 
-        // Plot Earth's 28-day libration loop
-        const pts = [];
-        for (let d = 0; d <= 28; d += 0.5) {
-          const e2 = evaluate(BASE_MS + d * DAY, ctx, cfg, { withDsn: false });
-          pts.push({ az: e2.earth.az, el: e2.earth.el, hor: e2.earth.horizon });
-        }
         const minAz = Math.min(...pts.map((p) => p.az)) - 4, maxAz = Math.max(...pts.map((p) => p.az)) + 4;
         const minEl = Math.min(-6, ...pts.map((p) => p.el)) - 2, maxEl = Math.max(8, ...pts.map((p) => p.el)) + 3;
-        const W = 680, H = 280;
-        const xOf = (az) => 30 + ((az - minAz) / Math.max(1, maxAz - minAz)) * (W - 60);
-        const yOf = (el) => H - 30 - ((el - minEl) / Math.max(1, maxEl - minEl)) * (H - 60);
+        const W = 700, H = 280;
+        const pL = 38, pR = 676, pT = 40, pB = 250;
+        const xOf = (az) => pL + ((az - minAz) / Math.max(1, maxAz - minAz)) * (pR - pL);
+        const yOf = (el) => pB - ((el - minEl) / Math.max(1, maxEl - minEl)) * (pB - pT);
         const trail = pts.map((p, idx) => `${idx ? 'L' : 'M'}${xOf(p.az).toFixed(1)} ${yOf(p.el).toFixed(1)}`).join(' ');
-        const horPath = `M30 ${H - 30} ` + pts.map((p) => `L${xOf(p.az).toFixed(1)} ${yOf(p.hor).toFixed(1)}`).join(' ') + ` L${W - 30} ${H - 30} Z`;
-        const ex = xOf(ev.earth.az), ey = yOf(ev.earth.el);
-        const dsnUp = (ev.dsn || []).filter((d) => d.visible).map((d) => d.name).join(', ') || 'None';
+        let horPath = `M${pL} ${pB} `;
+        for (let i = 0; i <= 48; i++) {
+          const az = minAz + (i / 48) * (maxAz - minAz);
+          const h = horizonAt(sctx.horizon, ((az % 360) + 360) % 360);
+          horPath += `L${xOf(az).toFixed(1)} ${yOf(h).toFixed(1)} `;
+        }
+        horPath += `L${pR} ${pB} Z`;
+        const ex = xOf(unwrapAz(ev.earth.az, refAz)), ey = yOf(ev.earth.el);
+        const dsnTxt = (ev.dsn || []).map((d) => `${d.name}: ${d.visible ? `${Math.round(d.el)}°` : 'below'}`).join(' · ');
 
         stage.querySelector('[data-svg]').innerHTML = `
+          <defs>
+            <linearGradient id="lbSky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
+            <linearGradient id="lbTerr3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+            <radialGradient id="lbEarth3" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient>
+            <radialGradient id="lbEarthHalo"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+            <clipPath id="lbCommsClip"><rect x="${pL}" y="${pT}" width="${pR - pL}" height="${pB - pT}" rx="10"/></clipPath>
+          </defs>
           <rect width="${W}" height="${H}" fill="#070a12"/>
-          <path d="${trail}" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="2"/>
-          <path d="${horPath}" fill="#262e40" stroke="#94a3b8" stroke-width="1.5"/>
-          <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="10" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2" opacity="${ev.earth.los ? 1 : 0.4}"/>
-          <text x="18" y="22" fill="#94a3b8" font-size="11" font-weight="700">EARTH LIBRATION WOBBLE · DSN IN VIEW: ${dsnUp}</text>`;
+          <text x="${pL}" y="25" fill="#cbd5e1" font-size="11.5" font-weight="600">Earth 28-day libration</text>
+          <text x="${pR}" y="25" text-anchor="end" fill="#94a3b8" font-size="10.5">DSN: ${dsnTxt}</text>
+          <rect x="${pL}" y="${pT}" width="${pR - pL}" height="${pB - pT}" rx="10" fill="url(#lbSky3)" stroke="rgba(255,255,255,0.14)"/>
+          <g clip-path="url(#lbCommsClip)">
+            ${STARS_SVG}
+            ${ev.earth.los ? `<line x1="${(pL + pR) / 2}" y1="${pB}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.45"/>` : ''}
+            <path d="${trail}" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="2"/>
+            <path d="${horPath}" fill="url(#lbTerr3)" stroke="#94a3b8" stroke-width="1.5"/>
+            <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="24" fill="url(#lbEarthHalo)" opacity="${ev.earth.los ? 1 : 0.2}"/>
+            <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="12" fill="url(#lbEarth3)" stroke="#bae6fd" stroke-width="1.5" opacity="${ev.earth.los ? 1 : 0.35}"/>
+            <path d="M${(ex - 5).toFixed(1)} ${(ey - 4).toFixed(1)} q4 -3 8 0 q-3 4 -8 0 Z" fill="#4ade80" opacity="${ev.earth.los ? 0.6 : 0.2}"/>
+            <path d="M${(ex - 7).toFixed(1)} ${(ey + 3).toFixed(1)} q7 -2 12 2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="${ev.earth.los ? 0.55 : 0.2}"/>
+            <text x="${ex.toFixed(1)}" y="${(ey - 17).toFixed(1)}" text-anchor="middle" fill="${ev.earth.los ? '#e0f2fe' : '#fca5a5'}" font-size="10" font-weight="700">${ev.earth.los ? 'EARTH' : 'BLOCKED'}</text>
+          </g>`;
 
-        updateChallenge(
-          ev.earth.los && ev.link.margin >= 3 && s.kbps >= 1000,
-          'Classroom Challenge: Achieve a ≥ 1,000 kbps direct-to-Earth link with at least +3.0 dB margin.'
-        );
+        const wf = stage.querySelector('[data-waterfall]');
+        const radio = RADIO_PRESETS[s.preset];
+        wf.innerHTML = `<h4>Link Budget Terms (${radio.label})</h4>
+          <div class="lb-stack-leg">
+            <span>EIRP: <b>${ev.link.eirpDbw.toFixed(1)} dBW</b></span>
+            <span>FSPL: <b>−${ev.link.fspl.toFixed(1)} dB</b></span>
+            <span>Grazing loss: <b>−${ev.link.grazing.toFixed(1)} dB</b></span>
+            <span>Max clean rate: <b>${(ev.link.maxRateBps / 1000).toFixed(0)} kbps</b></span>
+          </div>`;
+
+        ctx.setChallenges([
+          { done: ev.earth.los && ev.link.margin >= 3 && s.kbps >= 1000, title: '1. High-Speed Downlink', text: 'Achieve ≥ 1,000 kbps with at least +3.0 dB link margin.' },
+          { done: s.siteId === 'ce4' && !ev.earth.los, title: '2. Far-Side Blackout', text: 'Switch to Chang’e 4 to verify why far-side missions require a relay satellite.' },
+          { done: s.siteId === 'ridge' && ev.earth.los && ev.link.grazing > 0, title: '3. Grazing Diffraction', text: 'At Connecting Ridge, scrub to find a moment when Earth sits < 2° above the horizon (grazing loss > 0 dB).' },
+        ]);
+        ctx.setSnap([site.short || site.name, `${radio.band}-band`, `${s.kbps}`, `${Math.round(ev.earth.distM / 1000)}`, ev.earth.los ? `${ev.link.margin.toFixed(1)}` : 'Blocked']);
       };
+
+      let last = 0;
+      const step = (ts) => {
+        if (!s.playing || !stage.isConnected) return;
+        const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
+        last = ts;
+        s.dayOffset = (s.dayOffset + dt * 4) % 29.5;
+        update();
+        raf = requestAnimationFrame(step);
+      };
+      const stopPlay = () => {
+        s.playing = false;
+        last = 0;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('play', 14)} <span>Play Libration</span>`;
+      };
+      playBtn.addEventListener('click', () => {
+        if (s.playing) stopPlay();
+        else {
+          s.playing = true;
+          last = 0;
+          cancelAnimationFrame(raf);
+          playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`;
+          raf = requestAnimationFrame(step);
+        }
+      });
+      scrub.addEventListener('input', () => { stopPlay(); s.dayOffset = Number(scrub.value); update(); });
       ctrl.querySelector('#l3Site').addEventListener('change', (e) => { s.siteId = e.target.value; update(); });
       ctrl.querySelector('#l3Kbps').addEventListener('input', (e) => { s.kbps = Number(e.target.value); update(); });
-      ctrl.querySelector('#l3Day').addEventListener('input', (e) => { s.dayOffset = Number(e.target.value); update(); });
       ctrl.querySelectorAll('[data-seg="preset"] button').forEach((b) => b.addEventListener('click', () => {
         s.preset = b.dataset.val;
         ctrl.querySelectorAll('[data-seg="preset"] button').forEach((x) => x.classList.toggle('is-on', x === b));
@@ -390,10 +680,10 @@ function labComms() {
     exportRows: () => {
       const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
       const cfg = { ...DEFAULT_CONFIG, comms: { ...DEFAULT_COMMS_CONFIG, preset: s.preset, dataRateBps: s.kbps * 1000 } };
-      const ctx = prepareSite(site, null, cfg);
-      const rows = [['Day', 'Earth El (deg)', 'Clearance (deg)', 'Range (km)', 'Link Margin (dB)']];
+      const sctx = prepareSite(site, null, cfg);
+      const rows = [['Day', 'Earth El (deg)', 'Clearance (deg)', 'Range (km)', 'Margin (dB)']];
       for (let d = 0; d <= 29; d++) {
-        const ev = evaluate(BASE_MS + d * DAY, ctx, cfg, { withDsn: false });
+        const ev = evaluate(BASE_MS + d * DAY, sctx, cfg, { withDsn: false });
         rows.push([d + 1, ev.earth.el.toFixed(2), ev.earth.clearance.toFixed(2), Math.round(ev.earth.distM / 1000), ev.earth.los ? ev.link.margin.toFixed(2) : 'Blocked']);
       }
       return rows;
@@ -405,28 +695,46 @@ function labComms() {
 // LAB 4: Energy Balance & Battery Sizing
 // =============================================================================
 function labBattery() {
-  const def = { siteId: 'ridge', loadW: 120, capKwh: 8, effPct: 95 };
+  const def = { siteId: 'ridge', loadW: 120, capKwh: 8, effPct: 95, cursorIdx: 0, playing: false };
   const s = { ...def };
+  let raf = 0;
   return {
     id: 'battery',
+    category: 'energy',
+    level: 'High School',
+    time: '15 min',
     kicker: 'Lab 4 · Conservation of Energy',
     title: 'Energy Balance & Battery Sizing',
-    sub: 'Size a lander battery to survive lunar shadows while accounting for charge/discharge round-trip losses.',
-    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><rect width="240" height="120" fill="#070a12"/><line x1="16" y1="90" x2="224" y2="90" stroke="#ffd60a" stroke-dasharray="4 4" opacity=".5"/><path d="M16 32 L70 32 L110 86 L150 38 L195 38 L224 64" fill="none" stroke="#30d158" stroke-width="3" stroke-linejoin="round"/></svg>`,
-    formula: 'ΔE_batt = (P_solar − P_load)·η_chg·Δt  (charging)   |   −(P_load − P_solar)/η_dis·Δt  (discharging)',
-    citations: [
-      '30-day solar power series computed from NASA LOLA skylines + ephemeris.',
-      'Energy-conserving battery state-of-charge simulator in src/core/power.js.',
+    sub: 'Track solar surplus and night-time deficit across 30 days to size a survival battery with round-trip losses.',
+    tourSteps: [
+      { target: '.lb-canvas-box', title: 'Solar Power vs. Battery Level', body: 'Top chart: incoming solar power (gold) vs. constant rover power draw (dashed). Bottom chart: your battery’s state of charge (0–100%) over 30 days.', why: 'When the Sun sets, solar power drops to 0 W. If your battery hits 0%, the rover freezes—unless you pick a sunny polar ridge or carry a bigger battery.', mood: 'happy' },
+      { target: '.lb-playbar', title: 'Play the 30-Day Cycle', body: 'Press Play 30 Days or drag the scrubber to watch the battery charge during sunlight and drain during shadow.', mood: 'curious' },
+      { target: '.lb-readouts', title: 'Survival Metrics', body: 'Min battery SOC should stay above 20% for safety, and Hours empty must stay at 0.0 h. Ideal battery needed shows the exact kWh required!', mood: 'think' },
+      { target: '.lb-controls', title: 'Size Your Power System', body: 'Try switching from Connecting Ridge to Apollo 11 to see how a 14-day equatorial night changes battery size, or lower efficiency to see heat losses.', mood: 'happy' },
+      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Size a polar battery, survive a 14-day night, and test round-trip efficiency losses.', mood: 'cheer' },
     ],
-    reset: () => Object.assign(s, def),
+    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSoc4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#30d158" stop-opacity="0.35"/><stop offset="100%" stop-color="#30d158" stop-opacity="0.02"/></linearGradient></defs><rect width="240" height="120" fill="#070a12"/><rect x="12" y="14" width="216" height="92" rx="8" fill="#0c1220" stroke="rgba(255,255,255,0.08)"/><line x1="16" y1="90" x2="224" y2="90" stroke="#ffd60a" stroke-dasharray="4 4" opacity=".45"/><path d="M16 42 L68 42 L106 94 L148 46 L195 46 L224 72 L224 102 L16 102 Z" fill="url(#tSoc4)"/><path d="M16 42 L68 42 L106 94 L148 46 L195 46 L224 72" fill="none" stroke="#30d158" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 26 L72 26 L108 88 L146 30 L198 30 L224 58" fill="none" stroke="#ffb300" stroke-width="1.5" opacity="0.65"/><circle cx="148" cy="46" r="3.5" fill="#30d158" stroke="#070a12" stroke-width="1.2"/></svg>`,
+    formula: 'ΔE_batt = (P_solar − P_load)·η_chg·Δt  (charging)  |  −(P_load − P_solar)/η_dis·Δt  (discharging)',
+    citations: [
+      '30-day solar power series from NASA LRO LOLA skylines + ephemeris.',
+      'Energy-conserving battery state-of-charge simulator in <code>src/core/power.js</code> (verified by unit tests in <code>test/powerCommsEdges.spec.js</code>).',
+    ],
+    notebookCols: ['Site', 'Load (W)', 'Battery (kWh)', 'Eff (%)', 'Min SOC (%)'],
+    reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="30-day battery state of charge curve"></svg></div>
+        <div class="lb-canvas-box"><svg viewBox="0 0 700 340" data-svg role="img" aria-label="Dual chart of solar vs load power and battery state of charge"></svg></div>
+        <div class="lb-playbar">
+          <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play 30 Days</span></button>
+          <input type="range" min="0" max="100" step="1" value="0" data-scrub aria-label="Time in 30-day window">
+          <span data-flow-lbl>Day 1</span>
+        </div>
         <div class="lb-readouts">
           <div class="lb-stat" data-st="min"><small>Min battery SOC</small><b data-v="min"></b></div>
           <div class="lb-stat" data-st="empty"><small>Hours empty</small><b data-v="empty"></b></div>
-          <div class="lb-stat" data-st="need"><small>Ideal battery needed</small><b data-v="need"></b></div>
-          <div class="lb-stat" data-st="avg"><small>Avg solar power</small><b data-v="avg"></b></div>
+          <div class="lb-stat"><small>Ideal battery needed</small><b data-v="need"></b></div>
+          <div class="lb-stat"><small>Net power now</small><b data-v="net"></b></div>
         </div>`;
     },
     renderControls: (el) => {
@@ -448,57 +756,123 @@ function labBattery() {
           <input id="l4Eff" type="range" min="70" max="100" step="1" value="${s.effPct}">
         </div>`;
     },
-    bind: (stage, ctrl, updateChallenge) => {
+    bind: (stage, ctrl, ctx) => {
+      const scrub = stage.querySelector('[data-scrub]');
+      const playBtn = stage.querySelector('[data-a="play"]');
+      let N = 100, cachedSiteId = '', cachedSc = null, cachedSimKey = '', cachedSim = null;
+
       const update = () => {
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
         const cfg = { ...DEFAULT_CONFIG, power: { ...DEFAULT_POWER_CONFIG, loadW: s.loadW, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 } };
-        const ctx = prepareSite(site, null, cfg);
-        const sc = scanWindow(ctx, BASE_MS, 30, cfg);
+        if (site.id !== cachedSiteId) {
+          cachedSiteId = site.id;
+          cachedSc = scanWindow(prepareSite(site, null, cfg), BASE_MS, 30, cfg);
+        }
+        const sc = cachedSc;
         const capWh = s.capKwh * 1000;
-        const sim = simulateBattery(sc.series.watts, sc.series.dtH, {
-          loadW: s.loadW, capacityWh: capWh, initialFrac: 1, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100,
-        });
+        const simKey = `${site.id}|${s.loadW}|${s.capKwh}|${s.effPct}`;
+        if (simKey !== cachedSimKey) {
+          cachedSimKey = simKey;
+          cachedSim = simulateBattery(sc.series.watts, sc.series.dtH, { loadW: s.loadW, capacityWh: capWh, initialFrac: 1, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 });
+        }
+        const sim = cachedSim;
+        N = sim.socWh.length;
+        scrub.max = N - 1;
+        s.cursorIdx = clamp(s.cursorIdx, 0, N - 1);
+        scrub.value = s.cursorIdx;
 
         ctrl.querySelector('[data-o="load"]').textContent = `${s.loadW} W`;
         ctrl.querySelector('[data-o="cap"]').textContent = `${s.capKwh} kWh`;
         ctrl.querySelector('[data-o="eff"]').textContent = `${s.effPct}%`;
 
         const minPct = Math.round(sim.minSocFrac * 100);
+        const netNow = Math.round(sc.series.watts[s.cursorIdx] - s.loadW);
+        const dayNow = Math.floor((sc.series.times[s.cursorIdx] - BASE_MS) / DAY) + 1;
+        stage.querySelector('[data-flow-lbl]').textContent = `Day ${dayNow} · ${netNow >= 0 ? `+${netNow} W chg` : `${netNow} W dis`}`;
         stage.querySelector('[data-v="min"]').textContent = `${minPct}%`;
         stage.querySelector('[data-v="empty"]').textContent = `${sim.hoursEmpty.toFixed(1)} h`;
         stage.querySelector('[data-v="need"]').textContent = `${sc.stats.batteryKWh.toFixed(1)} kWh`;
-        stage.querySelector('[data-v="avg"]').textContent = `${Math.round(sc.stats.avgPowerW)} W`;
-
+        stage.querySelector('[data-v="net"]').textContent = `${netNow >= 0 ? `+${netNow}` : netNow} W`;
         stage.querySelector('[data-st="min"]').className = `lb-stat ${minPct >= 20 ? 'is-ok' : minPct > 0 ? 'is-warn' : 'is-bad'}`;
         stage.querySelector('[data-st="empty"]').className = `lb-stat ${sim.hoursEmpty === 0 ? 'is-ok' : 'is-bad'}`;
 
-        const W = 700, H = 280, padL = 42, padR = 680, padT = 26, padB = 246;
-        const N = sim.socWh.length;
-        let line = '', area = `M${padL} ${padB} `;
+        // Dual track SVG: top = Solar vs Load, bottom = Battery SOC
+        const W = 700, padL = 44, padR = 680;
+        const pT = 36, pB = 136, sT = 192, sB = 296;
+        const maxW = Math.max(s.loadW * 1.4, ...sc.series.watts, 100);
+        const loadY = pB - (s.loadW / maxW) * (pB - pT);
+        let pLine = '', pArea = `M${padL} ${pB} `, sLine = '', sArea = `M${padL} ${sB} `;
         for (let i = 0; i < N; i += 2) {
           const px = padL + (i / (N - 1)) * (padR - padL);
-          const py = padB - clamp(sim.socWh[i] / capWh, 0, 1) * (padB - padT);
-          line += `${i === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)} `;
-          area += `L${px.toFixed(1)} ${py.toFixed(1)} `;
+          const pyP = pB - (sc.series.watts[i] / maxW) * (pB - pT);
+          const pyS = sB - clamp(sim.socWh[i] / capWh, 0, 1) * (sB - sT);
+          pLine += `${i === 0 ? 'M' : 'L'}${px.toFixed(1)} ${pyP.toFixed(1)} `;
+          pArea += `L${px.toFixed(1)} ${pyP.toFixed(1)} `;
+          sLine += `${i === 0 ? 'M' : 'L'}${px.toFixed(1)} ${pyS.toFixed(1)} `;
+          sArea += `L${px.toFixed(1)} ${pyS.toFixed(1)} `;
         }
-        area += `L${padR} ${padB} Z`;
-        const resY = padB - 0.2 * (padB - padT);
+        pArea += `L${padR} ${pB} Z`;
+        sArea += `L${padR} ${sB} Z`;
+        const curX = padL + (s.cursorIdx / (N - 1)) * (padR - padL);
+        const curPy = pB - (sc.series.watts[s.cursorIdx] / maxW) * (pB - pT);
+        const curSy = sB - clamp(sim.socWh[s.cursorIdx] / capWh, 0, 1) * (sB - sT);
+        const resY = sB - 0.2 * (sB - sT);
+        const socColor = sim.hoursEmpty > 0 ? '#ff6961' : '#30d158';
 
         stage.querySelector('[data-svg]').innerHTML = `
-          <rect width="${W}" height="${H}" fill="#070a12"/>
-          <line x1="${padL}" y1="${resY.toFixed(1)}" x2="${padR}" y2="${resY.toFixed(1)}" stroke="rgba(255,214,10,0.45)" stroke-dasharray="5 5"/>
-          <text x="${padL + 6}" y="${(resY - 5).toFixed(1)}" fill="#ffd60a" font-size="11">20% reserve</text>
-          <path d="${area}" fill="rgba(48,209,88,0.2)"/>
-          <path d="${line}" fill="none" stroke="${sim.hoursEmpty > 0 ? '#ff6961' : '#30d158'}" stroke-width="2.5"/>
-          <text x="${padL}" y="18" fill="#94a3b8" font-size="11" font-weight="700">30-DAY BATTERY STATE OF CHARGE · ${site.short || site.name}</text>
-          <text x="10" y="${padT + 8}" fill="#94a3b8" font-size="11">100%</text>
-          <text x="16" y="${padB}" fill="#94a3b8" font-size="11">0%</text>`;
+          <defs>
+            <linearGradient id="lbGoldFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffb300" stop-opacity="0.34"/><stop offset="100%" stop-color="#ffb300" stop-opacity="0.02"/></linearGradient>
+            <linearGradient id="lbSocFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${socColor}" stop-opacity="0.32"/><stop offset="100%" stop-color="${socColor}" stop-opacity="0.02"/></linearGradient>
+          </defs>
+          <rect width="${W}" height="340" fill="#070a12"/>
+          <text x="${padL}" y="19" fill="#cbd5e1" font-size="11.5" font-weight="600">Solar power (gold) vs. Load (${s.loadW} W dashed)</text>
+          <rect x="${padL}" y="28" width="${padR - padL}" height="114" rx="8" fill="#0c1220" stroke="rgba(255,255,255,0.1)"/>
+          <path d="${pArea}" fill="url(#lbGoldFill)"/>
+          <path d="${pLine}" fill="none" stroke="#ffb300" stroke-width="2"/>
+          <line x1="${padL}" y1="${loadY.toFixed(1)}" x2="${padR}" y2="${loadY.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="5 4" opacity="0.65"/>
+          <text x="${padL - 6}" y="${pT + 6}" text-anchor="end" fill="#64748b" font-size="9.5">${Math.round(maxW)}W</text>
+          <text x="${padL - 6}" y="${pB}" text-anchor="end" fill="#64748b" font-size="9.5">0W</text>
 
-        updateChallenge(
-          sim.hoursEmpty === 0 && minPct >= 20 && s.capKwh <= 15,
-          'Classroom Challenge: At Connecting Ridge, keep battery SOC ≥ 20% for all 30 days using ≤ 15 kWh capacity.'
-        );
+          <text x="${padL}" y="172" fill="#cbd5e1" font-size="11.5" font-weight="600">Battery state of charge (0–100%)</text>
+          <rect x="${padL}" y="182" width="${padR - padL}" height="120" rx="8" fill="#0c1220" stroke="rgba(255,255,255,0.1)"/>
+          <line x1="${padL}" y1="${resY.toFixed(1)}" x2="${padR}" y2="${resY.toFixed(1)}" stroke="#ffd60a" stroke-dasharray="5 5" opacity="0.5"/>
+          <path d="${sArea}" fill="url(#lbSocFill)"/>
+          <path d="${sLine}" fill="none" stroke="${socColor}" stroke-width="2.5"/>
+          <text x="${padL - 6}" y="${sT + 4}" text-anchor="end" fill="#64748b" font-size="9.5">100%</text>
+          <text x="${padL - 6}" y="${resY.toFixed(1)}" dy="3" text-anchor="end" fill="#a16207" font-size="9">20%</text>
+          <text x="${padL - 6}" y="${sB}" text-anchor="end" fill="#64748b" font-size="9.5">0%</text>
+
+          <line x1="${curX.toFixed(1)}" y1="28" x2="${curX.toFixed(1)}" y2="302" stroke="#38bdf8" stroke-width="1.5" opacity="0.8"/>
+          <circle cx="${curX.toFixed(1)}" cy="${curPy.toFixed(1)}" r="4" fill="#ffb300" stroke="#070a12" stroke-width="1.5"/>
+          <circle cx="${curX.toFixed(1)}" cy="${curSy.toFixed(1)}" r="4" fill="${socColor}" stroke="#070a12" stroke-width="1.5"/>
+          <text x="${padL}" y="320" fill="#94a3b8" font-size="10">Day 1</text>
+          <text x="${(padL + padR) / 2}" y="320" text-anchor="middle" fill="#94a3b8" font-size="10">Day 15</text>
+          <text x="${padR}" y="320" text-anchor="end" fill="#94a3b8" font-size="10">Day 30</text>`;
+
+        ctx.setChallenges([
+          { done: sim.hoursEmpty === 0 && minPct >= 20 && s.capKwh <= 15, title: '1. Size for Polar Survival', text: 'At Connecting Ridge, keep battery SOC ≥ 20% for 30 days using ≤ 15 kWh.' },
+          { done: s.siteId === 'a11' && sim.hoursEmpty === 0, title: '2. Survive a 14-Day Night', text: 'Switch to Apollo 11 and size a battery that survives the two-week equatorial night.' },
+          { done: s.effPct < 80 && sim.hoursEmpty > 0, title: '3. Round-Trip Losses', text: 'Lower battery efficiency below 80% to observe how heat losses accelerate depletion.' },
+        ]);
+        ctx.setSnap([site.short || site.name, `${s.loadW} W`, `${s.capKwh} kWh`, `${s.effPct}%`, `${minPct}%`]);
       };
+
+      const step = () => {
+        if (!s.playing || !stage.isConnected) return;
+        s.cursorIdx = (s.cursorIdx + 6) % N;
+        update();
+        raf = requestAnimationFrame(step);
+      };
+      const stopPlay = () => {
+        s.playing = false;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('play', 14)} <span>Play 30 Days</span>`;
+      };
+      playBtn.addEventListener('click', () => {
+        if (s.playing) stopPlay();
+        else { s.playing = true; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+      });
+      scrub.addEventListener('input', () => { stopPlay(); s.cursorIdx = Number(scrub.value); update(); });
       ctrl.querySelector('#l4Site').addEventListener('change', (e) => { s.siteId = e.target.value; update(); });
       ctrl.querySelector('#l4Load').addEventListener('input', (e) => { s.loadW = Number(e.target.value); update(); });
       ctrl.querySelector('#l4Cap').addEventListener('input', (e) => { s.capKwh = Number(e.target.value); update(); });
@@ -521,25 +895,42 @@ function labBattery() {
 // LAB 5: Rocket Equation & Lunar Trajectories
 // =============================================================================
 function labRocket() {
-  const def = { route: 'direct', launchSite: 'ksc', dryKg: 700, isp: 320 };
+  const def = { route: 'direct', launchSite: 'ksc', dryKg: 700, isp: 320, u: 0, playing: false };
   const s = { ...def };
-  let scene3d = null;
+  let scene3d = null, raf = 0;
   return {
     id: 'rocket',
+    category: 'orbital',
+    level: 'AP / Intro College',
+    time: '15–20 min',
     kicker: 'Lab 5 · Orbital Mechanics',
     title: 'Rocket Equation & Lunar Trajectories',
-    sub: 'Compare Earth-to-Moon transfer routes, launch-pad spin boosts, and exponential propellant mass.',
-    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><rect width="240" height="120" fill="#070a12"/><path d="M38 86 C86 14 156 16 202 60" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="38" cy="86" r="14" fill="#2563eb"/><circle cx="202" cy="60" r="9" fill="#94a3b8"/></svg>`,
+    sub: 'Animate real Earth-to-Moon transfer trajectories, launch-pad spin boosts, and exponential propellant mass.',
+    tourSteps: [
+      { target: '.lb-canvas-box', title: '3D Earth-to-Moon Trajectory', body: 'Drag to rotate this live 3D transfer orbit from Earth to the Moon’s South Pole.', why: 'Different transfer routes trade flight time for fuel: Direct takes 3–4 days with big braking burns, while Low-Energy uses Sun gravity over ~100 days to save fuel!', mood: 'happy' },
+      { target: '.lb-playbar', title: 'Fly the Mission', body: 'Press Fly Trajectory or drag the scrubber to watch launch, translunar injection, lunar orbit insertion, and touchdown.', mood: 'curious' },
+      { target: '[data-massbar]', title: 'The Rocket Equation', body: 'Because fuel itself has mass that must be accelerated, propellant grows exponentially with Δv—often more than half your total launch weight!', mood: 'think' },
+      { target: '.lb-controls', title: 'Routes, Launch Pads & Isp', body: 'Switch routes, try an equatorial launch pad like Sriharikota for a bigger Earth-spin boost, or raise Engine Isp to cut propellant mass.', mood: 'happy' },
+      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Beat the exponential mass penalty, grab an equatorial spin boost, and test the low-energy trade-off.', mood: 'cheer' },
+    ],
+    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky5" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><radialGradient id="tEarth5" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient><radialGradient id="tMoon5" cx="35%" cy="35%"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="65%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky5)"/>${THUMB_STARS}<path d="M38 86 C86 14 156 16 202 60" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/><circle cx="38" cy="86" r="15" fill="url(#tEarth5)" stroke="#bae6fd" stroke-width="1"/><path d="M33 82 q4 -3 8 0 q-3 4 -8 0 Z" fill="#4ade80" opacity="0.6"/><circle cx="202" cy="60" r="9.5" fill="url(#tMoon5)"/><circle cx="199" cy="58" r="2" fill="#64748b" opacity="0.5"/><circle cx="204" cy="63" r="1.5" fill="#64748b" opacity="0.5"/><circle cx="122" cy="34" r="3.5" fill="#fbbf24"/></svg>`,
     formula: 'm_prop = m_dry · (exp(Δv / (g₀·I_sp)) − 1) · 1.05',
     citations: [
-      'Patched-conic vis-viva & Kepler transfer model in src/core/flight.js.',
-      'Calibrated against Apollo 11 burns (within ~0.05 km/s) and IM-1, Chandrayaan-3, Blue Ghost M1, and SLIM timelines.',
+      'Patched-conic vis-viva & Kepler transfer model in <code>src/core/flight.js</code>.',
+      'Calibrated against <a href="https://www.nasa.gov/history/alsj/a11/a11.html" target="_blank" rel="noopener">Apollo 11</a> burns (within ~0.05 km/s) and IM-1, Chandrayaan-3, Blue Ghost M1, and SLIM timelines (<code>test/flight.spec.js</code>).',
     ],
-    reset: () => Object.assign(s, def),
-    cleanup: () => { scene3d?.dispose?.(); scene3d = null; },
+    notebookCols: ['Route', 'Pad', 'Isp (s)', 'Δv (km/s)', 'Fuel (kg)'],
+    reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
         <div class="lb-canvas-box lb-flight-box"><canvas data-fly aria-label="3D Earth to Moon trajectory"></canvas></div>
+        <div class="lb-playbar">
+          <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Fly Trajectory</span></button>
+          <input type="range" min="0" max="1000" step="5" value="0" data-scrub aria-label="Flight progress">
+          <span data-ph-lbl>Coasting</span>
+        </div>
+        <div class="lb-subchart" data-massbar></div>
         <div class="lb-readouts">
           <div class="lb-stat"><small>Trip duration</small><b data-v="days"></b></div>
           <div class="lb-stat"><small>Lander Δv</small><b data-v="dv"></b></div>
@@ -568,8 +959,10 @@ function labRocket() {
           <input id="l5Isp" type="range" min="250" max="450" step="5" value="${s.isp}">
         </div>`;
     },
-    bind: async (stage, ctrl, updateChallenge) => {
+    bind: async (stage, ctrl, ctx) => {
       const canvas = stage.querySelector('[data-fly]');
+      const scrub = stage.querySelector('[data-scrub]');
+      const playBtn = stage.querySelector('[data-a="play"]');
       if (hasWebGL()) {
         const { createFlightScene } = await import('../scene/flightScene.js');
         if (!canvas.isConnected) return;
@@ -579,15 +972,35 @@ function labRocket() {
         scene3d = noScene();
       }
 
+      let plan = null, path = null, tl = null, cachedKey = '';
+      const idxAt = (t) => { let lo = 0, hi = path.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (path[m].t < t) lo = m + 1; else hi = m; } return lo; };
+
+      const showPos = (u) => {
+        s.u = clamp(u, 0, 1);
+        scrub.value = Math.round(s.u * 1000);
+        const t = tl.timeAt(s.u);
+        const i = s.u >= 1 ? path.length - 1 : idxAt(t);
+        scene3d.setFastForward(tl.isFastForward(s.u));
+        scene3d.setIndex(i, 0);
+        const ph = plan.phases.find((p) => t >= p.start && t <= p.end) || plan.phases.at(-1);
+        stage.querySelector('[data-ph-lbl]').textContent = `${ph.label.split(',')[0]} · Day ${((t - plan.launchMs) / DAY).toFixed(1)}`;
+      };
+
       const update = () => {
-        const plan = planFlight(BASE_MS, { route: s.route, launchSite: s.launchSite, lander: 'small' });
+        const key = `${s.route}|${s.launchSite}`;
+        if (key !== cachedKey) {
+          cachedKey = key;
+          plan = planFlight(BASE_MS, { route: s.route, launchSite: s.launchSite, lander: 'small' });
+          plan.site = { lat: -89.45, lon: -137.31, name: 'South Pole' };
+          plan.siteDir = siteDirection(-89.45, -137.31, plan.touchdownMs);
+          path = flightPath(plan, 0, phaseTimes(plan, 100));
+          tl = flightTimeline(plan, { scale: 1.0 });
+          scene3d.setPlan(plan, path);
+          showPos(s.u);
+        }
         const ve = (9.80665 * s.isp) / 1000;
         const propKg = s.dryKg * (Math.exp(plan.landerDv / ve) - 1) * 1.05;
-        plan.site = { lat: -89.45, lon: -137.31, name: 'South Pole' };
-        plan.siteDir = siteDirection(-89.45, -137.31, plan.touchdownMs);
-        const path = flightPath(plan, 0, phaseTimes(plan, 90));
-        scene3d.setPlan(plan, path);
-        scene3d.setIndex(Math.floor(path.length * 0.55));
+        const wetKg = s.dryKg + propKg;
 
         ctrl.querySelector('[data-o="dry"]').textContent = `${s.dryKg.toLocaleString('en-GB')} kg`;
         ctrl.querySelector('[data-o="isp"]').textContent = `${s.isp} s`;
@@ -596,11 +1009,41 @@ function labRocket() {
         stage.querySelector('[data-v="prop"]').textContent = `${Math.round(propKg).toLocaleString('en-GB')} kg`;
         stage.querySelector('[data-v="boost"]').textContent = `+${plan.launchGeom.spinBoostKms.toFixed(2)} km/s`;
 
-        updateChallenge(
-          propKg < s.dryKg * 1.4,
-          'Classroom Challenge: Find a route & engine Isp where propellant mass is less than 1.4× the lander’s dry mass.'
-        );
+        const dryPct = Math.round((s.dryKg / wetKg) * 100);
+        const propPct = 100 - dryPct;
+        stage.querySelector('[data-massbar]').innerHTML = `
+          <h4>Rocket Equation Mass Breakdown (Total wet mass: ${Math.round(wetKg).toLocaleString('en-GB')} kg)</h4>
+          <div class="lb-stack">
+            <span style="width:${dryPct}%;background:#38bdf8">${dryPct}% Dry</span>
+            <span style="width:${propPct}%;background:#f59e0b">${propPct}% Propellant</span>
+          </div>`;
+
+        ctx.setChallenges([
+          { done: propKg < s.dryKg * 1.4, title: '1. Beat the Mass Penalty', text: 'Find a route & engine Isp where propellant mass is < 1.4× dry mass.' },
+          { done: s.launchSite === 'shar' && plan.launchGeom.spinBoostKms > 0.4, title: '2. Equatorial Spin Boost', text: 'Switch to Sriharikota (13.7° N) to see how launching closer to the equator adds free velocity.' },
+          { done: s.route === 'lowenergy' && plan.doorToDoorDays > 80, title: '3. Gravity Assist Trade-off', text: 'Select Low-Energy to trade 100+ days of flight time for the lowest lunar capture Δv.' },
+        ]);
+        ctx.setSnap([ROUTES[s.route].label, plan.launchSite.short, `${s.isp}`, `${plan.landerDv.toFixed(2)}`, `${Math.round(propKg)}`]);
       };
+
+      let last = 0;
+      const step = (ts) => {
+        if (!s.playing || !stage.isConnected) return;
+        const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt / tl.duration);
+        showPos(s.u);
+        raf = requestAnimationFrame(step);
+      };
+      const stopPlay = () => {
+        s.playing = false;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('play', 14)} <span>Fly Trajectory</span>`;
+      };
+      playBtn.addEventListener('click', () => {
+        if (s.playing) stopPlay();
+        else { s.playing = true; last = 0; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+      });
+      scrub.addEventListener('input', () => { stopPlay(); showPos(Number(scrub.value) / 1000); });
       ctrl.querySelector('#l5Pad').addEventListener('change', (e) => { s.launchSite = e.target.value; update(); });
       ctrl.querySelector('#l5Dry').addEventListener('input', (e) => { s.dryKg = Number(e.target.value); update(); });
       ctrl.querySelector('#l5Isp').addEventListener('input', (e) => { s.isp = Number(e.target.value); update(); });
@@ -633,13 +1076,14 @@ root.innerHTML = `
   <header class="lb-top">
     <div class="lb-brand">
       <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="21" cy="10" r="3" fill="#ffb300"/></svg>
-      <div><h1>Lunar Science Labs</h1><span>Interactive classroom simulations · Powered by NASA LOLA &amp; JPL-checked physics</span></div>
+      <div><h1>Lunar Science Labs</h1><span>Interactive lunar physics · NASA LOLA &amp; JPL data</span></div>
     </div>
     <div class="lb-actions">
       <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
+      <button type="button" class="lb-chip is-lumi" data-tour-btn>${icon('route', 14)} Lumi Tour</button>
       <button type="button" class="lb-chip lb-icon-btn" data-theme-btn aria-label="Toggle light or dark theme" title="Light / dark"></button>
-      <a class="lb-chip" href="./#beginner">Beginner Mode</a>
-      <a class="lb-chip" href="./#pro">Professional Planner</a>
+      <a class="lb-chip" href="./#beginner">Beginner</a>
+      <a class="lb-chip" href="./#pro">Pro Planner</a>
     </div>
   </header>
   <section class="lb-catalog" data-catalog hidden></section>
@@ -657,36 +1101,65 @@ const catalogEl = root.querySelector('[data-catalog]');
 const workEl = root.querySelector('[data-workspace]');
 const allLabsBtn = root.querySelector('[data-all-labs]');
 
-let activeLab = null;
+let activeLab = null, activeTour = null, catFilter = 'all';
+const solvedByLab = new Map();
+
+const catalogTour = () => createSpotlight([
+  { target: '.lb-cat-head', title: 'Welcome to Lunar Science Labs!', body: 'I’m Lumi! These 5 interactive labs use real NASA LOLA terrain and JPL-checked physics so you can experiment like a mission engineer.', mood: 'happy' },
+  { target: '.lb-filters', title: 'Filter by topic', body: 'Browse all 5 labs or narrow down to Energy & Circuits, Optics & Terrain, or Orbital & RF.', mood: 'curious' },
+  { target: '.lb-grid', title: 'Pick a lab to start', body: 'Click any card to open its simulation. Inside every lab, click Lumi Tour at the top anytime and I’ll walk you through every chart and slider!', mood: 'cheer' },
+], { label: 'Labs Tour' });
+
+root.querySelector('[data-tour-btn]').addEventListener('click', () => {
+  activeTour?.stop?.();
+  if (activeLab) {
+    activeTour = createSpotlight([
+      ...activeLab.tourSteps,
+      { target: '.lb-notebook', title: 'Lab Notebook & Export', body: 'Click + Record Run here to log your current trial into the Lab Notebook, then download the CSV for your lab report.', mood: 'cheer' },
+    ], { label: activeLab.title });
+  } else {
+    activeTour = catalogTour();
+  }
+  activeTour.start();
+});
+
 function openCatalog() {
+  activeTour?.stop?.();
   activeLab?.cleanup?.();
   activeLab = null;
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
   allLabsBtn.hidden = true;
   workEl.hidden = true;
   catalogEl.hidden = false;
+
+  const list = catFilter === 'all' ? LABS : LABS.filter((l) => l.category === catFilter);
   catalogEl.innerHTML = `
     <div class="lb-cat-head">
-      <h2>Choose a Simulation Lab</h2>
-      <p>Each lab runs on the same NASA LOLA terrain, JPL-checked ephemeris, and physics engine as the full planner. Pick a topic to begin.</p>
+      <div><h2>Choose a Simulation Lab</h2><p>PhET-style interactive lunar physics labs for high school and college classrooms. Every number comes from real NASA LOLA terrain and JPL-checked ephemeris.</p></div>
+      <div class="lb-filters" role="group" aria-label="Filter labs">
+        <button type="button" data-f="all" class="${catFilter === 'all' ? 'is-on' : ''}">All (5)</button>
+        <button type="button" data-f="energy" class="${catFilter === 'energy' ? 'is-on' : ''}">Energy &amp; Circuits</button>
+        <button type="button" data-f="optics" class="${catFilter === 'optics' ? 'is-on' : ''}">Optics &amp; Terrain</button>
+        <button type="button" data-f="orbital" class="${catFilter === 'orbital' ? 'is-on' : ''}">Orbital &amp; RF</button>
+      </div>
     </div>
-    <div class="lb-grid">${LABS.map((l) => `
+    <div class="lb-grid">${list.map((l) => `
       <button type="button" class="lb-card" data-lab="${l.id}">
-        <div class="lb-card-thumb">${l.thumb}</div>
+        <div class="lb-card-thumb">${l.thumb}<span class="lb-card-lvl">${l.level}</span></div>
         <div class="lb-card-body">
           <small>${l.kicker}</small>
           <h3>${l.title}</h3>
           <p>${l.sub}</p>
-          <span class="lb-card-go">Open Lab →</span>
+          <div class="lb-card-foot"><span class="lb-card-meta">${l.time}</span><span class="lb-card-go">Open Lab →</span></div>
         </div>
       </button>`).join('')}
     </div>`;
-  catalogEl.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', () => {
-    location.hash = `lab=${b.dataset.lab}`;
-  }));
+  catalogEl.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { catFilter = b.dataset.f; openCatalog(); }));
+  catalogEl.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', () => { location.hash = `lab=${b.dataset.lab}`; }));
 }
 
 function openLab(id) {
+  activeTour?.stop?.();
   activeLab?.cleanup?.();
   const lab = LABS.find((l) => l.id === id) || LABS[0];
   activeLab = lab;
@@ -706,25 +1179,54 @@ function openLab(id) {
         <button type="button" class="lb-btn is-primary" data-a="csv">${icon('download', 14)} Export CSV</button>
       </div>
     </div>
-    <div data-stage></div>`;
+    <div data-stage></div>
+    <div class="lb-notebook" data-nb></div>`;
 
   ctrlCard.innerHTML = `
     <div class="lb-controls" data-ctrls></div>
-    <div class="lb-challenge" data-challenge></div>
-    <div class="lb-box"><h3>Physics Model</h3><div class="lb-formula">${lab.formula}</div></div>
-    <div class="lb-box"><h3>Data &amp; Sources</h3><ul class="lb-cites">${lab.citations.map((c) => `<li>${c}</li>`).join('')}</ul></div>`;
+    <div class="lb-challenges" data-challenges></div>
+    <details class="lb-details"><summary>Physics Model</summary><div class="lb-details-body"><div class="lb-formula">${lab.formula}</div></div></details>
+    <details class="lb-details"><summary>Data &amp; Sources (${lab.citations.length})</summary><div class="lb-details-body"><ul class="lb-cites">${lab.citations.map((c) => `<li>${c}</li>`).join('')}</ul></div></details>`;
 
   const stageEl = stageCard.querySelector('[data-stage]');
   const ctrlEl = ctrlCard.querySelector('[data-ctrls]');
-  const chEl = ctrlCard.querySelector('[data-challenge]');
-  const updateChallenge = (done, text) => {
-    chEl.classList.toggle('is-done', !!done);
-    chEl.innerHTML = `<b>${icon(done ? 'check' : 'sparkles', 15)} ${done ? 'Challenge Complete!' : 'Lab Challenge'}</b><p>${text}</p>`;
+  const chEl = ctrlCard.querySelector('[data-challenges]');
+  const nbEl = stageCard.querySelector('[data-nb]');
+
+  let currentSnap = [];
+  const recorded = [];
+  const renderNb = () => {
+    nbEl.innerHTML = `
+      <div class="lb-nb-head">
+        <h3>Lab Notebook · ${recorded.length} ${recorded.length === 1 ? 'run' : 'runs'}</h3>
+        <div class="lb-nb-acts">
+          <button type="button" class="lb-btn is-ok" data-a="record">${icon('plus', 14)} Record Run</button>
+          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">Download CSV</button>' : ''}
+        </div>
+      </div>
+      ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${recorded.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`;
+    nbEl.querySelector('[data-a="record"]')?.addEventListener('click', () => {
+      if (currentSnap.length) { recorded.push([...currentSnap]); renderNb(); }
+    });
+    nbEl.querySelector('[data-a="nb-csv"]')?.addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}-notebook.csv`, [lab.notebookCols, ...recorded]));
+  };
+  renderNb();
+
+  const solved = solvedByLab.get(lab.id) || new Set();
+  solvedByLab.set(lab.id, solved);
+
+  const setChallenges = (items) => {
+    items.forEach((x, idx) => { if (x.done) solved.add(x.title || idx); });
+    const merged = items.map((x, idx) => ({ ...x, done: x.done || solved.has(x.title || idx) }));
+    const doneCount = merged.filter((x) => x.done).length;
+    chEl.innerHTML = `
+      <div class="lb-challenges-hd"><span>Classroom Challenges</span><span>${doneCount} / ${merged.length} done</span></div>
+      ${merged.map((x) => `<div class="lb-ch ${x.done ? 'is-done' : ''}"><b>${icon(x.done ? 'check' : 'sparkles', 14)} ${x.title}</b><span>${x.text}</span></div>`).join('')}`;
   };
 
   lab.renderStage(stageEl);
   lab.renderControls(ctrlEl);
-  lab.bind(stageEl, ctrlEl, updateChallenge);
+  lab.bind(stageEl, ctrlEl, { setChallenges, setSnap: (row) => { currentSnap = row; } });
 
   stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => { lab.reset(); openLab(lab.id); });
   stageCard.querySelector('[data-a="csv"]').addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}.csv`, lab.exportRows()));
