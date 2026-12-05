@@ -298,6 +298,7 @@ export function initExperience(api) {
       walk.open();
       return;
     }
+    walk.close();
     switchMode('explorer');
     document.body.classList.remove('xp-enter'); void document.body.offsetWidth;
     document.body.classList.add('xp-enter');
