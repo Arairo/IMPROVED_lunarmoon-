@@ -9,6 +9,7 @@ import * as Cesium from 'cesium';
 import * as Astronomy from 'astronomy-engine';
 import { eqjToMoonFixed } from '../../core/ephemeris.js';
 import { DEG } from '../../core/geo.js';
+import { reducedMotion, efficient } from '../../ui/motion.js';
 
 const MOON = Cesium.Ellipsoid.MOON;
 // Cesium reads Ellipsoid.default while constructing the viewer, globe,
@@ -20,8 +21,8 @@ const SUN_SPRITE_DISTANCE_M = 4.0e8; // inside the far plane; direction is what 
 
 const DATA = `${import.meta.env.BASE_URL}data`;
 
-// Camera flights are instant for people who ask the system to reduce motion.
-const motionScale = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1);
+// Camera flights are instant in efficient mode and for people who ask the system to reduce motion.
+const motionScale = () => (reducedMotion() ? 0 : 1);
 
 /** A plain Sun marker: a disk with a thin ring, no glow. */
 function sunSprite() {
@@ -131,6 +132,15 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
   scene.camera.frustum.far = 1.0e9;
   viewer.shadowMap.softShadows = false; // hard shadows are physically right without an atmosphere, and cheaper
   viewer.shadowMap.size = 2048;
+  // Efficient mode: coarser 3D tiles and a smaller shadow map (the look only: the
+  // numbers come from the app's own terrain, not from what Cesium draws).
+  const applyEfficientLook = () => {
+    scene.globe.maximumScreenSpaceError = efficient() ? 4 : 2;
+    viewer.shadowMap.size = efficient() ? 1024 : 2048;
+    scene.requestRender();
+  };
+  applyEfficientLook();
+  window.addEventListener('lsp-efficient', applyEfficientLook);
   viewer.shadowMap.maximumDistance = 60000;
   viewer.shadowMap.darkness = 0.15; // no atmosphere: shadows are nearly black
   scene.screenSpaceCameraController.minimumZoomDistance = 30;
@@ -341,6 +351,7 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
 
   // --- Camera -----------------------------------------------------------------------
   function flyToSite(site, { altitudeM, duration = 2.2 * motionScale() } = {}) {
+    leaveStand();
     const polar = site.lat < -75;
     const alt = altitudeM ?? (polar ? 90000 : 350000);
     const target = Cesium.Cartesian3.fromDegrees(site.lon, site.lat, 0, MOON);
@@ -356,25 +367,91 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
    * the flight ends (and the detailed tiles have loaded) the camera is lifted
    * just above the rendered surface if it would otherwise be inside it.
    */
+  // Standing on the site: the eye is placed from the LOLA ground height the numbers use.
+  // While Cesium is still showing coarse terrain tiles (just after a 20 m tile reloads the
+  // terrain, or on a slow GPU), camera collision would lift the eye onto that coarse surface
+  // (kilometres up over a crater floor), so collision is off while standing, and once the
+  // detailed tiles have loaded the eye is put just above the rendered surface.
+  let standWatch = null;
+  const ssc = () => scene.screenSpaceCameraController;
+  function leaveStand() {
+    standWatch?.();
+    standWatch = null;
+    ssc().enableCollisionDetection = true;
+  }
   function siteView(siteCtx, azDeg, pitchDeg = 2) {
+    leaveStand();
     const mast = Math.max(1, (siteCtx.height ?? siteCtx.groundHeight + 2) - siteCtx.groundHeight);
     const orientation = { heading: Cesium.Math.toRadians(azDeg), pitch: Cesium.Math.toRadians(pitchDeg), roll: 0 };
     const at = (h) => Cesium.Cartesian3.fromDegrees(siteCtx.lon, siteCtx.lat, h, MOON);
     const eye = siteCtx.groundHeight + mast + 1;
+    const settle = () => {
+      const rendered = scene.globe.getHeight(Cesium.Cartographic.fromDegrees(siteCtx.lon, siteCtx.lat));
+      // Only trust the rendered surface once it agrees with the LOLA ground (detailed tiles in).
+      const ok = Number.isFinite(rendered) && Math.abs(rendered - siteCtx.groundHeight) < 200;
+      viewer.camera.setView({ destination: at(ok && rendered + 1 > eye ? rendered + mast + 1 : eye), orientation });
+      if (ok) ssc().enableCollisionDetection = true; // the surface is right now: collisions again
+      return ok;
+    };
+    ssc().enableCollisionDetection = false;
     viewer.camera.flyTo({
       destination: at(eye),
       orientation,
       duration: 2.5 * motionScale(),
       complete: () => {
-        const rendered = scene.globe.getHeight(Cesium.Cartographic.fromDegrees(siteCtx.lon, siteCtx.lat));
-        if (Number.isFinite(rendered) && rendered + 1 > eye && rendered - siteCtx.groundHeight < 200) {
-          viewer.camera.setView({ destination: at(rendered + mast + 1), orientation });
-        }
+        if (settle()) return;
+        // Detailed tiles still loading: settle again when the queue empties (give up after 30 s).
+        const t0 = performance.now();
+        const off = scene.globe.tileLoadProgressEvent.addEventListener((queued) => {
+          if (queued === 0 || performance.now() - t0 > 30000) { if (settle() || performance.now() - t0 > 30000) { off(); if (standWatch === stop) standWatch = null; } }
+        });
+        const stop = () => off();
+        standWatch = stop;
       },
     });
   }
 
+  // ---- A planned drive (Professional step 5): the route, its stops and the rover ----
+  const routeEntities = [];
+  let rover = null;
+  function clearRoute() { for (const e of routeEntities) viewer.entities.remove(e); routeEntities.length = 0; if (rover) { viewer.entities.remove(rover); rover = null; } }
+  /** points: [{lat, lon, h}] (h in metres above 1737.4 km); stops: [{lat, lon, tooLongDark}]. */
+  function setRoute(points, { stops = [], start = null, goal = null } = {}) {
+    clearRoute();
+    if (!points?.length) { scene.requestRender(); return; }
+    const pos = Cesium.Cartesian3.fromDegreesArrayHeights(points.flatMap((p) => [p.lon, p.lat, p.h + 4]), MOON);
+    routeEntities.push(viewer.entities.add({ polyline: { positions: pos, width: 5, material: new Cesium.PolylineOutlineMaterialProperty({ color: Cesium.Color.fromCssColorString('#ffb300'), outlineColor: Cesium.Color.BLACK.withAlpha(0.7), outlineWidth: 2 }), arcType: Cesium.ArcType.NONE } }));
+    const pin = (p, color, text) => viewer.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, (p.h ?? 0) + 6, MOON),
+      point: { pixelSize: 11, color: Cesium.Color.fromCssColorString(color), outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: 5.0e5 },
+      label: text ? { text, font: '600 13px Inter, sans-serif', fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18), disableDepthTestDistance: 5.0e5 } : undefined,
+    });
+    if (start) routeEntities.push(pin(start, '#30d158', 'Landing site'));
+    if (goal) routeEntities.push(pin(goal, '#bf5af2', 'Destination'));
+    for (const st of stops) routeEntities.push(pin(st, st.tooLongDark ? '#ff453a' : '#ffd60a', null));
+    rover = viewer.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(points[0].lon, points[0].lat, points[0].h + 6, MOON),
+      point: { pixelSize: 15, color: Cesium.Color.WHITE, outlineColor: Cesium.Color.fromCssColorString('#ffb300'), outlineWidth: 4, disableDepthTestDistance: 5.0e5 },
+      label: { text: 'Rover', font: '600 12px Inter, sans-serif', fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, 20), disableDepthTestDistance: 5.0e5 },
+    });
+    scene.requestRender();
+  }
+  function setRover(p) {
+    if (!rover || !p) return;
+    rover.position = Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.h + 6, MOON);
+    scene.requestRender();
+  }
+  /** Look at the whole route from above and to the side, low enough to see the relief. */
+  function flyToRoute(points) {
+    if (!points?.length) return;
+    leaveStand();
+    const cart = points.map((p) => Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.h, MOON));
+    const bs = Cesium.BoundingSphere.fromPoints(cart);
+    viewer.camera.flyToBoundingSphere(bs, { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(30), Cesium.Math.toRadians(-32), Math.max(2500, bs.radius * 3.2)), duration: 2.5 * motionScale() });
+  }
+
   function overview() {
+    leaveStand();
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(10, -55, 5.2e6, MOON),
       orientation: { heading: 0, pitch: Cesium.Math.toRadians(-75), roll: 0 },
@@ -384,6 +461,7 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
 
   /** Pull back beyond the Moon so the Moon, Earth and the Sun's direction share the frame. */
   function earthMoonView() {
+    leaveStand();
     if (!currentState) return;
     const e = Cesium.Cartesian3.normalize(Cesium.Cartesian3.fromArray(currentState.earth), new Cesium.Cartesian3());
     const side = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(e, Cesium.Cartesian3.UNIT_Z, new Cesium.Cartesian3()), new Cesium.Cartesian3());
@@ -402,6 +480,7 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
   }
 
   function southPole() {
+    leaveStand();
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(0, -80.5, 420000, MOON),
       orientation: { heading: Cesium.Math.toRadians(180), pitch: Cesium.Math.toRadians(-62), roll: 0 },
@@ -536,6 +615,10 @@ export async function createMoonScene(container, { terrain, onPick, onStatus }) 
     setSelected,
     flyToSite,
     siteView,
+    setRoute,
+    setRover,
+    flyToRoute,
+    clearRoute,
     overview,
     southPole,
     earthMoonView,

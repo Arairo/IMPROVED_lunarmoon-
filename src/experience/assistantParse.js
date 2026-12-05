@@ -112,6 +112,9 @@ const TERMS = [
   ['earthfixed', /earth (barely|hardly) move|why (does|is) earth|earth stay/],
   ['farside', /far side|farside|dark side/],
   ['lunarday', /lunar (day|night)|how long (is )?(a )?(day|night)|lunar month|synodic|how long does the sun/],
+  ['drivereach', /how far can (the |a |my |an )?(rover|viper|ltv|vehicle|astronauts?|crew|i drive|we drive)|(rover|drive|driving) (range|limit|reach)|reach ring/],
+  ['drivesure', /how sure|confiden(ce|t)|wobble|trust (the|this) (route|drive|plan)/],
+  ['efficient', /efficient mode|reduce (motion|animations?)|turn off (the )?animations?|no animations?|(slow|old) (phone|device|laptop|computer)|lagg?y|\blag\b/],
   ['distance', /how far|distance (to|from)|light.?second|delay|latency/],
   ['clps', /\bclps\b|commercial lunar payload/],
   ['artemis', /artemis/],
@@ -150,8 +153,9 @@ export function parseRequest(text, sites, nowMs = Date.now()) {
   if (/^\s*(hi+|hello+|hey+|yo|hiya|howdy|good (morning|afternoon|evening)|greetings|salam|assalamualaikum)( there| lumi| everyone| all)?\s*[!.]*\s*$/.test(t)) return { type: 'small', kind: 'hello' };
   for (const [kind, re] of SMALL) if (re.test(t.trim())) return { type: 'small', kind };
   // Steps of the mission flow and report actions.
-  const stepWords = { site: 0, sites: 0, date: 1, dates: 1, check: 2, verdict: 2, 'what if': 3, whatif: 3, report: 4 };
-  const st = /\b(?:go to|open|show( me)?|take me to)?\s*(?:the\s+)?(?:step\s*([1-5])|(site|date|check|what if|report) step)\b/.exec(t);
+  const stepWords = { site: 0, sites: 0, date: 1, dates: 1, check: 2, verdict: 2, 'what if': 3, whatif: 3, drive: 4, report: 5 };
+  const st = /\b(?:go to|open|show( me)?|take me to)?\s*(?:the\s+)?(?:step\s*([1-6])|(site|date|check|what if|drive|report) step)\b/.exec(t);
+  if (/\b(plan|planning) (a |the )?(drive|route|traverse)\b|\brover route\b|\bdrive (planner|step)\b/.test(t)) return { type: 'step', step: 4 };
   if (st) return { type: 'step', step: st[2] ? +st[2] - 1 : stepWords[st[3]] };
   if (/\b(print|save|download|export)\b.*\b(report|pdf)\b|\b(make|create|give me) (a |the )?report\b/.test(t)) return { type: 'report' };
   if (/\b(copy|share|send)\b.*\b(link|url|scenario)\b/.test(t)) return { type: 'copyLink' };
@@ -198,6 +202,8 @@ export function parseRequest(text, sites, nowMs = Date.now()) {
     const term = TERMS.find(([, re]) => re.test(t));
     if (term) return { type: 'explain', term: term[0] };
   }
+  // These two come as statements as often as questions ("my laptop is laggy", "how sure is this").
+  for (const k of ['efficient', 'drivesure']) if (TERMS.find(([n]) => n === k)[1].test(t)) return { type: 'explain', term: k };
   if (/\bsun ?(sets?|rises?)\b|\bsun (goes |go )?(down|up)\b|\bsun ?(set|rise)\b/.test(t)) return { type: 'when', what: 'sunset' };
   if (/\bearth ?(sets?|rises?)\b|\bearth (goes |go |comes )?(down|up|back)\b|\blose (contact|earth|signal)\b/.test(t)) return { type: 'when', what: 'earthset' };
   if (/\b(power|solar|sunlight|sun up|energy|watts?)\b/.test(t) && !found.length) return { type: 'status', focus: 'power' };

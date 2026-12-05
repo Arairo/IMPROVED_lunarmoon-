@@ -157,7 +157,7 @@ export async function loadTerrain(baseUrl, names = ['sp_fine', 'sp_coarse']) {
  * Highest terrain elevation angle (deg) seen from (lat, lon) looking along one
  * azimuth, and its distance (m). -90 when nothing is found.
  */
-export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(lat, lon), mastHeight = 2, maxDistM = 300000, growth = RAY_GROWTH, refine = RAY_REFINE, stats = null } = {}) {
+export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(lat, lon), mastHeight = 2, maxDistM = 300000, minDistM = 0, growth = RAY_GROWTH, refine = RAY_REFINE, stats = null } = {}) {
   if (!ground) return { el: -90, dist: 0 };
   const r0 = MOON_RADIUS_M + ground.height + mastHeight;
   const minStep = ground.cell / 2;
@@ -174,7 +174,8 @@ export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(la
     const r1 = MOON_RADIUS_M + h.height;
     return { el: Math.atan2(r1 * Math.cos(theta) - r0, r1 * Math.sin(theta)) * RAD, cell: h.cell };
   };
-  let s = Math.max(60, ground.cell * 0.75);
+  // minDistM > 0 skips the near terrain (the drive map shades that part itself).
+  let s = Math.max(60, ground.cell * 0.75, minDistM);
   let gapStart = -1;
   while (s < maxDistM) {
     const r = elAt(s);
@@ -198,7 +199,7 @@ export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(la
   // stretch either side of the highest sample at half the local grid cell.
   if (refine && bestDist > 0) {
     // The crest lies between the samples either side of the best one.
-    const a = bestPrevS || Math.max(0, bestDist - 2 * bestCell), b = Math.min(bestNextS || bestDist + 2 * bestCell, maxDistM);
+    const a = bestPrevS || Math.max(minDistM, bestDist - 2 * bestCell), b = Math.min(bestNextS || bestDist + 2 * bestCell, maxDistM);
     const d = Math.max(bestCell / 2, (b - a) / 200);
     for (let x = a + d; x < b; x += d) {
       const r = elAt(x);
@@ -208,7 +209,9 @@ export function rayHorizon(terrain, lat, lon, az, { ground = terrain.heightAt(la
   return { el: best, dist: bestDist };
 }
 
-export function computeHorizon(terrain, lat, lon, { mastHeight = 2, maxDistM = 300000, azStepDeg = AZ_STEP_DEG, growth = RAY_GROWTH, refine = RAY_REFINE } = {}) {
+export function computeHorizon(terrain, lat, lon, { mastHeight = 2, maxDistM = 300000, minDistM = 0, azStepDeg = AZ_STEP_DEG, growth = RAY_GROWTH, refine = RAY_REFINE } = {}) {
+  // At exactly +-90 deg every great-circle ray leaves along one meridian; 1e-4 deg (~3 m) away they don't.
+  lat = Math.max(-89.9999, Math.min(89.9999, lat));
   const count = Math.round(360 / azStepDeg);
   const elevations = new Float32Array(count);
   const distances = new Float32Array(count);
@@ -221,7 +224,7 @@ export function computeHorizon(terrain, lat, lon, { mastHeight = 2, maxDistM = 3
   }
   const stats = { samples: 0, maxStepM: 0, finestCellM: Infinity, coarsestCellM: 0 };
   for (let i = 0; i < count; i++) {
-    const r = rayHorizon(terrain, lat, lon, i * azStepDeg, { ground, mastHeight, maxDistM, growth, refine, stats });
+    const r = rayHorizon(terrain, lat, lon, i * azStepDeg, { ground, mastHeight, maxDistM, minDistM, growth, refine, stats });
     elevations[i] = r.el > -90 ? r.el : dip;
     distances[i] = r.dist;
   }
@@ -250,6 +253,9 @@ export function horizonQuality({ method, siteCellM = null, azStepDeg = null, gro
   } else if (method === 'compact') {
     tier = 'coarse';
     text = 'Approximate horizon from a 5 km grid, used until the detailed terrain has loaded. Shadows from smaller hills are missing.';
+  } else if (method === 'mast-approx') {
+    tier = 'coarse';
+    text = 'Approximate horizon for this mast height, used until the detailed terrain has loaded.';
   } else {
     tier = siteCellM != null && siteCellM <= 20 ? 'fine' : 'standard';
     const cell = (m) => (m == null ? '?' : m >= 1000 ? `${+(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`);
@@ -289,12 +295,39 @@ export function groundSlope(lat, lon, terrain = sharedTerrain) {
   return { slopeDeg: Math.atan(Math.hypot(gx, gy)) * RAD, baselineM: 2 * d, cell: c.cell };
 }
 
-/** Compute or look up compact 180-sample site horizon with mast adjustment. */
-export function computeSiteHorizon(site, mastHeight = 2) {
-  const pre = precomputedHorizons[site.id];
-  const mastDelta = (mastHeight - 2) * 0.012;
-  if (pre) {
-    const el180 = pre.el180.map((v) => v - mastDelta);
+/** Mast height the precomputed skylines were built for (tools/build_site_horizons.mjs). */
+export const PRECOMPUTED_MAST_M = 2;
+
+/**
+ * The precomputed skyline for this site, or null. Matched by id AND position: another
+ * place that happens to reuse an id (the planner's "best-2" is not sites.json's) must
+ * not get a skyline computed 20 km away.
+ */
+export function precomputedFor(site) {
+  const pre = precomputedHorizons[site?.id];
+  if (!pre) return null;
+  if (pre.lat != null && pre.lon != null) {
+    const dLat = (site.lat - pre.lat) * 30323; // metres per degree of latitude on the Moon
+    const dLon = ((((site.lon - pre.lon + 540) % 360) - 180)) * 30323 * Math.cos(site.lat * Math.PI / 180);
+    if (Math.hypot(dLat, dLon) > 50) return null;
+  }
+  return pre;
+}
+
+/**
+ * Compute or look up the compact 180-sample (2°) site horizon.
+ *
+ * Precomputed skylines are for a 2 m mast. For any other mast the skyline is recomputed
+ * from the loaded terrain: near terrain (often only tens of metres away on the 20 m tiles)
+ * moves by degrees when the mast changes, so no fixed offset is right. Until the terrain
+ * has loaded, the precomputed skyline is shifted by a rough offset and flagged approximate
+ * (quality tier 'coarse'), and the caller is expected to load the terrain and recompute.
+ */
+export function computeSiteHorizon(site, mastHeight = PRECOMPUTED_MAST_M) {
+  const pre = precomputedFor(site);
+  const sameMast = Math.abs(mastHeight - PRECOMPUTED_MAST_M) < 1e-6;
+  if (pre && sameMast) {
+    const el180 = pre.el180.slice();
     // Older entries don't record their sampling; recover the site cell from the label.
     const m = /([\d.]+)\s*(km|m)\b/.exec(pre.source || '');
     const siteCellM = pre.siteCellM ?? (m ? Number(m[1]) * (m[2] === 'km' ? 1000 : 1) : null);
@@ -307,9 +340,21 @@ export function computeSiteHorizon(site, mastHeight = 2) {
       quality: horizonQuality({ method: pre.terrain ? 'rays' : 'sphere', siteCellM, azStepDeg: 2, growth: pre.growth ?? RAY_GROWTH, refine: !!pre.refine, maxDistM: 300000, maxStepM: pre.maxStepM ?? null, coarsestCellM: pre.coarsestCellM ?? null, note: pre.refine ? null : 'Built before ridge-crest refinement: sunlight may read slightly high.' }),
     };
   }
-  if (!pre && sharedTerrain && sharedTerrain.heightAt(site.lat, site.lon)) {
+  if (sharedTerrain && sharedTerrain.heightAt(site.lat, site.lon)) {
     const full = computeHorizon(sharedTerrain, site.lat, site.lon, { mastHeight, azStepDeg: 2 });
     return { el180: Array.from(full.elevations), groundHeight: Math.round(full.groundHeight), mastHeight, source: full.source, terrain: true, quality: full.quality };
+  }
+  if (pre) {
+    // Other mast, terrain not loaded yet: a rough shift (right only for terrain ~5 km away).
+    const shift = (mastHeight - PRECOMPUTED_MAST_M) * 0.012;
+    return {
+      el180: pre.el180.map((v) => v - shift),
+      groundHeight: pre.groundHeight,
+      mastHeight,
+      source: pre.source,
+      terrain: pre.terrain,
+      quality: horizonQuality({ method: 'mast-approx', siteCellM: pre.siteCellM ?? null, azStepDeg: 2, coarsestCellM: pre.coarsestCellM ?? null, note: `Skyline built for a ${PRECOMPUTED_MAST_M} m mast and roughly adjusted to ${mastHeight} m until the terrain has loaded.` }),
+    };
   }
   const h0 = sampleDemHeight(site.lat, site.lon);
   const dip = sphereHorizonDip(mastHeight);
@@ -358,33 +403,43 @@ export function computeSiteHorizon(site, mastHeight = 2) {
 /** Horizon elevation (deg) at any azimuth, linearly interpolated. */
 export function horizonAt(horizon, azDeg) {
   if (horizon.el180) {
-    const f = (((azDeg % 360) + 360) % 360) / 2;
-    const i0 = Math.floor(f) % 180;
-    const i1 = (i0 + 1) % 180;
+    const n = horizon.el180.length;
+    const f = ((((azDeg % 360) + 360) % 360) / 360) * n;
+    const i0 = Math.floor(f) % n;
+    const i1 = (i0 + 1) % n;
     const t = f - Math.floor(f);
     return horizon.el180[i0] * (1 - t) + horizon.el180[i1] * t;
   }
   if (horizon.elevations) {
-    const f = (((azDeg % 360) + 360) % 360) / AZ_STEP_DEG;
-    const i0 = Math.floor(f) % AZ_COUNT;
-    const i1 = (i0 + 1) % AZ_COUNT;
+    // Any azimuth step: computeHorizon may have been called with azStepDeg other than 0.5.
+    const n = horizon.elevations.length;
+    const f = ((((azDeg % 360) + 360) % 360) / 360) * n;
+    const i0 = Math.floor(f) % n;
+    const i1 = (i0 + 1) % n;
     const t = f - Math.floor(f);
     return horizon.elevations[i0] * (1 - t) + horizon.elevations[i1] * t;
   }
   return 0;
 }
 
-// ---- 20 m LOLA tiles (PGDA LDEM_80S_20MPP_ADJ): around south-polar sites and ----
-// covering the Artemis III candidate regions. Packed files (src/core/tileCodec.js),
-// loaded only when a site near them is in use and added to the shared terrain, so
-// nudges and the landing-area check see 20 m detail. Neighbouring tiles within
-// HIRES_REACH_M are loaded too, so a site near a tile edge has 20 m terrain all round.
-export const HIRES_REACH_M = 3000;
-let hiresIndex = null; // promise of hires/index.json (or null when it is missing)
+// ---- 20 m LOLA tiles (PGDA LDEM_80S_20MPP_ADJ): a 16 km grid over everything within ----
+// 160 km of the pole and the Artemis III candidate regions, plus windows around the other
+// south-polar sites. Packed files (src/core/tileCodec.js), loaded only when a point on them
+// is in use and added to the shared terrain. Every tile within HIRES_REACH_M of the point
+// is loaded: docs/validation/terrain-study.md found that 20 m terrain out to 10 km, then
+// the 240 m grid, gives the same sunlight and Earth shares as 20 m terrain all the way out
+// (within 0.1 point), while 240 m terrain near the point was off by up to 12 / 25 points.
+export const HIRES_REACH_M = 10000;
+const hiresIndex = new Map(); // baseUrl -> promise of hires/index.json (null when missing)
 const hiresLoaded = new Map();
 async function hiresIndexFor(baseUrl) {
-  hiresIndex ??= fetch(`${baseUrl}/hires/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  return hiresIndex;
+  if (!hiresIndex.has(baseUrl)) {
+    hiresIndex.set(baseUrl, fetch(`${baseUrl}/hires/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  }
+  const index = await hiresIndex.get(baseUrl);
+  // A failed fetch (offline for a moment) must not switch 20 m terrain off for the session.
+  if (!index) hiresIndex.delete(baseUrl);
+  return index;
 }
 /** Index entries of the tiles that cover (x, y) or come within `reach` metres of it. */
 export function tilesNear(tiles, x, y, reach = HIRES_REACH_M) {

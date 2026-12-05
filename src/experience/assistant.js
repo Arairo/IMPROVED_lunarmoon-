@@ -47,7 +47,10 @@ const EXPLAIN = {
   calendar: 'In step 2 each day is coloured for the site you picked, landing at the same time of day. <b>Green</b>: the Sun and Earth stay up together for at least 3 days. <b>Amber</b>: the Sun is up but Earth is hidden or sets sooner. <b>Red</b>: the Sun is down, so no solar power. The little bar shows how long Sun and Earth stay up together (full = 14+ days).',
   solarpower: '',
   earthrise: 'An Earthrise is Earth coming up over the Moon’s horizon, made famous by the Apollo 8 photo in 1968. From the surface Earth barely moves in the sky, so you only see it rise from places near the edge of the near side, where the Moon’s wobble lifts it over the hills. Say “show me the Earthrise” and I’ll point the camera at it.',
-  modes: '<b>Beginner</b> is a calm walk with Lumi: one question at a time, with the “why” whenever you want it. <b>Professional</b> is the full planner: five steps from site to report, the 3D Moon, the timeline, What if and the Compare Lab. You can switch any time under Settings.',
+  modes: '<b>Beginner</b> is a calm walk with Lumi: one question at a time, with the “why” whenever you want it. <b>Professional</b> is the full planner: six steps from site to report (including planning a drive), the 3D Moon, the timeline, What if and the Compare Lab. You can switch any time under Settings.',
+  drivereach: 'In step 5 (Drive) each vehicle has a reach, shown as a yellow ring on the map: <b>VIPER-class</b> 15 km, <b>crewed rover driven from Earth</b> 20 km, <b>crewed rover with astronauts</b> 15 km, and <b>on foot</b> 2 km (the walk-back rule). Routes are planned only on NASA’s 20 m terrain, within about 160 km of the south pole; the map says why before you click if a spot is too far or has no 20 m data.',
+  drivesure: 'Under each drive plan, <b>How sure is this?</b> re-plans the route 20 times on terrain nudged by NASA’s own height-error map. <b>High</b>: it keeps its line in most runs. <b>Medium</b>: it still gets through but the best line moves. <b>Low</b>: some runs find no way through, so it hinges on detail the 20 m data can’t pin down. The planner itself is checked against NASA’s 20 m slope map. It is a screening plan, not a path to drive.',
+  efficient: '<b>Efficient mode</b> (Settings → Efficient mode, or the ⚡ button in Beginner and Terrain 3D) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. The numbers are exactly the same.',
   farside: 'The far side is the half of the Moon that always faces away from Earth (it is not darker: it gets just as much sunlight). Earth never rises there, so landers like Chang’e 4 need a relay satellite to talk home.',
 };
 
@@ -205,9 +208,9 @@ export function createAssistant(api) {
       case 'small': return smallTalk(r.kind);
       case 'step':
         actions.step?.(r.step);
-        return add('lumi', `Here’s step ${r.step + 1}: <b>${['Site', 'Date', 'Check', 'What if', 'Report'][r.step]}</b>.`);
+        return add('lumi', `Here’s step ${r.step + 1}: <b>${['Site', 'Date', 'Check', 'What if', 'Drive', 'Report'][r.step]}</b>.${r.step === 4 ? ' Near the south pole, click the map to set where to drive.' : ''}`);
       case 'report':
-        actions.step?.(4);
+        actions.step?.(5);
         actions.print?.();
         return add('lumi', 'Your one-page report is opening in a new tab, ready to print or save as PDF. (If nothing opened, allow pop-ups for this site.)');
       case 'copyLink':
@@ -267,7 +270,7 @@ export function createAssistant(api) {
       how: ['I’m great, thanks: lots of sunshine on the ridge today. ☀️ How’s the mission planning going?', []],
       who: ['I’m <b>Lumi</b>, the planner’s helper. I’m not a chatbot like ChatGPT: I’m a set of rules that runs right here in your browser, so I work offline and never make numbers up. I turn what you type into planner actions and read every figure from the same engine you see on screen.', [{ label: 'What can you do?', run: () => ask('help') }]],
       made: ['Lunar Site Planner was made by Team <b>Dell Monitors</b> from Kuala Lumpur for the NASA Space Apps Challenge 2026 (“Lunar Landing Site Navigator”).', [{ label: 'About the project', run: () => actions.about?.() }]],
-      app: ['It’s a planner for choosing <b>where</b> and <b>when</b> to land on the Moon. For any site and date it works out whether the lander gets sunlight for power and Earth in view for radio, using NASA LOLA terrain and real ephemerides. Follow the five steps on the left: Site → Date → Check → What if → Report.', [{ label: 'Start the tour', run: () => ask('start the tour') }]],
+      app: ['It’s a planner for choosing <b>where</b> and <b>when</b> to land on the Moon. For any site and date it works out whether the lander gets sunlight for power and Earth in view for radio, using NASA LOLA terrain and real ephemerides. Follow the six steps on the left: Site → Date → Check → What if → Drive → Report.', [{ label: 'Start the tour', run: () => ask('start the tour') }]],
       joke: [joke, [{ label: 'Another one', run: () => ask('tell me a joke') }]],
       fact: [fact, [{ label: 'Another fact', run: () => ask('fun fact') }]],
       love: ['Aww, thank you! 💛 You’re a great mission planner yourself.', []],

@@ -18,6 +18,11 @@ is automated, so you can re-run it with the tests or a GitHub workflow.
 | Sunlight at the Shackleton connecting ridge | NASA PGDA | Ours **64%** (63.6%) of 2027 with 20 m terrain vs PGDA **68%** (74% with our 240 m grid). Until 21 Nov 2026 this read 66% / 79%: the skyline ray-caster could step over the crest that hides the Sun (section 3). PGDA's figure is a multi-year average of the visible *fraction of the disk*; ours is the disk *centre* in 2027, which reads lower at a site where the Sun grazes the skyline | same; site rows recomputed with `tools/refresh_pgda_site_shares.mjs` |
 | 20 m terrain tiles | Our 240 m LOLA grid (1 km beyond it) | Mean height difference **2.0–3.6 m** at every tile | same |
 | Real shadows | LROC NAC controlled mosaic of the Peak Near Cabeus B Artemis III region, 8 images on 18 Sep 2017 | **93.5%** of 103,584 40 m cells agree (Cohen's κ **0.870**) with 20 m terrain; 88.6% (κ 0.774) with the 240 m grid (re-run 22 Nov 2026 with the 20 m region tiles; 21 Nov: 93.2% / κ 0.865; before the ridge-crest refinement: 93.0% / κ 0.86 and 87.7% / κ 0.76). Almost every miss is a cell we call lit that is dark in the photo, along shadow edges: our shadows run slightly short. Split by kind (20 m): of the cells the photo shows **dark**, we call **11.8% lit** (6,736 of 56,852); of the cells it shows **lit**, we call **none dark** (0 of 46,732). With 240 m: 20.8% and 0%. So the tool errs towards too much sunlight, never towards too little. | *Check shadows against an LROC photo* workflow |
+| Rover routes: slopes | NASA PGDA 20 m slope map LDSM_80S_20MPP_ADJ (Barker et al. 2023), which the planner does not use; ±16 km around 8 south-polar sites, 20.4 million cells | Planner slope minus NASA's: RMS **0.66°**, bias 0.05°, 95% within 1.26°; 53% of cells inside NASA's own slope error. The same formula on NASA's unrounded heights gives 0.35°, so about half the gap is the app's 1 m height rounding. Of cells NASA puts over 20°, the planner calls 4.2% passable (1.1% by more than NASA's error); over 15°: 2.9% (0.9%) | *Drive accuracy check* workflow (`tools/drive_check.mjs`); `docs/validation/drive-check.md` |
+| Rover routes: the routes themselves | Same map, along 50 test routes (VIPER-class 15° and crewed rover 20°, 3 and 10 km) | **0.17%** of 8,345 route points are steeper than the vehicle's limit on NASA's map, **0.05%** by more than NASA's slope error (4 routes, worst 20.7° for a 20° limit on a 10 km route planned at 40 m). The app warns when a route's steepest stretch is within 1.3° of the limit | same |
+| Rover routes: sunlight along the way | NASA PGDA 60 m average Sun visibility (AVGVISIB_85S_060M), like for like (disk fraction, 18.6-year cycle, 2 m) at 261 checkpoints every 250 m | **r = 0.976**, mean difference 2.1 points (median 1.2, 90% within 5.6); ours 26.2% vs NASA 25.5% | same |
+| Rover routes: best route under the planner's rules | An exhaustive search (Dijkstra over every cell) on real 20 m terrain | The fast search (A*) finds exactly the same cheapest cost on every test route | `npm test` (test/route.spec.js) |
+| Rover routes: "How sure is this?" | NASA's height-error map LDEM_80S_20MPP_ADJ_ERR (median 0.19–0.31 m near the test sites) and slope-error map | Each plan is re-planned 20 times on terrain nudged by NASA's height error. The nudge's smoothness is calibrated so the slope change matches NASA's slope error: 0.33–0.65° (RMS) against NASA's 0.39–0.57° (median) at the 8 sites (it was 0.26–0.49° before calibration). Test routes: 31 high, 19 medium, 0 low | same workflow; test/routeConfidence.spec.js |
 | Flight burns | Apollo 11 | Leaving Earth orbit 3.16 vs 3.18 km/s; lunar orbit insertion 0.93 vs 0.94; descent 2.01 vs 2.06 | `npm test` (test/flight.spec.js) |
 | Flight timelines | Apollo 11, IM-1, Chandrayaan-3, Blue Ghost M1, SLIM | Launch-to-landing time within a factor 0.55–1.6 of flown for the matching route (tested). With default settings, 22 Nov 2026: Apollo 11 5.2 vs 4.3 days, IM-1 4.9 vs 7.7, Chandrayaan-3 39.9 vs 40.1, Blue Ghost M1 40.1 vs 46.1, SLIM 125.1 vs 134.7. So: hours for the direct route's burn times when given the flown coast, but days for whole timelines | `npm test` |
 | Launch time from the pad | Apollo 11 from Kennedy | Ours 15:40 UTC vs flown 13:32 UTC (2.1 h late; tested to under 3 h) | `npm test` |
@@ -138,6 +143,31 @@ window at 4-hour steps was integrated as 28 hours). None of the app's standard
 windows were affected (they are whole numbers of steps), so no published number
 changed; `test/scanIntervals.spec.js` checks divisible, non-divisible, shorter-than-
 one-step and very short windows against an independent sum.
+
+### Terrain resolution study (26 Nov 2026)
+
+How fine must the terrain be, and how far out? `tools/terrain_study.mjs` (Terrain
+resolution study workflow) cut NASA PGDA's 20 m south-pole terrain (LDEM_80S_20MPP_ADJ)
+to +-180 km and built skylines with 17 mixes of resolution by distance, at the 22 polar
+sites and 60 random points poleward of about 85°S, against a reference of 20 m terrain all
+the way out with dense ray steps. Sunlight and Earth shares as PGDA computes them
+(18.6 years, disk fraction, 2 m mast). Full table: [validation/terrain-study.md](validation/terrain-study.md).
+
+- Listed sites (on the 20 m tiles) were already within 0.1 point of the reference.
+  (Cabeus B and IM-1 lie beyond the 180 km cut, so their reference is not all 20 m.)
+- Points off the tiles used the 240 m grid near the point and were off by up to
+  **12 points of sunlight and 25 of Earth-in-view** (median 0.1; 90th percentile 1.3).
+- **20 m terrain out to 10 km, then the 240 m grid, matched the reference within 0.1
+  point** everywhere. Finer middle grids (40-120 m) added nothing measurable beyond that;
+  a 240 m grid built with peak-preserving maxima was worse, not better.
+- The remaining gap to PGDA's 60 m map at the ridges (our 61% vs 55.5% at the connecting
+  ridge) is the same with 20 m terrain everywhere, so it is not our terrain resolution.
+  Moving the ridge point 60 m changes its sunlight from 48% to 85%: exact position, and how
+  PGDA's map was made, matter more there than any terrain upgrade.
+
+So the app now has 20 m tiles over everything within 160 km of the pole (378 tiles,
+72 MB in all, about 0.2 MB downloaded for a point) and uses every tile within 10 km of
+a point (`HIRES_REACH_M`).
 
 ## 4. What this tool is not
 

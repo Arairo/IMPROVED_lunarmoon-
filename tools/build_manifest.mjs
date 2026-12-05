@@ -61,6 +61,13 @@ const DATASETS = [
     limitations: `Each tile checked against the 240 m grid: mean height difference ${Math.min(...hires.tiles.map((t) => t.meanAbsDiffM))}–${Math.max(...hires.tiles.map((t) => t.meanAbsDiffM))} m; tiles failing a 60 m check (100 m against the 1 km grid) are rejected.`,
   },
   {
+    id: 'lola-pgda-height-error', title: 'LOLA 20 m terrain: height uncertainty, 400 m averages', files: ['sp_height_err.json', 'sp_height_err.u8z'],
+    provider: 'NASA GSFC PGDA', source: 'LDEM_80S_20MPP_ADJ_ERR (Barker et al. 2023, https://pgda.gsfc.nasa.gov/products/90), averaged to 400 m', resolutionM: 400, coverage: '±172 km around the south pole',
+    frame: POLAR, units: 'uint8, metres × 10 (1-sigma), 255 = no data, gzip', noData: 255,
+    generator: 'tools/drive_check_fetch.py (Drive accuracy check workflow)', licence: NASA,
+    limitations: 'Averages over 400 m: a single 20 m cell can be more or less certain. Used only by the Drive step’s wobble test (src/core/routeConfidence.js).',
+  },
+  {
     id: 'compact-south-pole', title: 'Compact south-polar terrain and lighting (5 km / 2 km)', files: ['compactDem.json', 'compactIllum.json'],
     provider: 'this project', source: 'derived from the LOLA south-polar grids', resolutionM: 5000, coverage: 'south pole',
     frame: POLAR, units: 'heights in metres; lighting shares × 1000', generator: 'build scripts in tools/', licence: OURS,
@@ -91,9 +98,9 @@ const DATASETS = [
     limitations: 'Outlines as released in Oct 2024.',
   },
   {
-    id: 'validation-results', title: 'Validation results', files: ['validation.json', 'pgda_check.json', 'lroc_check.json', 'lroc_check.png'],
+    id: 'validation-results', title: 'Validation results', files: ['validation.json', 'pgda_check.json', 'lroc_check.json', 'lroc_check.png', 'drive_check_summary.json'],
     provider: 'this project', source: 'NASA JPL Horizons; NASA GSFC PGDA illumination maps; LROC NAC controlled mosaic', resolutionM: null, coverage: 'see docs/VALIDATION.md',
-    frame: '—', units: '—', generator: 'tools/validate-horizons.mjs, tools/build_hires_terrain.mjs, tools/refresh_pgda_site_shares.mjs, tools/lroc_shadow_check.mjs', licence: OURS,
+    frame: '—', units: '—', generator: 'tools/validate-horizons.mjs, tools/build_hires_terrain.mjs, tools/refresh_pgda_site_shares.mjs, tools/lroc_shadow_check.mjs, tools/drive_check.mjs', licence: OURS,
     limitations: 'Each file records when it was generated.',
   },
   {

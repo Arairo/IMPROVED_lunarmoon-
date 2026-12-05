@@ -29,15 +29,30 @@ One kilometre, or one bad landing, can decide a mission. Lunar Site Planner show
 
 **Beginner: "Mission: Land on the Moon"**: six short chapters with Lumi, our guide. Find the sunny spot (a guessing game on the real south-pole lighting map), pick a day from a Moon "forecast", choose a route and watch the launch and landing in 3D, survive 30 days with power and radio meters, and earn a printable mission badge with up to three stars. Read-aloud, one decision per screen, works on a phone.
 
-**Professional**: a five-step mission flow with the 3D Moon in the middle. **Map layers** colour the whole Moon by sunlight, Earth in view, Sun + Earth together, never-sunlit areas, height or slope, with a live readout under the pointer. The sunlight and Earth layers work **now** (they follow the timeline, so pressing Play sweeps the shadows round the pole), **for your 30 days**, or **for the whole of 2027**.
+**Professional**: a six-step mission flow with the 3D Moon in the middle. **Map layers** colour the whole Moon by sunlight, Earth in view, Sun + Earth together, never-sunlit areas, height or slope, with a live readout under the pointer. The sunlight and Earth layers work **now** (they follow the timeline, so pressing Play sweeps the shadows round the pole), **for your 30 days**, or **for the whole of 2027**.
 
 1. **Site**: Apollo, CLPS (IM-1, IM-2, Blue Ghost), Chandrayaan-3, Chang'e, SLIM, computed best-lit ridges, coordinates, or a click anywhere on the Moon. The best spot for the next 30 days is found for you.
 2. **Date**: a month calendar coloured for your site (green = sunlight and Earth together for 3+ days), or "Find the next good date".
 3. **Check**: GO / GO WITH CARE / NO GO at touchdown, with sunset and Earthset, power, battery, the direct-to-Earth link and the ground slope.
 4. **What if**: move the site 0.25–10 km, slip the date, or **check the landing area**: if the lander touches down anywhere within 100 m to 2 km, how bad can it get, and where is a **safer place to aim**?
-5. **Report**: one page to print or save as PDF, a share link, or a JSON decision summary.
+5. **Drive**: plan a short drive from the landing site (below).
+6. **Report**: one page to print or save as PDF, a share link, or a JSON decision summary.
 
 ![What if: the landing-area check finds a safer aim point](docs/screenshots/what-if.jpg)
+
+## Drive: where, and when, to go after touchdown
+
+Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain is loaded), step 5 plans a short drive from the landing site. Opening the step flies the 3D Moon down to the site and opens a map of the terrain around it, with ground too steep for the chosen vehicle in red and a ring showing how far that vehicle may go (15 km for a VIPER-class rover, 20 km for a crewed rover driven from Earth, 2 km on foot). Click inside the ring to set a destination; the map says why before you click if a spot is too far or has no 20 m terrain.
+
+- **Where:** the cheapest route on the 20 m terrain that never goes steeper than the vehicle's limit, along the way or across the ground. Steeper ground and climbing cost more; the zig-zags are pulled straight only where that stays within the limit ([`src/core/route.js`](src/core/route.js)).
+- **When:** shadows at the pole move about as fast as a rover drives. The drive is played forward in 15-minute steps: the vehicle moves only in sunlight (and, if it is driven from Earth, with Earth in view), checked with the full LOLA skyline at points every 250 m, and waits otherwise. Every stop is checked against how long the vehicle lasts in the dark ([`src/core/drive.js`](src/core/drive.js)).
+- **Results:** arrives safely / with care / too long in the dark / does not get there; distance, time, steepest stretch, stops; a height profile coloured by steepness; a when-it-moves timeline; what happens if you leave up to 4 h earlier or later; and the fastest safe start in the next 30 days.
+- **Watch it:** a replay moves the rover while the real shadows sweep across the map, and **In Terrain 3D** replays it on the 3D terrain with the Sun following the drive. The route goes into the report, the JSON and the share link.
+- **Vehicles:** VIPER-class rover (15°, ~0.9 km a day, needs Sun and Earth), crewed rover (LTV) driven from Earth or with astronauts (20°), and astronauts on foot (15°, within ~2 km). Limits and sources: [docs/research](docs/research/terrain-resolution-and-rover-routes.md).
+- **How sure is this?** Every plan is re-planned 20 times on terrain nudged by NASA's own height-error map (LDEM_80S_20MPP_ADJ_ERR): if the route keeps its line, it doesn't hinge on detail finer than the data can pin down ([`src/core/routeConfidence.js`](src/core/routeConfidence.js)). The card under each plan says what is checked, what is estimated, and the result for that route. The planner itself is checked against NASA's 20 m slope map and the 60 m sunlight map: [docs/validation/drive-check.md](docs/validation/drive-check.md).
+- **Limits, stated in the app:** 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive blind. The cost weights are our own choice (no published lunar values). Earth in view is geometry, not a radio link.
+
+**Efficient mode** (Settings, the ⚡ button in Beginner mode and in Terrain 3D) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
 
 ## Flight: from the launch pad to touchdown
 
@@ -80,7 +95,7 @@ Everything below is in the app under **Help → Accuracy, data and sources**, wr
 - **Checked against NASA JPL Horizons**: 154 Sun and Earth positions (11 sites including both poles' surroundings, the far side and the western limb × 7 dates from 1969 to 2030): worst elevation difference **0.007°**, median 0.001° (the Sun's disk is 0.53° wide). Re-run any time with the *Validate against JPL Horizons* workflow; the scoreboard is published in the app.
 - **Checked against what flew**: the Sun's height at the Apollo 11, 12, 14, 15 and 17 touchdowns is within **0.35°** of the mission reports, and our sunsets at Blue Ghost Mission 1, Chandrayaan-3 and SLIM fall on the days their teams reported.
 - **Checked against NASA Goddard's lighting maps**: our south-pole sunlight map matches NASA PGDA's average-illumination map with a correlation of **0.92** (Earth in view: **0.97**), average difference about 4 points, across 24,000 cells. At the Shackleton connecting ridge, 20 m terrain gives 64 % sunlight for 2027 (Sun's centre up); NASA's map, which counts a partly visible Sun over many years, says 68 %.
-- **Real terrain at every site**: NASA LOLA **20 m** terrain (PGDA, Barker et al. 2023) covering all nine Artemis III candidate regions and around the other main south-polar sites, 240 m and 1 km grids around the pole, and the global LDEM_16 map (~1.9 km) everywhere else, ray-cast 300 km out in every direction. Each 20 m tile is checked against our 240 m grid before use (2–4 m average difference). A test checks the horizon over a synthetic mountain against the exact geometric answer.
+- **Real terrain at every site**: NASA LOLA **20 m** terrain (PGDA, Barker et al. 2023) covering everything within about 160 km of the south pole (to ~85°S), all nine Artemis III candidate regions and the other main south-polar sites; a point's skyline uses it out to 10 km (enough to match 20 m terrain all the way out within 0.1 point: [terrain study](docs/validation/terrain-study.md)), 240 m and 1 km grids around the pole, and the global LDEM_16 map (~1.9 km) everywhere else, ray-cast 300 km out in every direction. Each 20 m tile is checked against our 240 m grid before use (2–4 m average difference). A test checks the horizon over a synthetic mountain against the exact geometric answer.
 - **One engine**: all the maths is in [`src/core/`](src/core): pure functions with tests. The 3D Moon, maps, charts, Lumi and Compare only show what `core/` returns.
 - **Known limits are stated**: terrain detail (boulders and the lander footprint are smaller than even a 20 m cell), the slope is a ~0.5 km average, and the GO / NO GO lights are our own rules of thumb, not a NASA standard.
 

@@ -43,6 +43,8 @@ export async function openTrust({ sites }) {
   try { const r = await fetch(`${import.meta.env.BASE_URL}data/pgda_check.json`); if (r.ok) pg = await r.json(); } catch {}
   let lr = null;
   try { const r = await fetch(`${import.meta.env.BASE_URL}data/lroc_check.json`); if (r.ok) lr = await r.json(); } catch {}
+  let dc = null;
+  try { const r = await fetch(`${import.meta.env.BASE_URL}data/drive_check_summary.json`); if (r.ok) dc = await r.json(); } catch {}
   const pct = (v) => (v == null ? '–' : `${Math.round(v)}%`);
 
   box.innerHTML = `<div class="v-card a-card">
@@ -93,9 +95,11 @@ export async function openTrust({ sites }) {
         <section><h3>Terrain behind each site’s skyline</h3>
           <div class="t-scroll"><table class="a-table"><tr><th>Site</th><th>Terrain</th><th>Ground height</th></tr>
             ${terrainRows.map(({ s, h }) => `<tr><td>${esc(s.name)}</td><td>${esc(h.source)}</td><td>${h.groundHeight} m</td></tr>`).join('')}</table></div></section>
+        ${dc ? `<section><h3>Rover routes vs NASA’s own maps</h3>
+          <p>The Drive step’s planner, checked against maps it does not use (NASA PGDA, Barker et al. 2023) around 8 south-polar sites: its slopes match NASA’s 20 m slope map to <b>${dc.slopes.rmsDeg}°</b> on average over ${(dc.slopes.cells / 1e6).toFixed(1)} million cells; on ${dc.routes.planned} test routes, <b>${(dc.routes.pointsOverLimitBeyondErrShare * 100).toFixed(2)}%</b> of points were steeper than the vehicle’s limit by more than NASA’s own slope error; and sunlight at points along the routes agrees with NASA’s map with a correlation of <b>${dc.sunlight?.r ?? '–'}</b> (average difference ${dc.sunlight?.meanAbsDiffPts ?? '–'} points). Full results: <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/validation/drive-check.md" target="_blank" rel="noopener">drive-check.md</a>.</p></section>` : ''}
         <section><h3>Data and software</h3><ul class="t-src">${SOURCES.map(([t, d, url, lic]) => `<li><a href="${url}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(d)}</span><small>${esc(lic)}</small></li>`).join('')}</ul></section>
         <section><h3>Honest limits</h3><p>The full error budget and every check are written up in <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/VALIDATION.md" target="_blank" rel="noopener">docs/VALIDATION.md</a>.</p><ul>
-          <li>Terrain detail: 20 m across all nine Artemis III candidate regions and around the other main south-polar sites${pg ? '' : ' (once the PGDA workflow has run)'}, 240 m near the south pole, 1 km a little further out, about 1.9 km elsewhere. Boulders, small craters and the exact lander footprint are smaller than that, so use the “Check the landing area” tool and high-resolution images before committing.</li>
+          <li>Terrain detail: 20 m over everything within about 160 km of the south pole (to about 85°S), all nine Artemis III candidate regions and the other main south-polar sites${pg ? '' : ' (once the PGDA workflow has run)'}, 240 m near the south pole, 1 km a little further out, about 1.9 km elsewhere. Boulders, small craters and the exact lander footprint are smaller than that, so use the “Check the landing area” tool and high-resolution images before committing.</li>
           <li>The ground slope is an average over about half a kilometre, not the slope under the lander’s legs.</li>
           <li>Earth’s and the Sun’s full disks are modelled for sunlight; Earth contact uses Earth’s centre above the terrain.</li>
           <li>GO / GO WITH CARE / NO GO use our own rules of thumb, not a NASA standard.</li>

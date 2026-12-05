@@ -1,0 +1,18 @@
+/* Efficient mode (Settings → Efficient mode, src/ui/motion.js): no animations,
+   transitions or smooth scrolling, so the device spends its effort on the answers
+   (the JavaScript side also drops camera flights, the star field and extra pixels).
+   Frosted panels keep their blur: it costs little once nothing moves behind them,
+   and without it their text would sit on see-through backgrounds. End states are kept (a 0.001 ms
+   animation still lands on its last frame), so nothing is left half-shown. */
+/* :is(*, #lsp-none) gives these rules an id's weight, so they also beat the few
+   animation rules written with an id (e.g. #xp-intro.is-fast *). */
+html[data-efficient] :is(*, #lsp-none),
+html[data-efficient] :is(*, #lsp-none)::before,
+html[data-efficient] :is(*, #lsp-none)::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}

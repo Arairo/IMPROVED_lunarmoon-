@@ -3,6 +3,7 @@
 
 import { mountLayers } from './layersUi.js';
 import { mountFlight } from './flightUi.js';
+import { mountDrive } from './driveUi.js';
 import './experience.css';
 import './theme-pro.css';
 import { mountIntro } from './intro.js';
@@ -11,6 +12,7 @@ import { createSpotlight } from './spotlight.js';
 import { createWalk } from './walk.js';
 import { findBestSpots } from './bestSpots.js';
 import { soundOn, toggleSound, setSound, syncSoundLabels, play } from './sound.js';
+import { efficient, setEfficient } from '../ui/motion.js';
 import { icon } from './icons.js';
 import { createMenu } from './menu.js';
 import { openAbout } from './about.js';
@@ -123,6 +125,7 @@ export function initExperience(api) {
         { head: 'Appearance' },
         { seg: [{ label: 'Light', icon: 'sun', on: !dark, run: () => applyTheme('light') }, { label: 'Dark', icon: 'moon', on: dark, run: () => applyTheme('dark') }] },
         { icon: soundOn() ? 'volume' : 'volumeOff', label: 'Sound effects', toggle: soundOn(), run: () => setSound(!soundOn()), keepOpen: true },
+        { icon: 'zap', label: 'Efficient mode', sub: 'No animations or visual extras: answers first', toggle: efficient(), run: () => setEfficient(!efficient()), keepOpen: true },
         { icon: 'info', label: 'Plain-English notes', sub: 'Extra explanations in the assessment', toggle: notes, run: () => clickOld('learnToggleBtn'), keepOpen: true },
         { sep: true },
         { head: 'Mission' },
@@ -187,6 +190,8 @@ export function initExperience(api) {
 
   const mapLayers = mountLayers({ getGlobe, viewTabs: toolRow || viewTabs, app, setMarksVisible: (on) => api.setMarksVisible?.(on) });
   const flight = mountFlight({ app, viewTabs, switchSubView: api.switchSubView, setTime });
+  // Step 5 opens the drive map; the Drive tab above the Moon opens step 5.
+  const drive = mountDrive({ app, viewTabs, switchSubView: api.switchSubView, getGlobe, openStep: () => flow?.go(4, { quiet: true }) });
 
   const controlsCoach = createSpotlight([
     {
@@ -200,8 +205,9 @@ export function initExperience(api) {
 
   // ---------- Pro-mode tour ----------
   const proTour = createSpotlight([
-    { target: null, mood: 'happy', title: 'Welcome to Professional mode', body: 'Professional mode walks you through a landing plan in five steps, with the 3D Moon in the middle. I’ll show you round in under a minute.' },
-    { target: '#paneSite .f-top', mood: 'think', title: 'Five steps, in order', body: 'Site → Date → Check → What if → Report. Each step shows only what it needs. Tap a number to jump, or use Next at the bottom.', why: 'Mission planners work in this order: choose where, choose when, check it works, test what happens if plans change, then write it up.' },
+    { target: null, mood: 'happy', title: 'Welcome to Professional mode', body: 'Professional mode walks you through a landing plan in six steps, with the 3D Moon in the middle. I’ll show you round in under a minute.' },
+    { target: '#paneSite .f-top', mood: 'think', title: 'Six steps, in order', body: 'Site → Date → Check → What if → Drive → Report. Each step shows only what it needs. Tap a number to jump, or use Next at the bottom.', why: 'Mission planners work in this order: choose where, choose when, check it works, test what happens if plans change, plan what to do once landed, then write it up.' },
+    { target: '[data-x="drive"]', pad: 6, mood: 'wow', title: 'New: plan a drive', body: 'Near the south pole, step 5 plans a short drive from your landing site on NASA’s 20 m terrain: a slope-safe route, when the rover can move as shadows sweep past, and a replay.', why: 'Shadows at the pole move about as fast as a rover drives, so when you go matters as much as where.' },
     { target: '#paneSite .f-body', before: () => flow.go(0, { quiet: true }), mood: 'happy', title: 'Step 1: pick a landing site', body: 'Choose from Apollo, CLPS, Chandrayaan-3, Chang’e and computed best-lit spots, type coordinates with “+ Coords”, or tap the best-spot shortcut.', why: 'Sites marked “computed” were found by scanning NASA LOLA terrain for the places that see the most Sun.' },
     { target: '#globeViewport', pad: 0, before: () => showGlobe(), mood: 'wow', title: 'The 3D Moon', body: 'Gold is the direction of the Sun from your site; blue is Earth. Click anywhere on the surface to test that exact spot. Map layers (top right) colours the Moon by sunlight, Earth in view, shadow, height or slope.', extra: GESTURES },
     { target: '#xp-notch', pad: 8, before: () => showGlobe(), mood: 'happy', title: 'Live status', body: 'This pill tells you, at a glance, whether you have power and a radio link right now. The numbers flash green when they rise and red when they fall.' },
@@ -292,12 +298,14 @@ export function initExperience(api) {
       walk.open();
       return;
     }
+    walk.close();
     switchMode('explorer');
     document.body.classList.remove('xp-enter'); void document.body.offsetWidth;
     document.body.classList.add('xp-enter');
     setTimeout(() => document.body.classList.remove('xp-enter'), 1400);
     setTimeout(() => {
       window.dispatchEvent(new Event('resize'));
+      plan.refresh(); // the ±250 m range waits for Professional mode (it needs the detailed terrain)
       if (tour) proTour.start();
       else if (store.get('lsp.proWelcome2') !== '1') showWelcome();
       else if (!store.get('lsp.controlsSeen')) {
@@ -357,7 +365,7 @@ export function initExperience(api) {
     chooser({
       key: PRO_KEY,
       title: 'Welcome to Professional mode',
-      sub: 'Plan a landing in five steps. How would you like to start?',
+      sub: 'Plan a landing in six steps. How would you like to start?',
       opts: `<button type="button" class="wl-opt is-video" data-w="video">
             <span class="wl-thumb" style="background-image:url('${base}tutorial/pro-tutorial-poster.jpg')"><span class="wl-play">${icon('play', 22)}</span><span class="wl-dur">3:15</span></span>
             <b>Watch the tutorial video</b><small>A narrated two-minute walkthrough</small></button>
@@ -421,6 +429,8 @@ export function initExperience(api) {
       selectSite(sp.r.site, true);
     }));
   }
+  // Candidates without a detailed skyline were left out; rank again once the terrain is in.
+  window.addEventListener('lsp-terrain', () => { if (best.skipped) { best.key = ''; refreshBest(); } });
   function refreshBest() {
     const key = `${app.windowStartMs}|${JSON.stringify(app.config)}`;
     if (key === best.key) return;
@@ -432,8 +442,9 @@ export function initExperience(api) {
       best.cancel = findBestSpots({
         sites, startMs: app.windowStartMs, config: app.config,
         onProgress: (f) => renderBest('busy', f),
-        onDone: ({ flown, overall, count }) => {
+        onDone: ({ flown, overall, count, skipped }) => {
           best.count = count;
+          best.skipped = skipped;
           best.spots = [];
           if (overall) best.spots.push({ r: overall, color: '#30d158', title: 'Best overall' });
           if (flown && flown.site.id !== overall?.site.id) best.spots.push({ r: flown, color: '#bf5af2', title: 'Best flown site' });
@@ -471,6 +482,7 @@ export function initExperience(api) {
       location.href = a.href;
     },
     flight: (route) => { api.switchSubView?.('flight'); return flight?.setRoute(route); },
+    view: (v) => api.switchSubView?.(v),
     lumi: () => assistant.open(),
     look: (body) => getGlobe()?.lookAlong?.(body),
     theme: (v) => applyTheme(v),
@@ -481,7 +493,15 @@ export function initExperience(api) {
     print: () => flow.print(),
     about: () => openAbout({ onVideo: openVideo }),
   };
-  const flow = mountFlow({ app, setTime, switchMode, getBestSpots: () => best.spots, actions });
+  const flow = mountFlow({ app, setTime, switchMode, getBestSpots: () => best.spots, actions, drive });
+  // A shared link with a drive in it: open step 5 and plan it again.
+  if (app.pendingDrive && drive) {
+    const param = app.pendingDrive;
+    app.pendingDrive = null;
+    const start = () => { if (document.body.dataset.mode === 'pro') { flow.go(4, { quiet: true }); drive.applyParam(param); return true; } return false; };
+    // After the shared site has been selected (main.js does that right after this).
+    setTimeout(() => { if (!start()) { const mo = new MutationObserver(() => { if (start()) mo.disconnect(); }); mo.observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); } }, 0);
+  }
   const assistant = createAssistant({ app, sites, selectSite, setTime, switchMode, getGlobe, compareSites: (l) => api.compareSites?.(l), getBestSpots: () => best.spots, actions });
   document.querySelector('[data-x="lumi"]')?.addEventListener('click', () => assistant.toggle());
   // Phones: "Check" opens the flow at step 3 instead of the old results pane.

@@ -5,6 +5,8 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
 import './theme-apple.css';
+import '../ui/efficient.css';
+import { efficient, setEfficient } from '../ui/motion.js';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
@@ -28,6 +30,7 @@ import { createTour } from './ui/tour.js';
 import { createVideoTutorial } from './ui/videoTutorial.js';
 import { createWelcome } from './ui/welcome.js';
 import { findBestSpots } from '../experience/bestSpots.js';
+import { createDriveReplay } from './ui/driveReplay.js';
 import { loadSession, saveSession, mergeConfig } from '../ui/session.js';
 
 // Shared light/dark theme with the main app (dark by default).
@@ -664,6 +667,13 @@ function wire() {
   );
   $('#overlayScale .scale-bar').style.background = RAMP_CSS;
   $('#viewSystem').addEventListener('click', () => app.scene?.earthMoonView());
+  const effBtn = $('#efficientBtn');
+  if (effBtn) {
+    const sync = () => effBtn.setAttribute('aria-pressed', String(efficient()));
+    sync();
+    effBtn.addEventListener('click', () => setEfficient(!efficient()));
+    window.addEventListener('lsp-efficient', sync);
+  }
   $('#themeBtn')?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
@@ -792,6 +802,8 @@ async function boot() {
   polar.setSites(app.sites);
 
   // A link names a curated site by id; a custom point travels as coordinates only.
+  // Read before anything rewrites the URL (scenarioLink() has no drive part).
+  const driveParam = new URLSearchParams(location.hash.slice(1)).get('drive');
   let initial = applyHash(readHash());
   syncWindowButtons();
   initial ??= app.sites.find((s) => s.id === 'ridge') ?? app.sites[0];
@@ -815,7 +827,11 @@ async function boot() {
     app.scene.setSelected(app.site);
     refreshBestSpots();
     app.scene.overview();
-    setTimeout(() => app.scene.flyToSite(app.site), 2300);
+    // A drive planned in Professional mode (step 5): draw it and offer the replay.
+    if (driveParam && app.terrain) {
+      const replay = createDriveReplay({ app, getScene: () => app.scene, setTime, setStatus, dataUrl: DATA, host: $('#cesium').parentElement });
+      setTimeout(() => replay.load(driveParam).then((ok) => { if (!ok) app.scene.flyToSite(app.site); }), 1200);
+    } else setTimeout(() => app.scene.flyToSite(app.site), 2300);
     updateNow(true);
     const ionToken = app.ionToken || import.meta.env.VITE_CESIUM_ION_TOKEN || '';
     if (ionToken) app.scene.enableIon(ionToken).then(reportIon);
