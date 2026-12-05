@@ -115,6 +115,7 @@ export function initExperience(api) {
       { icon: 'video', label: 'Tutorial video', sub: 'About 3 minutes, narrated, 16 chapters', run: () => openVideo() },
       { icon: 'sparkles', label: 'Ask Lumi a question', run: () => document.querySelector('[data-x="lumi"]')?.click() },
       { icon: 'check', label: 'Accuracy, data and sources', sub: 'How we know the numbers are right', run: () => import('./trust.js').then((m) => m.openTrust({ sites })) },
+      { icon: 'graduation', label: 'Classroom Labs (PhET-style)', sub: '5 interactive physics & astronomy labs', run: () => { location.href = './labs.html'; } },
       { sep: true },
       { icon: 'info', label: 'About this project', sub: 'Team, data, the 60-second promo', run: () => openAbout({ onVideo: openVideo }) },
     ]);

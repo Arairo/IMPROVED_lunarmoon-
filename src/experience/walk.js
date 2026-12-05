@@ -33,9 +33,11 @@ const FEATURED = [
   { id: 'ce4', title: 'The far side', blurb: 'Chang’e 4’s landing spot, on the side that faces away from us.', tag: 'Far side · China', art: 'radial-gradient(circle at 80% 20%,#ffb300 0 8%,transparent 9%),linear-gradient(180deg,#070a12 55%,#4a4f5c 56%)' },
 ];
 
+const MISSIONS_BASE = `${import.meta.env?.BASE_URL ?? '/'}missions`;
 const MISSIONS = [
   {
     id: 'driller', name: 'Polar Ice Driller', tag: 'Drill for water ice & beam data home', color: '#38bdf8',
+    art: `<img src="${MISSIONS_BASE}/driller.jpg" alt="Polar Ice Driller lander drilling into lunar ice" loading="lazy">`,
     tasks: [
       { id: 'drill', label: 'Power up the drill', need: 'sun', hours: 24, desc: '24 h of sunlight' },
       { id: 'lab', label: 'Science & live telemetry', need: 'both', hours: 48, desc: '48 h of Sun + Earth together' },
@@ -44,6 +46,7 @@ const MISSIONS = [
   },
   {
     id: 'hopper', name: 'Solar Hopper', tag: 'Charge up & hop across craters', color: '#f59e0b',
+    art: `<img src="${MISSIONS_BASE}/hopper.jpg" alt="Solar Hopper lander firing thrusters over a lunar crater" loading="lazy">`,
     tasks: [
       { id: 'charge', label: 'Charge hop capacitors', need: 'sun', hours: 36, desc: '36 h of sunlight' },
       { id: 'hop', label: 'Guided hop & landing', need: 'both', hours: 24, desc: '24 h of Sun + Earth together' },
@@ -52,6 +55,7 @@ const MISSIONS = [
   },
   {
     id: 'beacon', name: 'Lunar Beacon', tag: 'Keep a steady radio & weather watch', color: '#30d158',
+    art: `<img src="${MISSIONS_BASE}/beacon.jpg" alt="Lunar Beacon lander transmitting radio waves toward Earth" loading="lazy">`,
     tasks: [
       { id: 'warm', label: 'Warm up instruments', need: 'sun', hours: 12, desc: '12 h of sunlight' },
       { id: 'cal', label: 'Calibrate with Earth', need: 'both', hours: 24, desc: '24 h of Sun + Earth together' },
@@ -60,7 +64,7 @@ const MISSIONS = [
   },
 ];
 
-const CHAPTERS = ['Brief', 'Sunny spot', 'Pick a day', 'Fly', 'Survive', 'Badge'];
+const CHAPTERS = ['Brief', 'Mission', 'Sunny spot', 'Pick a day', 'Fly', 'Survive', 'Badge'];
 
 const ROUTE_KID = {
   direct: { name: 'Fast and thirsty', line: 'Straight there in ~5 days, like Apollo 11. Needs a big braking burn at the Moon.' },
@@ -431,7 +435,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
         landPick: v.landPick || null,
       });
       if (site) st.site = site;
-      return site ? Math.min(v.step, 4) : Math.min(v.step, 1);
+      return site ? Math.min(v.step, 5) : Math.min(v.step, 2);
     } catch { return 0; }
   };
 
@@ -608,13 +612,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
             <div class="w-rule"><i class="sun">${icon('sun', 18)}</i><div><b>1. Catch the Sun</b><span>Sunlight powers the solar panels and keeps the battery charged.</span></div></div>
             <div class="w-rule"><i class="earth">${icon('globe', 18)}</i><div><b>2. Keep Earth in view</b><span>No hills in the way means your lander can radio home.</span></div></div>
           </div>
-          <div class="w-brief-grid">
-            <label class="w-name">Planner name<input type="text" maxlength="28" placeholder="Your name (optional)" value="${esc(st.name)}" data-name autocomplete="nickname"></label>
-            <div class="w-patch-pick">
-              <span class="w-patch-lbl">Pick your mission type (sets your survival tasks!)</span>
-              <div class="w-patches">${MISSIONS.map((p) => `<button type="button" class="w-patch ${st.patch === p.id ? 'is-picked' : ''}" data-patch="${p.id}" style="--pc:${p.color}"><b>${p.name}</b><span>${p.tag}</span></button>`).join('')}</div>
-            </div>
-          </div>
+          <label class="w-name" style="margin-top:18px;max-width:360px">Planner name<input type="text" maxlength="28" placeholder="Your name (optional)" value="${esc(st.name)}" data-name autocomplete="nickname"></label>
           ${why('Why is everyone going to the Moon’s south pole?', 'Craters near the south pole hold water ice that has stayed frozen for billions of years: water for drinking, air and rocket fuel. But the Sun there never climbs high, and Earth sits right on the horizon. That makes power and radio contact tricky, and that’s exactly what you’re about to plan for.')}
         </div>`,
       bind: () => {
@@ -622,6 +620,25 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
           st.name = e.target.value.trim();
           try { localStorage.setItem('lsp.plannerName', st.name); } catch {}
         });
+      },
+      cta: 'Pick my mission',
+    },
+
+    // 1 · Pick Mission Type
+    {
+      mood: 'happy',
+      reaction: 'hop',
+      render: () => `${say('What’s your mission?', 'Every lunar lander has a different job. Pick your mission type — this decides the <b>3 survival tasks</b> you’ll need to pull off once you land.')}
+        <div class="w-content">
+          <div class="w-mission-cards">${MISSIONS.map((p) => `
+            <button type="button" class="w-mcard ${st.patch === p.id ? 'is-picked' : ''}" data-patch="${p.id}" style="--pc:${p.color}">
+              <div class="w-mcard-art">${p.art}</div>
+              <div class="w-mcard-head"><b>${p.name}</b><span>${p.tag}</span></div>
+              <ul class="w-mcard-tasks">${p.tasks.map((t) => `<li>${icon(t.need === 'sun' ? 'sun' : t.need === 'earth' ? 'globe' : 'sparkles', 13)} <span>${t.label}</span></li>`).join('')}</ul>
+            </button>`).join('')}
+          </div>
+        </div>`,
+      bind: () => {
         scene.querySelectorAll('[data-patch]').forEach((b) => b.addEventListener('click', () => {
           st.patch = b.dataset.patch;
           scene.querySelectorAll('[data-patch]').forEach((x) => x.classList.toggle('is-picked', x === b));
@@ -629,7 +646,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
           save();
         }));
       },
-      cta: 'Start the mission',
+      cta: 'Find a landing spot',
     },
 
     // 1 · Find the sunny spot
@@ -834,7 +851,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
         st.taskDone = {};
         st.score = 0;
         if (!st.scan || st.computeKey !== scanKey()) {
-          compute(() => { if (st.step === 4) render(4); });
+          compute(() => { if (st.step === 5) render(5); });
         }
       },
       bind: () => bindSurvive(),
@@ -892,16 +909,16 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
           cleanupActive();
           onOpenPro(st.site, st.startMs, true);
         });
-        scene.querySelector('[data-a="again"]').addEventListener('click', () => resetMission(1));
+        scene.querySelector('[data-a="again"]').addEventListener('click', () => resetMission(2));
         scene.querySelector('[data-a="challenge"]').addEventListener('click', () => {
           setSite(sites.find((s) => s.id === (st.site.id === 'shackleton' ? 'ce4' : 'shackleton')));
           st.landPick = null;
-          go(4);
+          go(5);
         });
         scene.querySelector('[data-a="slip"]').addEventListener('click', () => showSlips());
       },
       cta: 'New mission',
-      next: () => resetMission(1),
+      next: () => resetMission(2),
     },
   ];
 
@@ -1098,12 +1115,12 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
       setSite({ id: `custom-${top.lat.toFixed(3)}-${top.lon.toFixed(3)}`, name: 'Your best tapped spot', short: 'Your spot', lat: top.lat, lon: top.lon, group: 'custom' });
       play(st.guess.stars >= 2 ? 'go' : 'care');
       save();
-      render(1);
+      render(2);
     });
     scene.querySelector('[data-a="reveal"]')?.addEventListener('click', () => {
       st.mapRevealed = true;
       save();
-      render(1);
+      render(2);
     });
 
     scene.querySelectorAll('[data-land]').forEach((b) => b.addEventListener('click', () => {
@@ -1113,17 +1130,17 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
       st.landPick = b.dataset.land;
       st.mapView = 'globe';
       save();
-      render(1);
+      render(2);
     }));
     scene.querySelectorAll('[data-site]').forEach((b) => b.addEventListener('click', () => {
       st.landPick = null;
       st.mapView = 'globe';
       setSite(sites.find((s) => s.id === b.dataset.site));
       save();
-      render(1);
+      render(2);
     }));
     scene.querySelector('[data-a="retry"]')?.addEventListener('click', () => {
-      st.guess = null; st.guesses = []; st.mapRevealed = false; st.landPick = null; st.mapView = 'map'; setSite(null); save(); render(1);
+      st.guess = null; st.guesses = []; st.mapRevealed = false; st.landPick = null; st.mapView = 'map'; setSite(null); save(); render(2);
     });
   }
 
@@ -1515,7 +1532,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
           wrap.className = 'w-row';
           wrap.style.cssText = 'justify-content:center;margin-top:12px';
           wrap.innerHTML = `<button type="button" class="xp-btn xp-btn-ghost" data-a="tryDate">${icon('calendar', 15)} Try a better date</button>`;
-          wrap.querySelector('[data-a="tryDate"]').addEventListener('click', () => go(2));
+          wrap.querySelector('[data-a="tryDate"]').addEventListener('click', () => go(3));
           resBox.appendChild(wrap);
         }
       }
@@ -1543,7 +1560,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
       }
     }));
 
-    scene.querySelector('[data-a="tryDate"]')?.addEventListener('click', () => go(2));
+    scene.querySelector('[data-a="tryDate"]')?.addEventListener('click', () => go(3));
 
     let raf = 0, last = 0, acc = 0;
     const stopPlay = () => { st.playing = false; cancelAnimationFrame(raf); playBtn.innerHTML = icon('play', 18); };
@@ -1678,7 +1695,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
 
   function go(i) {
     if (i < 0 || i >= STEPS.length) return;
-    if (i > 1 && !st.site) i = 1;
+    if (i > 2 && !st.site) i = 2;
     cleanupActive();
     play('tick');
     const doIt = () => {
@@ -1700,7 +1717,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
   return {
     open() {
       const step = restore();
-      if (step > 1 && String(st.site?.id || '').startsWith('custom') && app.ensureTerrain) {
+      if (step >= 2 && String(st.site?.id || '').startsWith('custom') && app.ensureTerrain) {
         app.ensureTerrain().finally(() => go(step));
       } else {
         go(step);

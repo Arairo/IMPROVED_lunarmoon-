@@ -32,7 +32,7 @@ export default defineConfig({
     // Two pages: the guided beginner flow (index.html) and the expert planner.
     // Big libraries get their own chunks, so they stay cached between updates.
     rollupOptions: {
-      input: { main: 'index.html', planner: 'planner.html' },
+      input: { main: 'index.html', planner: 'planner.html', labs: 'labs.html' },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'three';
