@@ -6,7 +6,9 @@ export const TEAM = {
   name: 'Dell Monitors',
   lead: 'Ammar Rasyid bin Remy Azrai',
   leadRole: 'lead developer and maintainer, Universiti Tenaga Nasional',
-  members: ['Ahmad Ibrahim Shahmi', 'Pratyush Kumar Biswal', 'Muhammad Nawfal bin Khairul Azlan', 'Kevin Yanlin Li Li'],
+  colead: 'Pratyush Kumar Biswal',
+  coleadRole: 'co-lead: Classroom Labs and the Beginner mode rework',
+  members: ['Ahmad Ibrahim Shahmi', 'Muhammad Nawfal bin Khairul Azlan', 'Kevin Yanlin Li Li'],
   location: 'Kuala Lumpur, Malaysia',
 };
 
@@ -19,7 +21,7 @@ export function openAbout({ onVideo } = {}) {
   box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', 'About this project');
   const team = TEAM.members.length
-    ? `<section><h3>Team${TEAM.name ? ` · ${TEAM.name}` : ''}</h3><p>${TEAM.lead ? `<b>${TEAM.lead}</b> (${TEAM.leadRole})<br>with ` : ''}${TEAM.members.join(' · ')}${TEAM.location ? `<br><span class="a-dim">${TEAM.location}</span>` : ''}</p></section>`
+    ? `<section><h3>Team${TEAM.name ? ` · ${TEAM.name}` : ''}</h3><p>${TEAM.lead ? `<b>${TEAM.lead}</b> (${TEAM.leadRole})<br>` : ''}${TEAM.colead ? `<b>${TEAM.colead}</b> (${TEAM.coleadRole})<br>with ` : TEAM.lead ? 'with ' : ''}${TEAM.members.join(' · ')}${TEAM.location ? `<br><span class="a-dim">${TEAM.location}</span>` : ''}</p></section>`
     : '';
   box.innerHTML = `<div class="v-card a-card">
       <div class="v-head"><b>About this project</b>

@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "author": "Ammar Rasyid bin Remy Azrai (https://github.com/Arairo)",
-  "contributors": ["Pratyush Kumar Biswal", "Ahmad Ibrahim Shahmi", "Muhammad Nawfal bin Khairul Azlan", "Kevin Yanlin Li Li"],
+  "contributors": ["Pratyush Kumar Biswal (co-lead)", "Ahmad Ibrahim Shahmi", "Muhammad Nawfal bin Khairul Azlan", "Kevin Yanlin Li Li"],
   "repository": "github:Arairo/IMPROVED_lunarmoon-",
   "scripts": {
     "dev": "vite",

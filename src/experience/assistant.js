@@ -269,7 +269,7 @@ export function createAssistant(api) {
       bye: ['Bye for now! I’ll be right here under the ✨ button if you need me.', []],
       how: ['I’m great, thanks: lots of sunshine on the ridge today. ☀️ How’s the mission planning going?', []],
       who: ['I’m <b>Lumi</b>, the planner’s helper. I’m not a chatbot like ChatGPT: I’m a set of rules that runs right here in your browser, so I work offline and never make numbers up. I turn what you type into planner actions and read every figure from the same engine you see on screen.', [{ label: 'What can you do?', run: () => ask('help') }]],
-      made: ['Lunar Site Planner was made by <b>Ammar Rasyid bin Remy Azrai</b> (lead developer) with Team <b>Dell Monitors</b> from Kuala Lumpur for the NASA Space Apps Challenge 2026 (“Lunar Landing Site Navigator”).', [{ label: 'About the project', run: () => actions.about?.() }]],
+      made: ['Lunar Site Planner was made by <b>Ammar Rasyid bin Remy Azrai</b> (lead developer) and <b>Pratyush Kumar Biswal</b> (co-lead) with Team <b>Dell Monitors</b> from Kuala Lumpur for the NASA Space Apps Challenge 2026 (“Lunar Landing Site Navigator”).', [{ label: 'About the project', run: () => actions.about?.() }]],
       app: ['It’s a planner for choosing <b>where</b> and <b>when</b> to land on the Moon. For any site and date it works out whether the lander gets sunlight for power and Earth in view for radio, using NASA LOLA terrain and real ephemerides. Follow the six steps on the left: Site → Date → Check → What if → Drive → Report.', [{ label: 'Start the tour', run: () => ask('start the tour') }]],
       joke: [joke, [{ label: 'Another one', run: () => ask('tell me a joke') }]],
       fact: [fact, [{ label: 'Another fact', run: () => ask('fun fact') }]],

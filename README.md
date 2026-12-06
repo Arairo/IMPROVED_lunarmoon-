@@ -8,7 +8,7 @@ Lunar Site Planner answers that for any site and any date, against the real terr
 
 **▶ Try it: [arairo.github.io/IMPROVED_lunarmoon-](https://arairo.github.io/IMPROVED_lunarmoon-/)** · [60-second promo](public/tutorial/lunar-site-planner-promo.mp4) · [3-minute tutorial](public/tutorial/pro-tutorial.mp4)
 
-By **Ammar Rasyid bin Remy Azrai** (lead developer and maintainer) with Team **Dell Monitors**, Kuala Lumpur · NASA Space Apps Challenge 2026: *Lunar Landing Site Navigator*.
+By **Ammar Rasyid bin Remy Azrai** (lead developer and maintainer) and **Pratyush Kumar Biswal** (co-lead), with Team **Dell Monitors**, Kuala Lumpur · NASA Space Apps Challenge 2026: *Lunar Landing Site Navigator*.
 The version submitted during the event stays frozen at [Arairo/NASA_lunarmoon-](https://github.com/Arairo/NASA_lunarmoon-); this repo is where we kept going. The full change log is in [IMPROVEMENTS.md](IMPROVEMENTS.md).
 
 ![The Check step: a GO WITH CARE verdict at touchdown on the Shackleton connecting ridge, with the 3D Moon and the operations timeline](docs/screenshots/check.jpg)
@@ -151,12 +151,14 @@ test/                       automated tests
 
 ## How to cite
 
-Rasyid, A., &amp; Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435110
+Rasyid, A., & Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435109
+
+Version 1.0.0 on Zenodo (https://doi.org/10.5281/zenodo.24435110) was published with Ammar Rasyid as its only author; releases from v1.2 list both authors. Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 To cite the software in general (all versions, always the latest): https://doi.org/10.5281/zenodo.24435109. GitHub's "Cite this repository" button gives the same in other formats (from `CITATION.cff`).
 
 ## Team Dell Monitors
 
-Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), with Ahmad Ibrahim Shahmi, Pratyush Kumar Biswal, Muhammad Nawfal bin Khairul Azlan and Kevin Yanlin Li Li. Software developed with AI coding assistance.
+Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), lead, and Pratyush Kumar Biswal, co-lead (Classroom Labs, the Beginner mode rework), with Ahmad Ibrahim Shahmi, Muhammad Nawfal bin Khairul Azlan and Kevin Yanlin Li Li. Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md). Software developed with AI coding assistance.
 
 Lunar data from NASA is in the public domain. This is not a NASA product and is not endorsed by NASA.
