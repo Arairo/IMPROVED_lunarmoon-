@@ -50,6 +50,7 @@ async function finishExplain(page) {
       await page.click('[data-m="to-predict"]');
       await page.click('[data-pred]');
       await page.waitForSelector('[data-live]');
+      if (id === 'comms') await setRange(page, '[data-scrub]', 10);
       await page.click('[data-a="log-trial"]');
       await page.click('[data-a="log-trial"]');
       await page.click('[data-tab="analyze"]');
