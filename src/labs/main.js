@@ -15,6 +15,7 @@ import { RADIO_PRESETS, DEFAULT_COMMS_CONFIG } from '../core/comms.js';
 import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES } from '../core/flight.js';
 import { flightTimeline } from '../experience/flightPacing.js';
 import { createSpotlight } from '../experience/spotlight.js';
+import { labGravity, labThermal, labEclipse, labRover, labCrater, labTides, labIsru } from './extraLabs.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 
 const DAY = 86400000;
@@ -1070,7 +1071,10 @@ function labRocket() {
 // =============================================================================
 // Shell & Router
 // =============================================================================
-const LABS = [labSolar(), labHorizon(), labComms(), labBattery(), labRocket()];
+const LABS = [
+  labSolar(), labHorizon(), labComms(), labBattery(), labRocket(),
+  labGravity(), labThermal(), labEclipse(), labRover(), labCrater(), labTides(), labIsru(),
+];
 const root = document.getElementById('labsRoot');
 root.innerHTML = `
   <header class="lb-top">
@@ -1137,10 +1141,11 @@ function openCatalog() {
     <div class="lb-cat-head">
       <div><h2>Choose a Simulation Lab</h2><p>PhET-style interactive lunar physics labs for high school and college classrooms. Every number comes from real NASA LOLA terrain and JPL-checked ephemeris.</p></div>
       <div class="lb-filters" role="group" aria-label="Filter labs">
-        <button type="button" data-f="all" class="${catFilter === 'all' ? 'is-on' : ''}">All (5)</button>
-        <button type="button" data-f="energy" class="${catFilter === 'energy' ? 'is-on' : ''}">Energy &amp; Circuits</button>
-        <button type="button" data-f="optics" class="${catFilter === 'optics' ? 'is-on' : ''}">Optics &amp; Terrain</button>
-        <button type="button" data-f="orbital" class="${catFilter === 'orbital' ? 'is-on' : ''}">Orbital &amp; RF</button>
+        <button type="button" data-f="all" class="${catFilter === 'all' ? 'is-on' : ''}">All (${LABS.length})</button>
+        <button type="button" data-f="energy" class="${catFilter === 'energy' ? 'is-on' : ''}">Energy &amp; Thermal</button>
+        <button type="button" data-f="optics" class="${catFilter === 'optics' ? 'is-on' : ''}">Optics &amp; Geology</button>
+        <button type="button" data-f="orbital" class="${catFilter === 'orbital' ? 'is-on' : ''}">Orbital &amp; Gravity</button>
+        <button type="button" data-f="surface" class="${catFilter === 'surface' ? 'is-on' : ''}">Surface &amp; ISRU</button>
       </div>
     </div>
     <div class="lb-grid">${list.map((l) => `
