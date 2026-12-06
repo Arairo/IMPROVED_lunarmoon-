@@ -8,7 +8,7 @@ Lunar Site Planner answers that for any site and any date, against the real terr
 
 **▶ Try it: [arairo.github.io/IMPROVED_lunarmoon-](https://arairo.github.io/IMPROVED_lunarmoon-/)** · [60-second promo](public/tutorial/lunar-site-planner-promo.mp4) · [3-minute tutorial](public/tutorial/pro-tutorial.mp4)
 
-Team **Dell Monitors**, Kuala Lumpur · NASA Space Apps Challenge 2026: *Lunar Landing Site Navigator*.
+By **Ammar Rasyid bin Remy Azrai** (lead developer and maintainer) with Team **Dell Monitors**, Kuala Lumpur · NASA Space Apps Challenge 2026: *Lunar Landing Site Navigator*.
 The version submitted during the event stays frozen at [Arairo/NASA_lunarmoon-](https://github.com/Arairo/NASA_lunarmoon-); this repo is where we kept going. The full change log is in [IMPROVEMENTS.md](IMPROVEMENTS.md).
 
 ![The Check step: a GO WITH CARE verdict at touchdown on the Shackleton connecting ridge, with the 3D Moon and the operations timeline](docs/screenshots/check.jpg)

@@ -282,7 +282,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
       </section>
       <footer class="xa-foot">
         <p>A screening tool for planning and learning, not a landing approval.</p>
-        <p>Built for the NASA Space Apps Challenge 2026 by Team Dell Monitors.</p>
+        <p>Built by Ammar Rasyid bin Remy Azrai with Team Dell Monitors, for the NASA Space Apps Challenge 2026.</p>
         <p class="xa-links"><a href="./labs.html">Classroom Labs</a><a href="https://github.com/Arairo/IMPROVED_lunarmoon-" target="_blank" rel="noopener">Source code</a><a href="https://doi.org/10.5281/zenodo.24435109" target="_blank" rel="noopener">Cite (DOI)</a><button type="button" data-v="tour">Tutorial</button><button type="button" data-about>About</button></p>
       </footer>
     </main>`;
