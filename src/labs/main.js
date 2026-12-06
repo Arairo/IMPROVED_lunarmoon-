@@ -1036,18 +1036,11 @@ function labRocket() {
           <input id="l5Isp" type="range" min="250" max="450" step="5" value="${s.isp}">
         </div>`;
     },
-    bind: async (stage, ctrl, ctx) => {
+    bind: (stage, ctrl, ctx) => {
       const canvas = stage.querySelector('[data-fly]');
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
-      if (hasWebGL()) {
-        const { createFlightScene } = await import('../scene/flightScene.js');
-        if (!canvas.isConnected) return;
-        scene3d = createFlightScene(canvas);
-      } else {
-        showNoWebGL(canvas.parentElement, 'Trajectory 3D');
-        scene3d = noScene();
-      }
+      scene3d = noScene();
 
       let plan = null, path = null, tl = null, cachedKey = '';
       const idxAt = (t) => { let lo = 0, hi = path.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (path[m].t < t) lo = m + 1; else hi = m; } return lo; };
@@ -1135,6 +1128,18 @@ function labRocket() {
         update();
       }));
       update();
+      if (hasWebGL()) {
+        import('../scene/flightScene.js').then(({ createFlightScene }) => {
+          if (!canvas.isConnected) return;
+          scene3d = createFlightScene(canvas);
+          if (plan && path) {
+            scene3d.setPlan(plan, path);
+            showPos(s.u);
+          }
+        });
+      } else {
+        showNoWebGL(canvas.parentElement, 'Trajectory 3D');
+      }
     },
     exportRows: () => {
       const rows = [['Route', 'Duration (days)', 'Lander dv (km/s)', 'Propellant (kg)']];

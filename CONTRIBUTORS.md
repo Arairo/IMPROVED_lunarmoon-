@@ -14,7 +14,7 @@ Universiti Tenaga Nasional (UNITEN) · GitHub [Arairo](https://github.com/Arairo
 
 Started the project and owns the repositories. At the event he built the app that was
 submitted: 21 of the 24 non-merge commits in the submitted repository (Pratyush made 2, and 1 is a credits fix made with Claude). Since then
-(about 118 commits here), he has led and directed:
+(about 145 commits here), he has led and directed:
 
 - **Science engine:** Sun and Earth positions, skylines from NASA LOLA terrain, solar power and
   direct-to-Earth radio, sunrise and sunset searches (`src/core/`).
@@ -23,36 +23,54 @@ submitted: 21 of the 24 non-merge commits in the submitted repository (Pratyush 
 - **Validation:** checks against NASA JPL Horizons, NASA Goddard PGDA lighting maps, an LROC
   photograph, Apollo and CLPS landings, and the Drive accuracy check
   (`docs/VALIDATION.md`, `docs/validation/`).
-- **Professional mode:** the six-step flow, the 3D Moon, the timeline, What if, Compare Lab and
+- **Professional mode:** the six-step flow, the timeline, What if, Compare Lab and
   the report and exports.
 - **The rest of the app:**
   - Flight planner, the Drive (rover route) planner with its "How sure is this?" test, and the
     Terrain 3D view (CesiumJS).
-  - Lumi, efficient mode, the landing page and About section.
-  - The original Beginner walk, the public API, and the tests and CI.
+  - Efficient mode, the landing page and About section.
+  - The Classroom Labs mission engine (`src/labs/challenge.js` and the Solar and Horizons
+    missions), the public API, and the tests and CI.
   - The documentation, the tutorial and promo videos, and the Zenodo release and DOI.
 
 ## Pratyush Kumar Biswal: co-lead
 
-GitHub [27coder](https://github.com/27coder) · ORCID [0009-0008-9553-7201](https://orcid.org/0009-0008-9553-7201)
+Tift County High School · GitHub [27coder](https://github.com/27coder) · ORCID [0009-0008-9553-7201](https://orcid.org/0009-0008-9553-7201)
 
 Team co-lead at the event, where he made bug fixes to the submitted app. In this
-repository (12 commits, about 5,100 lines added):
+repository (15 commits, about 8,100 lines added):
 
-- **Classroom Labs**, which he created: `labs.html` and `src/labs/`.
-  - The suite of 12 interactive lunar science labs in the style of PhET simulations,
-    including the solar power and panel geometry lab.
-  - Lumi tours of the labs, CSV export, and their tests (`test/labs.spec.js`).
-- **Beginner mode rework** (`src/experience/walk.js`, about two thirds of its current lines):
+- **Classroom Labs**, which he created (`labs.html` and `src/labs/`):
+  - The suite of 12 interactive lunar science labs in the style of PhET simulations
+    (`src/labs/main.js`, `src/labs/extraLabs.js`), Lumi Spotlight tours, Lab Notebook
+    logging, and CSV data sweeps.
+  - Inquiry missions for Labs 3–12 (`src/labs/extraMissions.js`), extending the
+    Predict → Investigate → Explain → Debrief framework (`src/labs/challenge.js` sandbox
+    mode and stage masking).
+  - Classroom and academic tooling (`src/labs/academic.js`, `src/labs/report.js`): High
+    School and AP / College tracks, optional `±2%` sensor noise, `Mask Readouts` blind
+    mode, `±5%` Prediction Gate, Concept Checks, post-lab analysis prompts, interactive
+    scatter plots with linear, quadratic, and log-log power-law fits (R²), standalone
+    `.html` student report export, print/PDF support, and the passcode-gated Teacher Guide
+    with NGSS/AP alignment, answer keys, and Classroom Assignment Link builder.
+  - Unit and Playwright browser E2E tests (`test/labs.spec.js`, `test/labsMissions.spec.js`,
+    `test/labs-e2e.cjs`) and CI workflow integration (`.github/workflows/deploy.yml`).
+- **Beginner mode, Lumi & 3D Moon:** created the first version of Beginner mode, Lumi, and
+  the 3D Moon, and later led the **Beginner mode rework** (`src/experience/walk.js`, over
+  1,200 lines added across 5 commits):
   - Interactive gameplay: a 3-guess hunt on the south-pole map.
-  - Mission types (Polar Ice Driller, Solar Hopper, Lunar Beacon) with live survival tasks.
-  - One scoring system across the chapters, with badge stars.
+  - Mission types (Polar Ice Driller, Solar Hopper, Lunar Beacon) with live survival tasks
+    and dedicated mission artwork (`public/missions/`).
+  - One scoring system across the chapters (900 points total), with badge stars.
   - Flight and month scrubbers, telemetry and the 48-hour battery meter.
   - Made the new Beginner animations respect efficient mode (which Ammar added).
   - Fixes to state, navigation, light mode and the phone layout.
-- **Flight animation:** smoother camera and pacing, no start-up flash (`src/scene/flightScene.js`,
-  `src/core/flight.js`).
+- **Flight animation & startup polish:** smoother camera tracking, orbit sampling, and
+  pacing (`src/scene/flightScene.js`, `src/core/flight.js`, `src/experience/flightPacing.js`),
+  plus startup flash prevention (`index.html`, `public/early.js`, `src/experience/intro.js`).
 - **Beginner step 2:** layout polish and the reworked 30-day survival graph.
+- **Citation & archive metadata:** updated co-author metadata and keywords in
+  `CITATION.cff`, `.zenodo.json`, and `README.md`.
 
 ## Team Dell Monitors
 
