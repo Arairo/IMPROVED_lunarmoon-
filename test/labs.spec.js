@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+globalThis.cancelAnimationFrame ??= () => {};
+
 import {
   labGravity,
   labThermal,

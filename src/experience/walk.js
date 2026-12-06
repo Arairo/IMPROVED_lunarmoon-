@@ -889,6 +889,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
             <div class="w-row" style="justify-content:center">
               <button type="button" class="xp-btn xp-btn-primary" data-a="print">${icon('printer', 16)} Print or save my badge</button>
               <button type="button" class="xp-btn xp-btn-ghost" data-a="openpro">Open this mission in Professional mode</button>
+              <a class="xp-btn xp-btn-ghost" href="./labs.html" style="text-decoration:none">Explore the Physics in Lunar Science Labs →</a>
             </div>
             <div class="w-bonus">
               <h4>Bonus rounds</h4>
