@@ -12,6 +12,7 @@ import {
   labTides,
   labIsru,
 } from '../src/labs/extraLabs.js';
+import { LAB_ACADEMIC, renderScatterPlot } from '../src/labs/academic.js';
 
 const EXTRA_LABS = [
   labGravity(),
@@ -57,4 +58,31 @@ test('Extra labs (6-12): exportRows produces valid CSV data without NaN or undef
     lab.reset();
     lab.cleanup();
   }
+});
+
+test('LAB_ACADEMIC covers all 12 labs with conceptCheck and postLab questions', () => {
+  const expected = ['solar', 'horizon', 'comms', 'battery', 'rocket', 'gravity', 'thermal', 'eclipse', 'rover', 'crater', 'tides', 'isru'];
+  for (const id of expected) {
+    const entry = LAB_ACADEMIC[id];
+    assert.ok(entry, `LAB_ACADEMIC has ${id}`);
+    assert.ok(entry.question && entry.variables?.ind && entry.variables?.dep, `${id} has question and variables`);
+    assert.ok(entry.conceptCheck?.options?.length >= 3, `${id} has conceptCheck`);
+    assert.ok(Array.isArray(entry.postLab) && entry.postLab.length >= 2, `${id} has postLab questions`);
+  }
+});
+
+test('renderScatterPlot fits linear, quadratic, and power-law (log-log) curves accurately', () => {
+  const cols = ['X', 'Y'];
+
+  const linRows = [[1, 3], [2, 5], [3, 7], [4, 9]];
+  const linSvg = renderScatterPlot(cols, linRows, 0, 1, 'linear');
+  assert.ok(linSvg.includes('y = 2.000x + 1.00') && linSvg.includes('R² = <b>1.000</b>'), 'linear fit recovers slope & intercept');
+
+  const quadRows = [[0, 0], [1, 1], [2, 4], [3, 9], [4, 16]];
+  const quadSvg = renderScatterPlot(cols, quadRows, 0, 1, 'quadratic');
+  assert.ok(quadSvg.includes('1.000x²') && quadSvg.includes('R² = <b>1.000</b>'), 'quadratic fit recovers x² curve');
+
+  const powRows = [10, 20, 40, 60].map((v) => [v, (3 * Math.pow(v, 0.44)).toFixed(4)]);
+  const powSvg = renderScatterPlot(cols, powRows, 0, 1, 'power');
+  assert.ok(powSvg.includes('x^(0.440)') && powSvg.includes('R² = <b>1.000</b>'), 'power-law fit recovers exponent 0.440');
 });

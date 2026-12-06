@@ -18,6 +18,7 @@ import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES
 import { flightTimeline } from '../experience/flightPacing.js';
 import { createSpotlight } from '../experience/spotlight.js';
 import { labGravity, labThermal, labEclipse, labRover, labCrater, labTides, labIsru } from './extraLabs.js';
+import { LAB_ACADEMIC, renderScatterPlot } from './academic.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 
 const DAY = 86400000;
@@ -252,11 +253,13 @@ function labSolar() {
           <text x="${cR}" y="${cB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">360°</text>`;
 
         ctx.setChallenges([
-          { done: s.latDeg <= -85 && s.mode === 'horizontal' && p.watts < 60, title: '1. Observe the Polar Failure', text: 'Set latitude to ≤ −85° S with a Horizontal panel and observe why output collapses.' },
-          { done: s.latDeg <= -85 && s.mode === 'vertical_tracking' && p.watts >= 400, title: '2. Fix It with Geometry', text: 'Switch to Vertical Tracking at ≤ −85° S and size the array to produce ≥ 400 W.' },
+          { done: s.latDeg <= -85 && s.mode === 'horizontal' && p.watts < 60, title: '1. Observe Polar Failure', text: 'Set latitude ≤ −85° S with a Horizontal panel and record why output collapses.' },
+          { done: s.latDeg <= -85 && s.mode === 'vertical_tracking' && p.watts >= 400 && s.areaM2 <= 1.8, title: '2. Smallest 400 W South Pole Array', text: 'At ≤ −85° S with Vertical Tracking, find the smallest panel area (≤ 1.8 m²) delivering ≥ 400 W.' },
           { done: Math.abs(s.latDeg) <= 10 && s.mode === 'horizontal' && p.watts >= 400, title: '3. Contrast with the Equator', text: 'Move near the equator (≤ 10°) with a Horizontal panel to see why Apollo 11 used flat arrays.' },
         ]);
         ctx.setSnap([`${s.latDeg}°`, PANEL_MODES[s.mode].label.split(' ')[0], `${sunEl.toFixed(1)}°`, `${(cos * 100).toFixed(0)}%`, `${Math.round(p.watts)} W`]);
+        ctx.setEquation?.(lit ? `P = 1361 × ${cos.toFixed(2)} × ${s.areaM2.toFixed(1)} m² × ${(s.effPct / 100).toFixed(2)} = ${Math.round(p.watts)} W | Day avg: ${Math.round(avgW)} W` : `Sun below horizon → P = 0 W | Day avg: ${Math.round(avgW)} W`);
+        ctx.setPrediction?.({ label: 'Array output', value: p.watts, unit: 'W' });
       };
 
       const step = () => {
@@ -445,10 +448,12 @@ function labHorizon() {
 
         ctx.setChallenges([
           { done: ev.sun.fraction > 0.05 && ev.sun.fraction < 0.95, title: '1. Catch Partial Occlusion', text: 'Scrub the month to catch the 0.53° Sun disk sliced by a ridge (5%–95% visible).' },
-          { done: s.mastM >= 20 && cachedScan.stats.litFraction > 0.5, title: '2. Raise the Mast', text: 'Raise the mast to ≥ 20 m at Connecting Ridge and see how much sunlight you gain.' },
-          { done: s.siteId === 'shackleton' && cachedScan.stats.litFraction === 0, title: '3. Permanent Shadow', text: 'Inspect Shackleton crater floor to verify 0% sunlight (cold trap for water ice).' },
+          { done: s.siteId === 'ridge' && cachedScan.stats.litFraction >= 0.65, title: '2. Minimum Mast for ≥ 65% Duty Cycle', text: 'At Connecting Ridge, find the minimum mast height that achieves ≥ 65% 30-day sunlight.' },
+          { done: s.siteId === 'shackleton' && cachedScan.stats.litFraction === 0, title: '3. Permanent Shadow Cold Trap', text: 'Inspect Shackleton crater floor to verify 0% sunlight (cold trap for water ice).' },
         ]);
         ctx.setSnap([site.short || site.name, `${s.mastM} m`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(ev.sun.fraction * 100)}%`, `${Math.round(cachedScan.stats.litFraction * 100)}%`]);
+        ctx.setEquation?.(`(el_sun − el_hor) / 0.266° = (${ev.sun.el.toFixed(2)}° − (${ev.sun.horizon.toFixed(2)}°)) / 0.266° = ${((ev.sun.el - ev.sun.horizon) / 0.266).toFixed(2)} → ${Math.round(ev.sun.fraction * 100)}% disk visible`);
+        ctx.setPrediction?.({ label: 'Solar disk visible', value: ev.sun.fraction * 100, unit: '%' });
       };
 
       const step = () => {
@@ -638,11 +643,13 @@ function labComms() {
           </div>`;
 
         ctx.setChallenges([
-          { done: ev.earth.los && ev.link.margin >= 3 && s.kbps >= 1000, title: '1. High-Speed Downlink', text: 'Achieve ≥ 1,000 kbps with at least +3.0 dB link margin.' },
+          { done: ev.earth.los && ev.link.margin >= 3 && s.kbps >= 2000 && ev.earth.distM >= 395e6, title: '1. Constrained Apogee Downlink', text: 'Near apogee (≥ 395,000 km), achieve ≥ 2,000 kbps with ≥ +3.0 dB margin.' },
           { done: s.siteId === 'ce4' && !ev.earth.los, title: '2. Far-Side Blackout', text: 'Switch to Chang’e 4 to verify why far-side missions require a relay satellite.' },
-          { done: s.siteId === 'ridge' && ev.earth.los && ev.link.grazing > 0, title: '3. Grazing Diffraction', text: 'At Connecting Ridge, scrub to find a moment when Earth sits < 2° above the horizon (grazing loss > 0 dB).' },
+          { done: s.siteId === 'ridge' && ev.earth.los && ev.link.grazing > 0, title: '3. Grazing Diffraction', text: 'At Connecting Ridge, scrub until Earth sits < 2° above the horizon (grazing loss > 0 dB).' },
         ]);
         ctx.setSnap([site.short || site.name, `${radio.band}-band`, `${s.kbps}`, `${Math.round(ev.earth.distM / 1000)}`, ev.earth.los ? `${ev.link.margin.toFixed(1)}` : 'Blocked']);
+        ctx.setEquation?.(ev.earth.los ? `Margin = ${ev.link.eirpDbw.toFixed(1)} dBW − FSPL(${ev.link.fspl.toFixed(1)}) − Graz(${ev.link.grazing.toFixed(1)}) + G/T − rate = ${ev.link.margin.toFixed(1)} dB` : 'Line of sight blocked → No RF link');
+        ctx.setPrediction?.({ label: 'Link margin', value: ev.earth.los ? ev.link.margin : 0, unit: 'dB' });
       };
 
       let last = 0;
@@ -853,11 +860,13 @@ function labBattery() {
           <text x="${padR}" y="320" text-anchor="end" fill="#94a3b8" font-size="10">Day 30</text>`;
 
         ctx.setChallenges([
-          { done: sim.hoursEmpty === 0 && minPct >= 20 && s.capKwh <= 15, title: '1. Size for Polar Survival', text: 'At Connecting Ridge, keep battery SOC ≥ 20% for 30 days using ≤ 15 kWh.' },
-          { done: s.siteId === 'a11' && sim.hoursEmpty === 0, title: '2. Survive a 14-Day Night', text: 'Switch to Apollo 11 and size a battery that survives the two-week equatorial night.' },
-          { done: s.effPct < 80 && sim.hoursEmpty > 0, title: '3. Round-Trip Losses', text: 'Lower battery efficiency below 80% to observe how heat losses accelerate depletion.' },
+          { done: sim.hoursEmpty === 0 && minPct >= 20 && s.capKwh <= 15, title: '1. Size for Polar Survival (≥ 20% Reserve)', text: 'At Connecting Ridge, keep battery SOC ≥ 20% for 30 days using ≤ 15 kWh.' },
+          { done: s.siteId === 'a11' && sim.hoursEmpty === 0 && minPct >= 20, title: '2. Survive a 14-Day Night', text: 'Switch to Apollo 11 and size a battery that keeps ≥ 20% reserve through the two-week night.' },
+          { done: s.effPct < 80 && sim.hoursEmpty > 0, title: '3. Round-Trip Losses (η²)', text: 'Lower battery efficiency below 80% to observe how round-trip heat losses accelerate depletion.' },
         ]);
         ctx.setSnap([site.short || site.name, `${s.loadW} W`, `${s.capKwh} kWh`, `${s.effPct}%`, `${minPct}%`]);
+        ctx.setEquation?.(`P_net = ${Math.round(sc.series.watts[s.cursorIdx])} W − ${s.loadW} W = ${netNow >= 0 ? '+' : ''}${netNow} W | Ideal battery needed = ${sc.stats.batteryKWh.toFixed(1)} kWh`);
+        ctx.setPrediction?.({ label: 'Ideal battery needed', value: sc.stats.batteryKWh, unit: 'kWh' });
       };
 
       const step = () => {
@@ -1014,19 +1023,23 @@ function labRocket() {
 
         const dryPct = Math.round((s.dryKg / wetKg) * 100);
         const propPct = 100 - dryPct;
+        const lambda = s.dryKg / wetKg;
+        const fairingOk = wetKg <= 3000;
         stage.querySelector('[data-massbar]').innerHTML = `
-          <h4>Rocket Equation Mass Breakdown (Total wet mass: ${Math.round(wetKg).toLocaleString('en-GB')} kg)</h4>
+          <h4>Rocket Equation Mass Breakdown (Wet: ${Math.round(wetKg).toLocaleString('en-GB')} kg · λ = ${lambda.toFixed(3)} · Fairing ≤ 3,000 kg: <span style="color:${fairingOk ? '#30d158' : '#ff453a'}">${fairingOk ? 'PASS' : 'OVER CAP'}</span>)</h4>
           <div class="lb-stack">
             <span style="width:${dryPct}%;background:#38bdf8">${dryPct}% Dry</span>
             <span style="width:${propPct}%;background:#f59e0b">${propPct}% Propellant</span>
           </div>`;
 
         ctx.setChallenges([
-          { done: propKg < s.dryKg * 1.4, title: '1. Beat the Mass Penalty', text: 'Find a route & engine Isp where propellant mass is < 1.4× dry mass.' },
+          { done: s.dryKg >= 1000 && wetKg <= 3000, title: '1. 3,000 kg Launch Fairing Cap', text: 'Deliver ≥ 1,000 kg dry payload while keeping total wet mass ≤ 3,000 kg.' },
           { done: s.launchSite === 'shar' && plan.launchGeom.spinBoostKms > 0.4, title: '2. Equatorial Spin Boost', text: 'Switch to Sriharikota (13.7° N) to see how launching closer to the equator adds free velocity.' },
-          { done: s.route === 'lowenergy' && plan.doorToDoorDays > 80, title: '3. Gravity Assist Trade-off', text: 'Select Low-Energy to trade 100+ days of flight time for the lowest lunar capture Δv.' },
+          { done: s.route === 'lowenergy' && plan.doorToDoorDays > 80, title: '3. Maximize Payload Fraction λ', text: 'Compare Direct vs. Phasing vs. Low-Energy to maximize λ = m_dry / m_wet (trades 100+ d flight time).' },
         ]);
         ctx.setSnap([ROUTES[s.route].label, plan.launchSite.short, `${s.isp}`, `${plan.landerDv.toFixed(2)}`, `${Math.round(propKg)}`]);
+        ctx.setEquation?.(`m_prop = ${s.dryKg} × (exp(${plan.landerDv.toFixed(2)} / ${ve.toFixed(2)}) − 1) × 1.05 = ${Math.round(propKg)} kg | λ = ${lambda.toFixed(3)}`);
+        ctx.setPrediction?.({ label: 'Propellant mass', value: propKg, unit: 'kg' });
       };
 
       let last = 0;
@@ -1116,6 +1129,7 @@ const saveStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); 
 const solvedRaw = loadStore('lsp.labs.solved');
 const solvedByLab = new Map(Object.entries(solvedRaw).map(([id, arr]) => [id, new Set(Array.isArray(arr) ? arr : [])]));
 const notebookByLab = loadStore('lsp.labs.notebook');
+const notesByLab = loadStore('lsp.labs.notes');
 
 const catalogTour = () => createSpotlight([
   { target: '.lb-cat-head', title: 'Welcome to Lunar Science Labs!', body: 'I’m Lumi! These 5 interactive labs use real NASA LOLA terrain and JPL-checked physics so you can experiment like a mission engineer.', mood: 'happy' },
@@ -1185,6 +1199,15 @@ function openLab(id) {
   const stageCard = root.querySelector('[data-stage-card]');
   const ctrlCard = root.querySelector('[data-ctrl-card]');
 
+  const acad = LAB_ACADEMIC[lab.id];
+  const note = notesByLab[lab.id] || { student: '', course: '', hypothesis: '', conclusion: '' };
+  notesByLab[lab.id] = note;
+  const saveNote = () => saveStore('lsp.labs.notes', notesByLab);
+
+  let activeTab = 'explore';
+  let blindMode = false;
+  let sensorNoise = false;
+
   stageCard.innerHTML = `
     <div class="lb-head">
       <div><h2>${lab.title}</h2><p>${lab.sub}</p></div>
@@ -1194,24 +1217,157 @@ function openLab(id) {
         <button type="button" class="lb-btn is-primary" data-a="csv">${icon('download', 14)} Export CSV</button>
       </div>
     </div>
-    <div data-stage></div>
-    <div class="lb-notebook" data-nb></div>`;
+    <div class="lb-tabs" role="tablist" aria-label="Lab workspace tabs">
+      <button type="button" role="tab" data-tab="explore" class="is-on" aria-selected="true">1. Apparatus &amp; Explore</button>
+      <button type="button" role="tab" data-tab="experiment" aria-selected="false">2. Guided Experiment</button>
+      <button type="button" role="tab" data-tab="report" aria-selected="false">3. Analysis &amp; Report</button>
+    </div>
+    <div class="lb-sensor-bar">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" data-noise> Lab Sensors (±2% instrument noise)
+      </label>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="lb-blind-badge" data-blind-badge hidden>Blind Mode ON — readouts &amp; live math masked</span>
+        <button type="button" class="lb-btn" data-blind-toggle>Mask Readouts (Blind Gate)</button>
+      </div>
+    </div>
+    <div data-stage-wrap>
+      <div data-stage></div>
+    </div>
+    <div data-tab-panel="experiment" hidden>
+      <div class="lb-exp-part">
+        <h4>Part 1 · Controlled Data Collection</h4>
+        <p>Vary one independent variable across at least <b>4 trials</b> while holding other parameters constant. Recorded runs: <b data-trial-count>0</b> / 4.</p>
+        <button type="button" class="lb-btn is-ok" data-a="record-quick">${icon('plus', 14)} Record Trial to Notebook</button>
+      </div>
+      <div class="lb-exp-part">
+        <h4>Part 2 · Blind Prediction Gate</h4>
+        <p>Mask the live target readout, substitute your values into the physics equation by hand, and lock in your prediction before revealing the simulation result.</p>
+        <div class="lb-predict" data-predict style="margin-top:0">
+          <div class="lb-predict-hd"><h4>Predict → Lock &amp; Test → % Error</h4><span data-pred-lbl style="font:600 12px var(--lb-font);color:var(--lb-ink-2)"></span></div>
+          <div class="lb-predict-row">
+            <input type="number" step="any" placeholder="Enter your calculated prediction..." data-pred-in aria-label="Predicted value">
+            <button type="button" class="lb-btn is-primary" data-pred-btn>Lock &amp; Run Test</button>
+          </div>
+          <div class="lb-predict-res" data-pred-res hidden></div>
+        </div>
+      </div>
+      ${acad?.conceptCheck ? `<div class="lb-exp-part">
+        <h4>Part 3 · Pre-Lab Concept Check</h4>
+        <p class="lb-concept-q">${acad.conceptCheck.q}</p>
+        <div class="lb-concept-opts" data-cc>${acad.conceptCheck.options.map((o, idx) => `<button type="button" data-cc-i="${idx}">${o}</button>`).join('')}</div>
+        <p class="lb-concept-exp" data-cc-exp hidden>${acad.conceptCheck.explain}</p>
+      </div>` : ''}
+    </div>
+    <div data-tab-panel="report" hidden>
+      <div class="lb-notebook" data-nb style="margin-top:0"></div>
+      ${acad?.postLab?.length ? `<div class="lb-exp-part" style="margin-top:12px">
+        <h4>Post-Lab Analysis Questions (${acad.postLab.length})</h4>
+        <ol class="lb-cites" style="margin-bottom:0">${acad.postLab.map((q) => `<li>${q}</li>`).join('')}</ol>
+      </div>` : ''}
+      <details class="lb-details" style="margin-top:12px"><summary>Instructor Notes &amp; Answer Key (Teachers Only)</summary><div class="lb-details-body">
+        <p style="margin:0 0 6px;font-size:12.5px;color:var(--lb-ink-2)"><b>Core Equation:</b> <code>${lab.formula}</code></p>
+        ${acad?.conceptCheck ? `<p style="margin:0 0 6px;font-size:12.5px;color:var(--lb-ink-2)"><b>Concept Check Key:</b> ${acad.conceptCheck.options[acad.conceptCheck.answerIdx]} — ${acad.conceptCheck.explain}</p>` : ''}
+        ${acad ? `<p style="margin:0;font-size:12.5px;color:var(--lb-ink-2)"><b>Experimental Focus:</b> ${acad.question} (Vary <i>${acad.variables.ind}</i>, measure <i>${acad.variables.dep}</i>).</p>` : ''}
+      </div></details>
+    </div>`;
 
   ctrlCard.innerHTML = `
     <div class="lb-controls" data-ctrls></div>
     <div class="lb-challenges" data-challenges></div>
-    <details class="lb-details"><summary>Physics Model</summary><div class="lb-details-body"><div class="lb-formula">${lab.formula}</div></div></details>
+    <details class="lb-details" open><summary>Physics Model &amp; Live Math</summary><div class="lb-details-body">
+      <div class="lb-formula">${lab.formula}</div>
+      <div class="lb-live-eq" data-live-eq></div>
+      ${acad ? `<ul class="lb-vars"><li><b>Question:</b> ${acad.question}</li><li><b>Independent:</b> ${acad.variables.ind}</li><li><b>Dependent:</b> ${acad.variables.dep}</li><li><b>Controlled:</b> ${acad.variables.ctrl}</li></ul>` : ''}
+    </div></details>
     <details class="lb-details"><summary>Data &amp; Sources (${lab.citations.length})</summary><div class="lb-details-body"><ul class="lb-cites">${lab.citations.map((c) => `<li>${c}</li>`).join('')}</ul></div></details>`;
 
   const stageEl = stageCard.querySelector('[data-stage]');
+  const stageWrap = stageCard.querySelector('[data-stage-wrap]');
+  const expPanel = stageCard.querySelector('[data-tab-panel="experiment"]');
+  const repPanel = stageCard.querySelector('[data-tab-panel="report"]');
   const ctrlEl = ctrlCard.querySelector('[data-ctrls]');
   const chEl = ctrlCard.querySelector('[data-challenges]');
   const nbEl = stageCard.querySelector('[data-nb]');
+  const liveEqEl = ctrlCard.querySelector('[data-live-eq]');
+  const blindBtn = stageCard.querySelector('[data-blind-toggle]');
+  const blindBadge = stageCard.querySelector('[data-blind-badge]');
 
-  let currentSnap = [];
+  const syncBlindUi = () => {
+    stageEl.classList.toggle('is-blind-masked', blindMode);
+    ctrlCard.classList.toggle('is-blind-masked', blindMode);
+    if (blindBadge) blindBadge.hidden = !blindMode;
+    if (blindBtn) blindBtn.textContent = blindMode ? 'Reveal Readouts' : 'Mask Readouts (Blind Gate)';
+  };
+
+  const switchTab = (next) => {
+    activeTab = next;
+    stageCard.querySelectorAll('[data-tab]').forEach((b) => {
+      const on = b.dataset.tab === next;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    stageWrap.hidden = next === 'report';
+    expPanel.hidden = next !== 'experiment';
+    repPanel.hidden = next !== 'report';
+  };
+
+  stageCard.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  stageCard.querySelector('[data-noise]').addEventListener('change', (e) => { sensorNoise = e.target.checked; });
+  blindBtn.addEventListener('click', () => { blindMode = !blindMode; syncBlindUi(); });
+
+  stageCard.querySelectorAll('[data-cc-i]').forEach((btn) => btn.addEventListener('click', () => {
+    const pick = Number(btn.dataset.ccI);
+    const ans = acad.conceptCheck.answerIdx;
+    stageCard.querySelectorAll('[data-cc-i]').forEach((b, k) => {
+      b.classList.remove('is-right', 'is-wrong');
+      if (k === ans) b.classList.add('is-right');
+      else if (k === pick) b.classList.add('is-wrong');
+    });
+    stageCard.querySelector('[data-cc-exp]').hidden = false;
+  }));
+
+  let predTarget = { label: 'Output', value: 0, unit: '' };
+  const predIn = stageCard.querySelector('[data-pred-in]');
+  const predRes = stageCard.querySelector('[data-pred-res]');
+  stageCard.querySelector('[data-pred-btn]').addEventListener('click', () => {
+    const guess = Number(predIn.value);
+    if (!Number.isFinite(guess) || predIn.value.trim() === '') return;
+    if (blindMode) { blindMode = false; syncBlindUi(); }
+    const actual = predTarget.value;
+    const absErr = Math.abs(guess - actual);
+    const pctErr = Math.abs(actual) > 1e-6 ? (absErr / Math.abs(actual)) * 100 : (absErr === 0 ? 0 : 100);
+    const ok = pctErr <= 5;
+    predRes.hidden = false;
+    predRes.className = `lb-predict-res ${ok ? 'is-ok' : pctErr <= 15 ? 'is-warn' : 'is-bad'}`;
+    predRes.innerHTML = `Predicted <b>${guess} ${predTarget.unit}</b> vs. Actual <b>${actual.toFixed(2)} ${predTarget.unit}</b> — <b>${pctErr.toFixed(1)}% error</b> (${ok ? 'Within 5% tolerance!' : 'Check your equation substitution and try again.'})`;
+  });
+
+  const applySensorNoise = (cell) => {
+    if (!sensorNoise) return cell;
+    if (typeof cell === 'number') return Number((cell * (1 + (Math.random() * 0.04 - 0.02))).toPrecision(4));
+    const m = String(cell).match(/^(-?\d+(?:\.\d+)?)(.*)$/);
+    if (!m) return cell;
+    const val = Number(m[1]);
+    const dec = (m[1].split('.')[1] || '').length;
+    const noisy = val * (1 + (Math.random() * 0.04 - 0.02));
+    return `${noisy.toFixed(Math.min(4, dec))}${m[2]}`;
+  };
+
+  let currentSnap = [], plotX = 0, plotY = Math.max(1, lab.notebookCols.length - 1), fitType = 'linear';
   const recorded = Array.isArray(notebookByLab[lab.id]) ? notebookByLab[lab.id] : [];
   notebookByLab[lab.id] = recorded;
+  const recordCurrentRun = () => {
+    if (!currentSnap.length) return;
+    recorded.push(currentSnap.map(applySensorNoise));
+    saveStore('lsp.labs.notebook', notebookByLab);
+    renderNb();
+  };
+  stageCard.querySelector('[data-a="record-quick"]')?.addEventListener('click', recordCurrentRun);
+
   const renderNb = () => {
+    const tc = stageCard.querySelector('[data-trial-count]');
+    if (tc) tc.textContent = String(recorded.length);
     nbEl.innerHTML = `
       <div class="lb-nb-head">
         <h3>Lab Notebook · ${recorded.length} ${recorded.length === 1 ? 'run' : 'runs'}</h3>
@@ -1220,14 +1376,34 @@ function openLab(id) {
           ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">Download CSV</button><button type="button" class="lb-btn" data-a="nb-clear">Clear</button>' : ''}
         </div>
       </div>
-      ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${recorded.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`;
-    nbEl.querySelector('[data-a="record"]')?.addEventListener('click', () => {
-      if (currentSnap.length) {
-        recorded.push([...currentSnap]);
-        saveStore('lsp.labs.notebook', notebookByLab);
-        renderNb();
-      }
-    });
+      <div class="lb-nb-fields">
+        <div class="lb-nb-meta">
+          <div><label>Student Name</label><input type="text" data-n="student" placeholder="Name" value="${note.student || ''}"></div>
+          <div><label>Course / Period</label><input type="text" data-n="course" placeholder="AP Physics / Astro 101" value="${note.course || ''}"></div>
+        </div>
+        <div><label>Hypothesis</label><textarea rows="2" data-n="hypothesis" placeholder="If [independent variable] changes, then [dependent variable] will... because...">${note.hypothesis || ''}</textarea></div>
+      </div>
+      ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${recorded.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <div class="lb-plotter">
+          <div class="lb-plot-ctrl">
+            <span>Plot X:</span><select data-px>${lab.notebookCols.map((c, i) => `<option value="${i}" ${i === plotX ? 'selected' : ''}>${c}</option>`).join('')}</select>
+            <span>Y:</span><select data-py>${lab.notebookCols.map((c, i) => `<option value="${i}" ${i === plotY ? 'selected' : ''}>${c}</option>`).join('')}</select>
+            <span>Fit:</span><select data-pfit>
+              <option value="linear" ${fitType === 'linear' ? 'selected' : ''}>Linear (y = mx + b)</option>
+              <option value="quadratic" ${fitType === 'quadratic' ? 'selected' : ''}>Quadratic (y = ax² + bx + c)</option>
+              <option value="power" ${fitType === 'power' ? 'selected' : ''}>Power Law (y = a·x^k)</option>
+            </select>
+          </div>
+          ${renderScatterPlot(lab.notebookCols, recorded, plotX, plotY, fitType)}
+        </div>` : ''}
+      <div class="lb-nb-fields">
+        <div><label>Conclusion &amp; Error Analysis</label><textarea rows="2" data-n="conclusion" placeholder="Summarize what your data showed, whether your hypothesis was supported, and sources of error...">${note.conclusion || ''}</textarea></div>
+      </div>`;
+    nbEl.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('input', () => { note[inp.dataset.n] = inp.value; saveNote(); }));
+    nbEl.querySelector('[data-px]')?.addEventListener('change', (e) => { plotX = Number(e.target.value); renderNb(); });
+    nbEl.querySelector('[data-py]')?.addEventListener('change', (e) => { plotY = Number(e.target.value); renderNb(); });
+    nbEl.querySelector('[data-pfit]')?.addEventListener('change', (e) => { fitType = e.target.value; renderNb(); });
+    nbEl.querySelector('[data-a="record"]')?.addEventListener('click', recordCurrentRun);
     nbEl.querySelector('[data-a="nb-clear"]')?.addEventListener('click', () => {
       recorded.length = 0;
       saveStore('lsp.labs.notebook', notebookByLab);
@@ -1258,7 +1434,16 @@ function openLab(id) {
 
   lab.renderStage(stageEl);
   lab.renderControls(ctrlEl);
-  lab.bind(stageEl, ctrlEl, { setChallenges, setSnap: (row) => { currentSnap = row; } });
+  lab.bind(stageEl, ctrlEl, {
+    setChallenges,
+    setSnap: (row) => { currentSnap = row; },
+    setEquation: (txt) => { if (liveEqEl) liveEqEl.textContent = txt; },
+    setPrediction: (t) => {
+      predTarget = t;
+      const lbl = stageCard.querySelector('[data-pred-lbl]');
+      if (lbl) lbl.textContent = `Target: ${t.label} (${t.unit})`;
+    },
+  });
 
   stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => { lab.reset(); openLab(lab.id); });
   stageCard.querySelector('[data-a="print"]').addEventListener('click', () => {
