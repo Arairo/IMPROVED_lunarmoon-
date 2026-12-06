@@ -151,7 +151,7 @@ test/                       automated tests
 
 ## How to cite
 
-Rasyid, A. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435110
+Rasyid, A., &amp; Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435110
 
 To cite the software in general (all versions, always the latest): https://doi.org/10.5281/zenodo.24435109. GitHub's "Cite this repository" button gives the same in other formats (from `CITATION.cff`).
 

@@ -7,6 +7,11 @@
       "name": "Rasyid, Ammar",
       "affiliation": "Universiti Tenaga Nasional (UNITEN)",
       "orcid": "0009-0003-0437-2119"
+    },
+    {
+      "name": "Biswal, Pratyush Kumar",
+      "affiliation": "Tift County High School",
+      "orcid": "0009-0008-9553-7201"
     }
   ],
   "license": "MIT",
@@ -29,11 +34,6 @@
     {
       "name": "Team Dell Monitors (NASA Space Apps Challenge 2026, Kuala Lumpur)",
       "type": "ProjectMember"
-    },
-    {
-      "name": "Biswal, Pratyush Kumar",
-      "type": "ProjectMember",
-      "affiliation": "Team Dell Monitors (NASA Space Apps Challenge 2026, Kuala Lumpur)"
     },
     {
       "name": "Khairul Azlan, Muhammad Nawfal bin",
