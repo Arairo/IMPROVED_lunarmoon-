@@ -1106,7 +1106,12 @@ const workEl = root.querySelector('[data-workspace]');
 const allLabsBtn = root.querySelector('[data-all-labs]');
 
 let activeLab = null, activeTour = null, catFilter = 'all';
-const solvedByLab = new Map();
+const loadStore = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
+const saveStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const solvedRaw = loadStore('lsp.labs.solved');
+const solvedByLab = new Map(Object.entries(solvedRaw).map(([id, arr]) => [id, new Set(Array.isArray(arr) ? arr : [])]));
+const notebookByLab = loadStore('lsp.labs.notebook');
 
 const catalogTour = () => createSpotlight([
   { target: '.lb-cat-head', title: 'Welcome to Lunar Science Labs!', body: 'I’m Lumi! These 5 interactive labs use real NASA LOLA terrain and JPL-checked physics so you can experiment like a mission engineer.', mood: 'happy' },
@@ -1199,19 +1204,29 @@ function openLab(id) {
   const nbEl = stageCard.querySelector('[data-nb]');
 
   let currentSnap = [];
-  const recorded = [];
+  const recorded = Array.isArray(notebookByLab[lab.id]) ? notebookByLab[lab.id] : [];
+  notebookByLab[lab.id] = recorded;
   const renderNb = () => {
     nbEl.innerHTML = `
       <div class="lb-nb-head">
         <h3>Lab Notebook · ${recorded.length} ${recorded.length === 1 ? 'run' : 'runs'}</h3>
         <div class="lb-nb-acts">
           <button type="button" class="lb-btn is-ok" data-a="record">${icon('plus', 14)} Record Run</button>
-          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">Download CSV</button>' : ''}
+          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">Download CSV</button><button type="button" class="lb-btn" data-a="nb-clear">Clear</button>' : ''}
         </div>
       </div>
       ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${recorded.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`;
     nbEl.querySelector('[data-a="record"]')?.addEventListener('click', () => {
-      if (currentSnap.length) { recorded.push([...currentSnap]); renderNb(); }
+      if (currentSnap.length) {
+        recorded.push([...currentSnap]);
+        saveStore('lsp.labs.notebook', notebookByLab);
+        renderNb();
+      }
+    });
+    nbEl.querySelector('[data-a="nb-clear"]')?.addEventListener('click', () => {
+      recorded.length = 0;
+      saveStore('lsp.labs.notebook', notebookByLab);
+      renderNb();
     });
     nbEl.querySelector('[data-a="nb-csv"]')?.addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}-notebook.csv`, [lab.notebookCols, ...recorded]));
   };
@@ -1221,7 +1236,14 @@ function openLab(id) {
   solvedByLab.set(lab.id, solved);
 
   const setChallenges = (items) => {
-    items.forEach((x, idx) => { if (x.done) solved.add(x.title || idx); });
+    let added = false;
+    items.forEach((x, idx) => {
+      const key = x.title || idx;
+      if (x.done && !solved.has(key)) { solved.add(key); added = true; }
+    });
+    if (added) {
+      saveStore('lsp.labs.solved', Object.fromEntries([...solvedByLab.entries()].map(([k, v]) => [k, [...v]])));
+    }
     const merged = items.map((x, idx) => ({ ...x, done: x.done || solved.has(x.title || idx) }));
     const doneCount = merged.filter((x) => x.done).length;
     chEl.innerHTML = `
