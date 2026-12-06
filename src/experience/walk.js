@@ -18,7 +18,7 @@ import { planFlight, flightPath, phaseTimes, siteDirection, moonState, LAUNCH_SI
 import { flightTimeline } from './flightPacing.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 import { moonFixedState } from '../core/ephemeris.js';
-import { reducedMotion, efficient, setEfficient } from '../ui/motion.js';
+import { reducedMotion, efficient, bindEfficientButton } from '../ui/motion.js';
 const moonThumbs = () => import('../scene/moonThumb.js');
 
 const DAY = 86400000;
@@ -486,9 +486,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
   });
   root.querySelector('[data-a="theme"]').addEventListener('click', onToggleTheme);
   root.querySelector('[data-a="sound"]').addEventListener('click', () => onToggleSound?.());
-  const effBtn = root.querySelector('[data-a="efficient"]');
-  effBtn.addEventListener('click', () => setEfficient(!efficient()));
-  window.addEventListener('lsp-efficient', () => effBtn.setAttribute('aria-pressed', String(efficient())));
+  bindEfficientButton(root.querySelector('[data-a="efficient"]'));
   syncSoundLabels();
 
   backBtn.addEventListener('click', () => go(st.step - 1));

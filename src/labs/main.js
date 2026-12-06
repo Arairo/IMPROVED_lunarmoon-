@@ -1,4 +1,8 @@
 import './labs.css';
+import '../ui/efficient.css';
+import { bindEfficientButton } from '../ui/motion.js';
+import { mountMission, missionStars, missionDone } from './challenge.js';
+import { SOLAR_MISSION, HORIZON_MISSION, MONTHS } from './missions.js';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
@@ -75,6 +79,8 @@ function labSolar() {
 
   return {
     id: 'solar',
+    state: s,
+    mission: SOLAR_MISSION,
     category: 'energy',
     level: 'High School',
     time: '10–15 min',
@@ -110,30 +116,30 @@ function labSolar() {
           <div class="lb-stat"><small>Sun elevation</small><b data-v="el"></b></div>
           <div class="lb-stat"><small>cos(incidence)</small><b data-v="cos"></b></div>
           <div class="lb-stat" data-st="w"><small>Array output</small><b data-v="w"></b></div>
-          <div class="lb-stat"><small>Vertical vs Horiz.</small><b data-v="ratio"></b></div>
+          <div class="lb-stat" data-ctl="ratio"><small>Vertical vs Horiz.</small><b data-v="ratio"></b></div>
         </div>`;
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="lat">
           <div class="lb-field-top"><label for="l1Lat">Landing latitude</label><output data-o="lat"></output></div>
           <input id="l1Lat" type="range" min="-90" max="0" step="1" value="${s.latDeg}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="mode">
           <div class="lb-field-top"><span>Solar array orientation</span></div>
           <div class="lb-seg" data-seg="mode">
-            ${[['vertical_tracking', 'Vertical tracking'], ['horizontal', 'Horizontal'], ['vertical_fixed', 'Fixed vertical'], ['two_axis', 'Two-axis']].map(([k, lbl]) => `<button type="button" data-val="${k}" class="${s.mode === k ? 'is-on' : ''}">${lbl}</button>`).join('')}
+            ${[['vertical_tracking', 'Vertical tracking'], ['horizontal', 'Horizontal'], ['fixed_vertical', 'Fixed vertical'], ['two_axis', 'Two-axis']].map(([k, lbl]) => `<button type="button" data-val="${k}" class="${s.mode === k ? 'is-on' : ''}">${lbl}</button>`).join('')}
           </div>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="area">
           <div class="lb-field-top"><label for="l1Area">Panel area (m²)</label><output data-o="area"></output></div>
           <input id="l1Area" type="range" min="0.5" max="6" step="0.5" value="${s.areaM2}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="eff">
           <div class="lb-field-top"><label for="l1Eff">Solar cell efficiency (%)</label><output data-o="eff"></output></div>
           <input id="l1Eff" type="range" min="10" max="40" step="1" value="${s.effPct}">
         </div>
-        <label class="lb-toggle"><input type="checkbox" id="l1Ghost" ${s.compareGhost ? 'checked' : ''}> Compare Vertical Tracking vs. Horizontal curve</label>`;
+        <label class="lb-toggle" data-ctl="ghost"><input type="checkbox" id="l1Ghost" ${s.compareGhost ? 'checked' : ''}> Compare Vertical Tracking vs. Horizontal curve</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
@@ -255,6 +261,13 @@ function labSolar() {
           { done: Math.abs(s.latDeg) <= 10 && s.mode === 'horizontal' && p.watts >= 400, title: '3. Contrast with the Equator', text: 'Move near the equator (≤ 10°) with a Horizontal panel to see why Apollo 11 used flat arrays.' },
         ]);
         ctx.setSnap([`${s.latDeg}°`, PANEL_MODES[s.mode].label.split(' ')[0], `${sunEl.toFixed(1)}°`, `${(cos * 100).toFixed(0)}%`, `${Math.round(p.watts)} W`]);
+        // Average over the whole Sun cycle (the same 5° steps as the curve), for the mission.
+        let sum = 0, n = 0;
+        for (let a = 0; a < 360; a += 5) {
+          const e = sunElForLat(s.latDeg, a);
+          sum += e > -0.25 ? solarPower({ sunElDeg: Math.max(0, e), sunAzDeg: a, horizonElDeg: -2, sunDistM: 149597870700 }, cfg(s.mode)).watts : 0; n++;
+        }
+        ctx.setMetrics?.({ watts: p.watts, avgW: sum / n, mode: s.mode, latDeg: s.latDeg, areaM2: s.areaM2 });
       };
 
       const step = () => {
@@ -301,11 +314,15 @@ function labSolar() {
 // LAB 2: Horizons, Shadows & Mast Height
 // =============================================================================
 function labHorizon() {
-  const def = { siteId: 'ridge', mastM: 2, dayOffset: 0, show2mGhost: true, playing: false };
+  const def = { siteId: 'ridge', mastM: 2, dayOffset: 0, month: 2, show2mGhost: true, playing: false };
   const s = { ...def };
   let raf = 0;
+  // The 30 days studied start on the 1st of the chosen month of 2027 (season matters at the pole).
+  const startMs = () => Date.UTC(2027, s.month, 1, 12);
   return {
     id: 'horizon',
+    state: s,
+    mission: HORIZON_MISSION,
     category: 'optics',
     level: 'High School',
     time: '15 min',
@@ -346,15 +363,19 @@ function labHorizon() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="month">
+          <div class="lb-field-top"><label for="l2Month">Month (2027)</label></div>
+          <select id="l2Month">${MONTHS.map((m, i) => `<option value="${i}" ${s.month === i ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        </div>
+        <div class="lb-field" data-ctl="site">
           <div class="lb-field-top"><label for="l2Site">Landing site</label></div>
           <select id="l2Site">${LAB_SITES.map((x) => `<option value="${x.id}" ${s.siteId === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="mast">
           <div class="lb-field-top"><label for="l2Mast">Mast height (m)</label><output data-o="mast"></output></div>
           <input id="l2Mast" type="range" min="0.5" max="50" step="0.5" value="${s.mastM}">
         </div>
-        <label class="lb-toggle"><input type="checkbox" id="l2Ghost" ${s.show2mGhost ? 'checked' : ''}> Show 2 m baseline horizon (dashed)</label>`;
+        <label class="lb-toggle" data-ctl="ghost"><input type="checkbox" id="l2Ghost" ${s.show2mGhost ? 'checked' : ''}> Show 2 m baseline horizon (dashed)</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
@@ -365,13 +386,13 @@ function labHorizon() {
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
         const cfg = { ...DEFAULT_CONFIG, mastHeightM: s.mastM };
         if (site.id !== baseId) { baseId = site.id; baseCtx = prepareSite(site, null, { ...DEFAULT_CONFIG, mastHeightM: 2 }); }
-        const key = `${site.id}|${s.mastM}`;
+        const key = `${site.id}|${s.mastM}|${s.month}`;
         if (key !== cachedKey) {
           cachedKey = key;
           cachedCtx = prepareSite(site, null, cfg);
-          cachedScan = scanWindow(cachedCtx, BASE_MS, 30, cfg);
+          cachedScan = scanWindow(cachedCtx, startMs(), 30, cfg);
         }
-        const ms = BASE_MS + s.dayOffset * DAY;
+        const ms = startMs() + s.dayOffset * DAY;
         const ev = evaluate(ms, cachedCtx, cfg, { withDsn: false });
 
         ctrl.querySelector('[data-o="mast"]').textContent = `${s.mastM.toFixed(1)} m`;
@@ -447,6 +468,7 @@ function labHorizon() {
           { done: s.siteId === 'shackleton' && cachedScan.stats.litFraction === 0, title: '3. Permanent Shadow', text: 'Inspect Shackleton crater floor to verify 0% sunlight (cold trap for water ice).' },
         ]);
         ctx.setSnap([site.short || site.name, `${s.mastM} m`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(ev.sun.fraction * 100)}%`, `${Math.round(cachedScan.stats.litFraction * 100)}%`]);
+        ctx.setMetrics?.({ siteId: site.id, mastM: s.mastM, month: s.month, litFraction: cachedScan.stats.litFraction, longestDarkH: cachedScan.stats.longestDarkH });
       };
 
       const step = () => {
@@ -466,6 +488,7 @@ function labHorizon() {
       });
       scrub.addEventListener('input', () => { stopPlay(); s.dayOffset = Number(scrub.value); update(); });
       ctrl.querySelector('#l2Site').addEventListener('change', (e) => { s.siteId = e.target.value; update(); });
+      ctrl.querySelector('#l2Month').addEventListener('change', (e) => { s.month = Number(e.target.value); update(); });
       ctrl.querySelector('#l2Mast').addEventListener('input', (e) => { s.mastM = Number(e.target.value); update(); });
       ctrl.querySelector('#l2Ghost').addEventListener('change', (e) => { s.show2mGhost = e.target.checked; update(); });
       update();
@@ -1085,6 +1108,7 @@ root.innerHTML = `
     <div class="lb-actions">
       <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
       <button type="button" class="lb-chip is-lumi" data-tour-btn>${icon('route', 14)} Lumi Tour</button>
+      <button type="button" class="lb-chip lb-icon-btn" data-eff-btn>${icon('zap', 15)}</button>
       <button type="button" class="lb-chip lb-icon-btn" data-theme-btn aria-label="Toggle light or dark theme" title="Light / dark"></button>
       <a class="lb-chip" href="./#beginner">Beginner</a>
       <a class="lb-chip" href="./#pro">Pro Planner</a>
@@ -1097,6 +1121,7 @@ root.innerHTML = `
   </main>`;
 
 applyTheme(document.documentElement.dataset.theme || 'dark');
+bindEfficientButton(root.querySelector('[data-eff-btn]'));
 root.querySelector('[data-theme-btn]').addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
@@ -1157,10 +1182,10 @@ function openCatalog() {
       <button type="button" class="lb-card" data-lab="${l.id}">
         <div class="lb-card-thumb">${l.thumb}<span class="lb-card-lvl">${l.level}</span></div>
         <div class="lb-card-body">
-          <small>${l.kicker}</small>
+          <small>${l.kicker}${l.mission ? ' · <span class="lb-card-mission">Mission</span>' : ''}</small>
           <h3>${l.title}</h3>
-          <p>${l.sub}</p>
-          <div class="lb-card-foot"><span class="lb-card-meta">${l.time}</span><span class="lb-card-go">Open Lab →</span></div>
+          <p>${l.mission ? `<b>${l.mission.question}</b>` : l.sub}</p>
+          <div class="lb-card-foot"><span class="lb-card-meta">${l.time}${l.mission ? ` · <span class="lb-stars" aria-label="${missionStars(l.id)} of ${2 * l.mission.levels.length} stars">${'★'.repeat(missionStars(l.id))}${'☆'.repeat(2 * l.mission.levels.length - missionStars(l.id))}</span>` : ''}</span><span class="lb-card-go">${l.mission ? (missionDone(l.id) ? 'Play again →' : 'Start mission →') : 'Open Lab →'}</span></div>
         </div>
       </button>`).join('')}
     </div>`;
@@ -1183,7 +1208,7 @@ function openLab(id) {
 
   stageCard.innerHTML = `
     <div class="lb-head">
-      <div><h2>${lab.title}</h2><p>${lab.sub}</p></div>
+      <div><h2>${lab.title}</h2>${lab.mission ? '' : `<p>${lab.sub}</p>`}</div>
       <div class="lb-head-acts">
         <button type="button" class="lb-btn" data-a="reset">${icon('reset', 14)} Reset</button>
         <button type="button" class="lb-btn" data-a="print">${icon('print', 14)} Print Report</button>
@@ -1194,8 +1219,9 @@ function openLab(id) {
     <div class="lb-notebook" data-nb></div>`;
 
   ctrlCard.innerHTML = `
+    ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
     <div class="lb-controls" data-ctrls></div>
-    <div class="lb-challenges" data-challenges></div>
+    ${lab.mission ? '' : '<div class="lb-challenges" data-challenges></div>'}
     <details class="lb-details"><summary>Physics Model</summary><div class="lb-details-body"><div class="lb-formula">${lab.formula}</div></div></details>
     <details class="lb-details"><summary>Data &amp; Sources (${lab.citations.length})</summary><div class="lb-details-body"><ul class="lb-cites">${lab.citations.map((c) => `<li>${c}</li>`).join('')}</ul></div></details>`;
 
@@ -1237,6 +1263,7 @@ function openLab(id) {
   solvedByLab.set(lab.id, solved);
 
   const setChallenges = (items) => {
+    if (!chEl) return; // mission labs use the challenge engine instead
     let added = false;
     items.forEach((x, idx) => {
       const key = x.title || idx;
@@ -1252,9 +1279,19 @@ function openLab(id) {
       ${merged.map((x) => `<div class="lb-ch ${x.done ? 'is-done' : ''}"><b>${icon(x.done ? 'check' : 'sparkles', 14)} ${x.title}</b><span>${x.text}</span></div>`).join('')}`;
   };
 
+  // Mission labs (src/labs/challenge.js): brief, predict, three levels, explain, debrief.
+  // relaunch() re-opens the lab with some state preset at the start of a level.
   lab.renderStage(stageEl);
   lab.renderControls(ctrlEl);
-  lab.bind(stageEl, ctrlEl, { setChallenges, setSnap: (row) => { currentSnap = row; } });
+  // On narrow screens the cards stack, so the mission goes on top of the simulation:
+  // the question comes first, the controls stay below it.
+  const missionHost = ctrlCard.querySelector('[data-mission]');
+  if (missionHost && window.matchMedia?.('(max-width: 960px)').matches) stageCard.querySelector('.lb-head').after(missionHost);
+  const mission = lab.mission ? mountMission({
+    lab, host: missionHost, ctrlEl, stageEl,
+    relaunch: (partial) => { lab.cleanup?.(); Object.assign(lab.state, partial); openLab(lab.id); },
+  }) : null;
+  lab.bind(stageEl, ctrlEl, { setChallenges, setSnap: (row) => { currentSnap = row; }, setMetrics: (x) => mission?.setMetrics(x) });
 
   stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => { lab.reset(); openLab(lab.id); });
   stageCard.querySelector('[data-a="print"]').addEventListener('click', () => {
