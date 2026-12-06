@@ -218,6 +218,14 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
             <p>The full planner: 3D Moon, LOLA terrain horizons, power, DSN links and scenario comparison.</p>
             <span class="xp-go">Open planner →</span>
           </button>
+          <a class="xp-mode xp-mode-labs" href="./labs.html">
+            <div class="xp-mode-icon" style="background:linear-gradient(135deg,#30d158,#0fb5ae)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>
+            </div>
+            <h3>Classroom Labs</h3>
+            <p>Twelve hands-on physics labs: solar panels, shadows, orbits, gravity and more, on the same NASA data.</p>
+            <span class="xp-go">Open the Labs →</span>
+          </a>
         </div>
       </div>
       <button type="button" class="xp-tourlink">About this project</button>
@@ -304,7 +312,9 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
       cta.style.display = 'none';
       el.classList.add('is-choosing');
       modes.classList.add('is-open');
-      modes.querySelector('.xp-mode')?.focus();
+      modes.querySelector('.xp-mode')?.focus({ preventScroll: true });
+      // All three choices on screen, even on a short laptop or a phone.
+      setTimeout(() => modes.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' }), 120);
     }, 260);
   };
 

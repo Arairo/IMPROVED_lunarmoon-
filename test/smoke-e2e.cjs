@@ -251,6 +251,30 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return `${verdict.slice(0, 60)}… · Terrain 3D: ${sum.slice(0, 50)}…`;
   });
 
+  await check('Classroom Labs: a mission runs brief → predict → level → explain, with controls unlocked level by level', async () => {
+    const { ctx, page, errors } = await open(browser, '');
+    await page.goto(BASE.replace(/\/?$/, '/') + 'labs.html#lab=solar', { waitUntil: 'load' });
+    await page.waitForSelector('[data-m="to-predict"]');
+    assert(await page.$eval('.lb-controls', (e) => e.classList.contains('lb-locked')), 'controls locked before the prediction');
+    await page.click('[data-m="to-predict"]');
+    await page.click('[data-pred="flat"]');
+    await page.waitForSelector('[data-live]');
+    const shown = await page.$$eval('[data-ctl]', (e) => e.filter((x) => !x.hidden).map((x) => x.dataset.ctl).join(','));
+    assert(shown === 'mode', `level 1 shows only the panel orientation, got ${shown}`);
+    await page.click('[data-seg="mode"] [data-val="vertical_tracking"]');
+    await page.waitForSelector('[data-m="lock"]');
+    await page.click('[data-m="lock"]');
+    await page.click('[data-ex="0"]');
+    await page.waitForSelector('[data-m="next"]');
+    await page.click('[data-m="next"]');
+    await page.waitForFunction(() => /Level 2 of 3/.test(document.querySelector('.lm-level')?.textContent || ''));
+    const scroll = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert(scroll[0] <= scroll[1], `no sideways scroll ${scroll}`);
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return 'level 1 solved, level 2 open';
+  });
+
   await check('Efficient mode: remembered, no animations or transitions', async () => {
     const { ctx, page, errors } = await open(browser, '#pro&id=ridge');
     await page.waitForSelector('[data-x="settings"]');

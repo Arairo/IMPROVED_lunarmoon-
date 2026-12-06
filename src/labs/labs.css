@@ -324,6 +324,12 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
 
 @media (max-width: 960px) {
   .lb-wrap { grid-template-columns: 1fr; }
+  /* Phones and tablets: the header buttons wrap under the title instead of widening the page. */
+  .lb-head { flex-wrap: wrap; }
+  .lb-head-acts { flex-shrink: 1; flex-wrap: wrap; }
+  .lb-stage-card, .lb-ctrl-card { min-width: 0; }
+  /* The mission panel moves above the simulation (driven from openLab). */
+  .lb-stage-card > .lb-mission { margin-bottom: 14px; }
 }
 
 @media print {
@@ -341,3 +347,53 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
   .lb-details { display: block; }
   .lb-details:not([open]) .lb-details-body { display: block !important; }
 }
+
+/* ---- Mission panel (src/labs/challenge.js): brief, predict, levels, explain, debrief ---- */
+.lb-mission { display: grid; gap: 10px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--lb-line); }
+.lm-head { display: flex; justify-content: space-between; align-items: center; }
+.lm-kicker { display: inline-flex; align-items: center; gap: 6px; font: 700 11.5px var(--lb-font); letter-spacing: .06em; text-transform: uppercase; color: var(--lb-gold-ink); }
+.lm-step { display: inline-flex; gap: 5px; }
+.lm-step i { width: 8px; height: 8px; border-radius: 50%; background: var(--lb-surface-3); }
+.lm-step i.is-done { background: var(--lb-ok); }
+.lm-step i.is-on { background: var(--lb-sun); box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.25); }
+.lm-q { margin: 2px 0 0; font: 700 17px/1.35 var(--lb-font); color: var(--lb-ink); }
+.lm-ctx { margin: 0; font: 400 13.5px/1.5 var(--lb-font); color: var(--lb-ink-2); }
+.lm-card { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--lb-line-strong); background: var(--lb-surface-2); }
+.lm-card > b { display: flex; align-items: center; gap: 6px; font: 700 13.5px var(--lb-font); color: var(--lb-ink); }
+.lm-card p { margin: 6px 0 0; font: 400 13px/1.5 var(--lb-font); color: var(--lb-ink-2); }
+.lm-level small { font: 700 11px var(--lb-font); letter-spacing: .05em; text-transform: uppercase; color: var(--lb-accent); }
+.lm-level h4 { margin: 2px 0 0; font: 700 15px var(--lb-font); color: var(--lb-ink); }
+.lm-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.lm-opts.lm-col { flex-direction: column; }
+.lm-opt { text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--lb-line-strong); background: var(--lb-surface); color: var(--lb-ink); font: 500 13px/1.35 var(--lb-font); cursor: pointer; }
+.lm-opt:hover { border-color: var(--lb-accent); }
+.lm-opt.is-right { border-color: var(--lb-ok); background: rgba(48, 209, 88, 0.12); }
+.lm-opt.is-wrong { border-color: var(--lb-bad); background: rgba(255, 69, 58, 0.1); }
+.lm-note { font-size: 12px !important; color: var(--lb-ink-3) !important; }
+.lm-go { margin-top: 10px; }
+.lm-live { margin-top: 10px; display: grid; gap: 6px; }
+.lm-live small { font: 500 12px var(--lb-font); color: var(--lb-ink-3); }
+.lm-bar { height: 8px; border-radius: 999px; background: var(--lb-surface-3); overflow: hidden; }
+.lm-bar span { display: block; height: 100%; background: var(--lb-sun); transition: width .25s ease; }
+.lm-bar.is-ok span { background: var(--lb-ok); }
+.lm-score b { color: var(--lb-ink); }
+.lm-pass { display: flex; align-items: center; gap: 6px; font: 650 13px var(--lb-font); color: var(--lb-ok-ink); }
+.lm-hint-row { margin-top: 6px; }
+.lm-linkbtn { border: 0; background: none; padding: 0; color: var(--lb-accent); font: 600 12.5px var(--lb-font); cursor: pointer; }
+.lm-hint { font-style: italic; }
+.lm-fb { font-weight: 500; }
+.lm-fb.is-right { color: var(--lb-ok-ink) !important; }
+.lm-fb.is-wrong { color: var(--lb-bad-ink) !important; }
+.lm-recap summary, .lm-teacher summary { cursor: pointer; font: 600 12.5px var(--lb-font); color: var(--lb-ink-3); }
+.lm-recap ul, .lm-found { margin: 6px 0 0; padding-left: 18px; font: 400 12.5px/1.5 var(--lb-font); color: var(--lb-ink-2); }
+.lm-debrief { border-color: rgba(255, 179, 0, 0.45); background: linear-gradient(180deg, rgba(255, 179, 0, 0.08), var(--lb-surface-2)); }
+.lm-debrief > b { color: var(--lb-gold-ink); }
+.lm-answer { font: 600 14px/1.5 var(--lb-font) !important; color: var(--lb-ink) !important; }
+.lm-pred.is-right b { color: var(--lb-ok-ink); }
+.lm-real a { color: var(--lb-accent); }
+.lm-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.lm-acts a { text-decoration: none; }
+/* Controls stay hidden until the prediction is made; the brief invites the start. */
+.lb-controls.lb-locked { display: none; }
+.lb-card-mission { color: var(--lb-gold-ink); }
+.lb-stars { color: var(--lb-gold-ink); letter-spacing: 1px; }
