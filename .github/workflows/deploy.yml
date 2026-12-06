@@ -51,6 +51,7 @@ jobs:
           npx vite preview --port 4174 --strictPort &
           for i in $(seq 60); do curl -sf "http://localhost:4174${BASE_PATH}" > /dev/null && break; sleep 1; done
           node test/smoke-e2e.cjs "http://localhost:4174${BASE_PATH}"
+          node test/labs-e2e.cjs "http://localhost:4174${BASE_PATH}"
       # Uploaded only after the tests above passed on these same files.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.event_name != 'pull_request'

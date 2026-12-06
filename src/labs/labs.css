@@ -21,7 +21,7 @@ html[data-theme='dark'] {
   --lb-ink-2: #c7cad4;
   --lb-ink-3: #8e95a6;
   --lb-accent: #38bdf8;
-  --lb-accent-fill: #0284c7;
+  --lb-accent-fill: #0369a1;
   --lb-accent-soft: rgba(56, 189, 248, 0.14);
   --lb-gold-ink: #fbbf24;
   --lb-ok-ink: #4ade80;
@@ -54,6 +54,7 @@ html[data-theme='light'] {
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-ink); font-family: var(--lb-font); -webkit-font-smoothing: antialiased; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--lb-accent); outline-offset: 2px; }
 
 .lb-top {
   position: sticky; top: 0; z-index: 20;
@@ -203,7 +204,7 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
 .lb-ch.is-done b { color: var(--lb-ok-ink); }
 
 /* Lab Notebook Data Table */
-.lb-notebook { margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: var(--lb-surface-2); border: 1px solid var(--lb-line); }
+.lb-notebook { margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: var(--lb-surface-2); border: 1px solid var(--lb-line); overflow-x: auto; }
 .lb-nb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .lb-nb-head h3 { margin: 0; font: 700 12px var(--lb-font); letter-spacing: .04em; text-transform: uppercase; color: var(--lb-ink-3); }
 .lb-nb-acts { display: flex; align-items: center; gap: 8px; }
@@ -387,18 +388,34 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
 .lb-concept-opts button.is-wrong { background: rgba(255, 69, 58, 0.14); border-color: rgba(255, 69, 58, 0.5); color: var(--lb-bad-ink); }
 .lb-concept-exp { margin: 8px 0 0; font: 400 12px/1.45 var(--lb-font); color: var(--lb-ink-2); }
 
-/* 3-Tab PhET Workspace, Blind Gate & Sensor Noise */
+/* 4-Tab Classroom Guide, Track Pills, Teacher Modal & Sensor Noise */
 .lb-tabs {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px;
-  margin-bottom: 14px; border-radius: 14px; background: var(--lb-surface-2); border: 1px solid var(--lb-line);
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px;
+  margin-bottom: 12px; border-radius: 13px; background: var(--lb-surface-2); border: 1px solid var(--lb-line);
 }
 .lb-tabs button {
-  padding: 8px 10px; border-radius: 10px; border: 0; background: transparent;
-  color: var(--lb-ink-2); font: 650 12.5px var(--lb-font); cursor: pointer;
+  padding: 7px 6px; border-radius: 9px; border: 0; background: transparent;
+  color: var(--lb-ink-2); font: 650 12px var(--lb-font); cursor: pointer; white-space: nowrap;
   transition: background-color .15s, color .15s;
 }
 .lb-tabs button:hover { color: var(--lb-ink); }
 .lb-tabs button.is-on { background: var(--lb-accent-fill); color: #fff; }
+
+.lb-track-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px;
+}
+.lb-pill-seg {
+  display: inline-flex; padding: 3px; border-radius: 999px;
+  background: var(--lb-surface-2); border: 1px solid var(--lb-line-strong);
+}
+.lb-pill-seg button {
+  padding: 4px 11px; border-radius: 999px; border: 0; background: transparent;
+  color: var(--lb-ink-2); font: 650 11.5px var(--lb-font); cursor: pointer;
+}
+.lb-pill-seg button.is-on { background: var(--lb-accent-fill); color: #fff; }
+.lb-chip.is-active {
+  background: rgba(255, 179, 0, 0.16); border-color: rgba(255, 179, 0, 0.45); color: var(--lb-gold-ink);
+}
 
 .lb-sensor-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -413,7 +430,45 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
 .lb-exp-part h4 { margin: 0 0 6px; font: 700 12px var(--lb-font); text-transform: uppercase; letter-spacing: .04em; color: var(--lb-accent); }
 .lb-exp-part p { margin: 0 0 8px; font: 400 13px/1.45 var(--lb-font); color: var(--lb-ink-2); }
 
-.is-blind-masked b, .is-blind-masked .lb-live-eq {
+.lb-nb-del {
+  border: 0; background: transparent; color: var(--lb-ink-3); cursor: pointer;
+  font: 700 14px/1 var(--lb-font); padding: 2px 6px; border-radius: 6px;
+}
+.lb-nb-del:hover { color: var(--lb-bad-ink); background: rgba(255, 69, 58, 0.12); }
+
+.lb-postlab-list { display: grid; gap: 10px; margin-top: 8px; }
+.lb-postlab-q label { display: block; font: 600 12.5px/1.4 var(--lb-font); color: var(--lb-ink); margin-bottom: 5px; }
+.lb-postlab-q textarea {
+  width: 100%; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid var(--lb-line-strong); background: var(--lb-surface); color: var(--lb-ink);
+  font: 400 12.5px/1.45 var(--lb-font); resize: vertical;
+}
+
+.lm-sandbox-note {
+  padding: 6px 10px; border-radius: 10px; font: 600 11.5px var(--lb-font);
+  background: rgba(255, 179, 0, 0.14); border: 1px solid rgba(255, 179, 0, 0.35); color: var(--lb-gold-ink);
+}
+
+.lb-modal-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(5, 8, 15, 0.7); backdrop-filter: blur(6px);
+}
+.lb-modal {
+  width: min(640px, 100%); max-height: 86vh; overflow-y: auto;
+  background: var(--lb-surface); color: var(--lb-ink);
+  border: 1px solid var(--lb-line-strong); border-radius: 20px; padding: 20px; box-shadow: var(--lb-shadow);
+}
+.lb-modal-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.lb-modal-hd h3 { margin: 0; font: 750 18px/1.2 var(--lb-font); }
+.lb-modal-sec { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--lb-line); font: 400 13px/1.5 var(--lb-font); color: var(--lb-ink-2); }
+.lb-modal-sec h4 { margin: 0 0 6px; font: 700 12px var(--lb-font); text-transform: uppercase; letter-spacing: .04em; color: var(--lb-accent); }
+.lb-modal-input {
+  padding: 8px 11px; border-radius: 10px; border: 1px solid var(--lb-line-strong);
+  background: var(--lb-surface-2); color: var(--lb-ink); font: 500 13px var(--lb-font);
+}
+
+.is-blind-masked b, .is-blind-masked .lb-live-eq, .is-blind-masked .lb-maskable, .is-blind-masked [data-massbar] h4 {
   filter: blur(7px); user-select: none; transition: filter .2s;
 }
 .lb-blind-badge {
@@ -424,9 +479,10 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
 
 @media print {
   html, body { background: #fff !important; color: #0f172a !important; }
-  .lb-top, .lb-head-acts, .lb-playbar, .lb-controls, .lb-nb-acts, .lb-plot-ctrl, .lb-tabs, .lb-sensor-bar, #xp-spot { display: none !important; }
+  .lb-top, .lb-head-acts, .lb-track-bar, .lb-playbar, .lb-controls, .lb-nb-acts, .lb-nb-del, .lb-plot-ctrl, .lb-tabs, .lb-sensor-bar, .lb-no-print, #xp-spot { display: none !important; }
   .lb-wrap { display: block; max-width: 100%; margin: 0; padding: 0; }
-  [data-tab-panel] { display: block !important; }
+  [data-right-tab] { display: block !important; }
+  [data-right-tab="investigate"] { display: none !important; }
   .lb-stage-card, .lb-ctrl-card {
     background: #fff !important; color: #0f172a !important;
     border: 0; box-shadow: none; padding: 0; margin-bottom: 16px;
@@ -435,7 +491,7 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
     background: #f8fafc !important; color: #0f172a !important;
     border-color: #cbd5e1 !important; break-inside: avoid;
   }
-  .lb-nb-fields input, .lb-nb-fields textarea { border-color: #cbd5e1 !important; background: #fff !important; color: #0f172a !important; }
+  .lb-nb-fields input, .lb-nb-fields textarea, .lb-postlab-q textarea { border-color: #cbd5e1 !important; background: #fff !important; color: #0f172a !important; }
   .lb-details { display: block; }
   .lb-details:not([open]) .lb-details-body { display: block !important; }
 }

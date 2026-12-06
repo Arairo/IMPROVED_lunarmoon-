@@ -1650,6 +1650,9 @@ html[data-theme='dark'] .w-rule i.earth { color: #38bdf8; }
   .w-patches { grid-template-columns: 1fr; }
   .w-meters { grid-template-columns: 1fr 1fr; }
   .w-meter.day { grid-column: span 2; }
+  .w-story .w-top { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+  .w-story .w-top [data-a="pro"] { margin-left: auto; }
+  .w-story .w-path { order: 10; flex: 1 0 100%; height: 46px; }
   .w-path ol { left: 16px; right: 16px; }
   .w-path li button .w-ch-t { display: none; }
   .w-path li button.is-on .w-ch-t { display: inline; }

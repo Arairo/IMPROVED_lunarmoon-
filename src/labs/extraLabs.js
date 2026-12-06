@@ -1,6 +1,15 @@
 import { icon } from '../experience/icons.js';
 import { clamp } from '../core/constants.js';
 import { SOLAR_CONSTANT_W_M2 } from '../core/power.js';
+import {
+  GRAVITY_MISSION,
+  THERMAL_MISSION,
+  ECLIPSE_MISSION,
+  ROVER_MISSION,
+  CRATER_MISSION,
+  TIDES_MISSION,
+  ISRU_MISSION,
+} from './extraMissions.js';
 
 const STARS_SVG = Array.from({ length: 48 }, (_, i) => {
   const h1 = Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1;
@@ -38,6 +47,8 @@ export function labGravity() {
 
   return {
     id: 'gravity',
+    state: s,
+    mission: GRAVITY_MISSION,
     category: 'orbital',
     level: 'High School',
     time: '10–15 min',
@@ -58,6 +69,8 @@ export function labGravity() {
       'Apollo 14 golf shot & Apollo 15 vacuum hammer-feather drop — <a href="https://www.nasa.gov/history/alsj/a15/a15.html" target="_blank" rel="noopener">NASA Apollo Lunar Surface Journal</a>.',
     ],
     notebookCols: ['World', 'v₀ (m/s)', 'Angle (°)', 'Range (m)', 'Hang Time (s)'],
+    defaultPlot: [1, 3],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -77,21 +90,21 @@ export function labGravity() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="body">
           <div class="lb-field-top"><span>Gravity environment</span></div>
           <div class="lb-seg" data-seg="body">
             ${Object.entries(GRAV).map(([k, v]) => `<button type="button" data-val="${k}" class="${s.body === k ? 'is-on' : ''}">${v.label.split(' (')[0]}</button>`).join('')}
           </div>
         </div>
-        <div class="lb-field">
-          <div class="lb-field-top"><label for="l6Tgt">Target Crater Distance</label><button type="button" class="lb-btn" data-new-tgt style="padding:3px 8px;font-size:11px">New Target</button></div>
+        <div class="lb-field" data-ctl="target">
+          <div class="lb-field-top"><span>Target Crater Distance</span><button type="button" class="lb-btn" data-new-tgt style="padding:3px 8px;font-size:11px">New Target</button></div>
           <output data-o="tgt" style="font:600 12px var(--lb-mono);color:var(--lb-accent)">${s.targetX} m (±3% hit zone)</output>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="v0">
           <div class="lb-field-top"><label for="l6V">Launch speed v₀ (m/s)</label><output data-o="v0"></output></div>
           <input id="l6V" type="range" min="4" max="30" step="1" value="${s.v0}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="angle">
           <div class="lb-field-top"><label for="l6Ang">Launch angle θ (°)</label><output data-o="ang"></output></div>
           <input id="l6Ang" type="range" min="10" max="85" step="1" value="${s.angleDeg}">
         </div>`;
@@ -173,6 +186,7 @@ export function labGravity() {
         ctx.setPrediction?.(GRAV[s.body].hidden
           ? { label: 'Mystery World g', value: g, unit: 'm/s²' }
           : { label: 'Max range', value: range, unit: 'm' });
+        ctx.setMetrics?.({ body: s.body, range, isHit, targetX: s.targetX, u: s.u });
       };
 
       let last = 0;
@@ -209,7 +223,8 @@ export function labGravity() {
       const rows = [['World', 'g (m/s^2)', 'Range (m)', 'Peak Height (m)', 'Flight Time (s)']];
       const th = (s.angleDeg * Math.PI) / 180;
       const vx = s.v0 * Math.cos(th), vy = s.v0 * Math.sin(th);
-      for (const [k, v] of Object.entries(GRAV)) {
+      for (const [, v] of Object.entries(GRAV)) {
+        if (v.hidden) continue;
         const t = (2 * vy) / v.g;
         rows.push([v.label.split(' ')[0], v.g, (vx * t).toFixed(2), ((vy * vy) / (2 * v.g)).toFixed(2), t.toFixed(2)]);
       }
@@ -262,6 +277,8 @@ export function labThermal() {
 
   return {
     id: 'thermal',
+    state: s,
+    mission: THERMAL_MISSION,
     category: 'energy',
     level: 'AP / Intro College',
     time: '15 min',
@@ -282,6 +299,8 @@ export function labThermal() {
       'Stefan-Boltzmann constant σ = 5.670374×10⁻⁸ W·m⁻²·K⁻⁴ — <a href="https://physics.nist.gov/cgi-bin/cuu/Value?sigma" target="_blank" rel="noopener">NIST CODATA</a>.',
     ],
     notebookCols: ['Lat (°)', 'q_abs (W/m²)', 'Day', 'Temp (°C)', 'Temp (K)'],
+    defaultPlot: [1, 4],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -301,19 +320,19 @@ export function labThermal() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="lat">
           <div class="lb-field-top"><label for="l7Lat">Latitude</label><output data-o="lat"></output></div>
           <input id="l7Lat" type="range" min="-90" max="0" step="1" value="${s.latDeg}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="albedo">
           <div class="lb-field-top"><label for="l7Alb">Surface Bond albedo A</label><output data-o="alb"></output></div>
           <input id="l7Alb" type="range" min="0.05" max="0.80" step="0.01" value="${s.albedo}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="emiss">
           <div class="lb-field-top"><label for="l7Em">IR emissivity ε</label><output data-o="em"></output></div>
           <input id="l7Em" type="range" min="0.50" max="1.00" step="0.01" value="${s.emiss}">
         </div>
-        <label class="lb-toggle"><input type="checkbox" id="l7Lag" ${s.thermalLag ? 'checked' : ''}> Enable Regolith Thermal Inertia (C·dT/dt lag)</label>`;
+        <label class="lb-toggle" data-ctl="lag"><input type="checkbox" id="l7Lag" ${s.thermalLag ? 'checked' : ''}> Enable Regolith Thermal Inertia (C·dT/dt lag)</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
@@ -339,7 +358,7 @@ export function labThermal() {
 
         const W = 700, H = 300, pL = 54, pR = 676, pT = 40, pB = 262;
         const minK = 30, maxK = 420;
-        const xOf = (d) => pL + (d / 29.5) * (pR - pL);
+        const xOf = (d) => pL + (d / 29.53) * (pR - pL);
         const yOf = (K) => pB - ((clamp(K, minK, maxK) - minK) / (maxK - minK)) * (pB - pT);
 
         let line = '', area = `M${pL} ${pB} `;
@@ -380,6 +399,7 @@ export function labThermal() {
         ctx.setSnap([`${s.latDeg}°`, `${Math.round(cur.qSun)}`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(cur.C)}`, `${Math.round(cur.T)}`]);
         ctx.setEquation?.(`T = ((${Math.round(cur.qSun)} + 0.15) / (${s.emiss.toFixed(2)} × 5.67e-8))^0.25 = ${Math.round(cur.T)} K (${s.thermalLag ? 'with C·dT/dt lag' : 'steady-state'})`);
         ctx.setPrediction?.({ label: 'Surface temperature', value: cur.C, unit: '°C' });
+        ctx.setMetrics?.({ latDeg: s.latDeg, albedo: s.albedo, tempC: cur.C, tempK: cur.T, noonC: noon.C, thermalLag: s.thermalLag, dayOffset: s.dayOffset });
       };
 
       let last = 0;
@@ -426,6 +446,8 @@ export function labEclipse() {
 
   return {
     id: 'eclipse',
+    state: s,
+    mission: ECLIPSE_MISSION,
     category: 'optics',
     level: 'High School',
     time: '10–15 min',
@@ -446,6 +468,8 @@ export function labEclipse() {
       'Moon orbital inclination 5.145° & semi-major axis 384,400 km — <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">NASA JPL Horizons</a>.',
     ],
     notebookCols: ['Distance (km)', 'Offset (°)', 'Phase', 'Irradiance (W/m²)'],
+    defaultPlot: [1, 3],
+    noiseCols: [3],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -465,11 +489,11 @@ export function labEclipse() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="offset">
           <div class="lb-field-top"><label for="l8Off">Ecliptic tilt offset (°)</label><output data-o="off"></output></div>
           <input id="l8Off" type="range" min="-2.0" max="2.0" step="0.05" value="${s.offsetDeg}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="dist">
           <div class="lb-field-top"><label for="l8Dist">Earth–Moon distance (km)</label><output data-o="dist"></output></div>
           <input id="l8Dist" type="range" min="356400" max="406700" step="1000" value="${s.distKm}">
         </div>`;
@@ -546,6 +570,7 @@ export function labEclipse() {
         ctx.setSnap([`${s.distKm}`, `${s.offsetDeg.toFixed(2)}°`, phase, `${Math.round(irr)}`]);
         ctx.setEquation?.(`θ_umbra = ${umbraDeg.toFixed(2)}° | Totality ≈ ${totHr.toFixed(2)} h | Sep = ${sepDeg.toFixed(2)}° → ${Math.round(irr)} W/m²`);
         ctx.setPrediction?.({ label: 'Solar irradiance', value: irr, unit: 'W/m²' });
+        ctx.setMetrics?.({ phase, irr, umbraDeg, distKm: s.distKm, offsetDeg: s.offsetDeg });
       };
 
       let last = 0;
@@ -568,8 +593,29 @@ export function labEclipse() {
       update();
     },
     exportRows: () => {
-      const rows = [['Step', 'Offset (deg)', 'Distance (km)']];
-      for (let i = 0; i <= 20; i++) rows.push([i, s.offsetDeg, s.distKm]);
+      const rEarthKm = 6371, rMoonKm = 1737.4;
+      const rUmbraKm = rEarthKm - (s.distKm * (696340 - rEarthKm)) / 149597870;
+      const rPenumKm = rEarthKm + (s.distKm * (696340 + rEarthKm)) / 149597870;
+      const umbraDeg = (rUmbraKm / s.distKm) * (180 / Math.PI);
+      const penumDeg = (rPenumKm / s.distKm) * (180 / Math.PI);
+      const moonDeg = (rMoonKm / s.distKm) * (180 / Math.PI);
+      const rows = [['Crossing (deg)', 'Separation (deg)', 'Phase', 'Irradiance (W/m^2)']];
+      for (let i = 0; i <= 20; i++) {
+        const xDeg = -2.2 + (i / 20) * 4.4;
+        const sepDeg = Math.hypot(xDeg, s.offsetDeg);
+        let phase = 'Full Sun', irr = SOLAR_CONSTANT_W_M2;
+        if (sepDeg + moonDeg <= umbraDeg) { phase = 'Total (Blood Moon)'; irr = 0; }
+        else if (sepDeg - moonDeg < umbraDeg) {
+          phase = 'Partial Umbral';
+          const frac = clamp((sepDeg - (umbraDeg - moonDeg)) / (2 * moonDeg), 0, 1);
+          irr = Math.round(SOLAR_CONSTANT_W_M2 * frac * 0.6);
+        } else if (sepDeg - moonDeg < penumDeg) {
+          phase = 'Penumbral';
+          const frac = clamp((sepDeg - umbraDeg) / (penumDeg - umbraDeg), 0.25, 0.98);
+          irr = Math.round(SOLAR_CONSTANT_W_M2 * frac);
+        }
+        rows.push([xDeg.toFixed(2), sepDeg.toFixed(2), phase, Math.round(irr)]);
+      }
       return rows;
     },
   };
@@ -583,7 +629,7 @@ export function labRover() {
     compact: { label: 'Compact Highland', mu: 0.48, crr: 0.04 },
     mare: { label: 'Soft Mare Dust', mu: 0.32, crr: 0.08 },
     rim: { label: 'Fluffy Crater Rim', mu: 0.22, crr: 0.12 },
-    unknown: { label: 'Unknown Regolith', mu: 0.27, crr: 0.09, hidden: true },
+    unknown: { label: 'Unknown Regolith', mu: 0.42, crr: 0.08, hidden: true },
   };
   const def = { soil: 'mare', massKg: 300, slopeDeg: 10, speedMs: 2.0, motorW: 500, showFbd: true, u: 0, playing: false };
   const s = { ...def };
@@ -591,6 +637,8 @@ export function labRover() {
 
   return {
     id: 'rover',
+    state: s,
+    mission: ROVER_MISSION,
     category: 'surface',
     level: 'High School',
     time: '15 min',
@@ -610,7 +658,9 @@ export function labRover() {
       'Apollo LRV mass, motor power (~745 W total), & ~20° slope limit — <a href="https://www.nasa.gov/history/alsj/lrvhand.html" target="_blank" rel="noopener">NASA Apollo Lunar Roving Vehicle Handbook</a>.',
       'Lunar regolith friction & rolling resistance — Bekker / NASA SP-289.',
     ],
-    notebookCols: ['Soil', 'Slope (°)', 'Speed (m/s)', 'F_req / F_max', 'Status'],
+    notebookCols: ['Soil', 'Slope (°)', 'Speed (m/s)', 'Power (W)', 'Range (km)'],
+    defaultPlot: [1, 3],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -631,36 +681,36 @@ export function labRover() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="soil">
           <div class="lb-field-top"><span>Regolith surface (μ, C_rr)</span></div>
           <div class="lb-seg" data-seg="soil">
             ${Object.entries(SOILS).map(([k, v]) => `<button type="button" data-val="${k}" class="${s.soil === k ? 'is-on' : ''}">${v.hidden ? 'Unknown (?)' : `${v.label.split(' ')[1]} (μ=${v.mu})`}</button>`).join('')}
           </div>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="slope">
           <div class="lb-field-top"><label for="l9Slp">Crater slope α (°)</label><output data-o="slp"></output></div>
           <input id="l9Slp" type="range" min="0" max="28" step="1" value="${s.slopeDeg}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="speed">
           <div class="lb-field-top"><label for="l9Spd">Drive speed v (m/s)</label><output data-o="spd"></output></div>
           <input id="l9Spd" type="range" min="0.25" max="4.0" step="0.25" value="${s.speedMs}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="mass">
           <div class="lb-field-top"><label for="l9Mass">Rover mass m (kg)</label><output data-o="mass"></output></div>
           <input id="l9Mass" type="range" min="100" max="1000" step="20" value="${s.massKg}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="motor">
           <div class="lb-field-top"><label for="l9Mot">Motor power limit (W)</label><output data-o="mot"></output></div>
           <input id="l9Mot" type="range" min="200" max="1500" step="50" value="${s.motorW}">
         </div>
-        <label class="lb-toggle"><input type="checkbox" id="l9Fbd" ${s.showFbd ? 'checked' : ''}> Show Free-Body Force Diagram</label>`;
+        <label class="lb-toggle" data-ctl="fbd"><input type="checkbox" id="l9Fbd" ${s.showFbd ? 'checked' : ''}> Show Free-Body Force Diagram</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
-        const soil = SOILS[s.soil];
+        const soil = SOILS[s.soil] || SOILS.compact;
         const gM = 1.622, eta = 0.78, pBase = 65;
         const rad = (s.slopeDeg * Math.PI) / 180;
         const fn = s.massKg * gM * Math.cos(rad);
@@ -748,13 +798,14 @@ export function labRover() {
           { done: s.soil === 'unknown' && slipping, title: '2. Measure Unknown Regolith α_slip', text: 'Switch to Unknown Regolith and raise slope until Wheel Slip! starts, then solve μ ≈ tan(α_slip) + C_rr in Predict.' },
           { done: !blocked && s.slopeDeg >= 10 && rangeKm >= 35, title: '3. Efficient Uphill Traverse', text: 'Climb a ≥ 10° slope with ≥ 35 km range on 5 kWh and zero slip or stall.' },
         ]);
-        ctx.setSnap([soil.hidden ? 'Unknown' : soil.label.split(' ')[1], `${s.slopeDeg}°`, `${s.speedMs.toFixed(2)}`, soil.hidden ? status : `${Math.round(fReq)}/${Math.round(fMax)}`, status]);
+        ctx.setSnap([soil.hidden ? 'Unknown' : soil.label.split(' ')[1], `${s.slopeDeg}°`, `${s.speedMs.toFixed(2)}`, `${Math.round(pReq)}`, `${rangeKm.toFixed(1)}`]);
         ctx.setEquation?.(soil.hidden
           ? `Unknown Regolith: slip occurs when tan(α) + C_rr > μ | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`
           : `F_req = ${Math.round(fReq)} N (max ${Math.round(fMax)} N) | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`);
         ctx.setPrediction?.(soil.hidden
           ? { label: 'Unknown Regolith μ', value: soil.mu, unit: '' }
           : { label: 'Power required', value: pReq, unit: 'W' });
+        ctx.setMetrics?.({ soil: s.soil, slopeDeg: s.slopeDeg, speedMs: s.speedMs, massKg: s.massKg, motorW: s.motorW, blocked, slipping, status, pReq, rangeKm });
       };
 
       let last = 0;
@@ -810,6 +861,8 @@ export function labCrater() {
 
   return {
     id: 'crater',
+    state: s,
+    mission: CRATER_MISSION,
     category: 'optics',
     level: 'AP / Intro College',
     time: '15 min',
@@ -830,6 +883,8 @@ export function labCrater() {
       'Simple-to-complex lunar crater transition (~15 km) — <a href="https://lroc.sasu.asu.edu/" target="_blank" rel="noopener">NASA LRO Camera (LROC)</a>.',
     ],
     notebookCols: ['Impactor (m)', 'Speed (km/s)', 'Energy (Mt)', 'Crater (km)', 'Type'],
+    defaultPlot: [1, 3],
+    noiseCols: [2, 3],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -849,15 +904,15 @@ export function labCrater() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="diam">
           <div class="lb-field-top"><label for="l10D">Impactor diameter (m)</label><output data-o="d"></output></div>
           <input id="l10D" type="range" min="10" max="2000" step="10" value="${s.diamM}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="vel">
           <div class="lb-field-top"><label for="l10V">Impact speed (km/s)</label><output data-o="v"></output></div>
           <input id="l10V" type="range" min="10" max="72" step="1" value="${s.velKms}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="rho">
           <div class="lb-field-top"><span>Impactor density</span></div>
           <div class="lb-seg" data-seg="rho">
             ${[[1000, 'Ice (1.0)'], [3000, 'Rock (3.0)'], [7800, 'Iron (7.8)']].map(([r, lbl]) => `<button type="button" data-val="${r}" class="${s.densityKgM3 === r ? 'is-on' : ''}">${lbl}</button>`).join('')}
@@ -960,7 +1015,7 @@ export function labCrater() {
           </defs>
           <rect width="700" height="280" fill="url(#lbSky10)"/>
           ${STARS_SVG}
-          <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600">${complex ? 'Complex Crater (Terraces + Central Peak)' : 'Simple Bowl Crater'} · ${dcKm >= 1 ? `${dcKm.toFixed(2)} km` : `${Math.round(dcM)} m`} wide</text>
+          <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600" class="lb-maskable">${complex ? 'Complex Crater (Terraces + Central Peak)' : 'Simple Bowl Crater'} · ${dcKm >= 1 ? `${dcKm.toFixed(2)} km` : `${Math.round(dcM)} m`} wide</text>
           <path d="${bowl}" fill="url(#lbReg10)" stroke="#94a3b8" stroke-width="1.5"/>
           <g clip-path="url(#lbCrust10)">
             <line x1="0" y1="${gy + 26}" x2="700" y2="${gy + 26}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="6 4"/>
@@ -974,7 +1029,7 @@ export function labCrater() {
             <circle cx="${ix.toFixed(1)}" cy="${iy.toFixed(1)}" r="${impR.toFixed(1)}" fill="#cbd5e1" stroke="#f97316" stroke-width="1.8"/>` : ''}
           ${flashR > 0 ? `<circle cx="${cx}" cy="${gy}" r="${flashR.toFixed(1)}" fill="url(#lbFlash10)"/>` : ''}
           <line x1="${(cx - cw).toFixed(1)}" y1="264" x2="${(cx + cw).toFixed(1)}" y2="264" stroke="#64748b" stroke-width="1.2"/>
-          <text x="${cx}" y="275" text-anchor="middle" fill="#94a3b8" font-size="10">Scale: ${dcKm >= 1 ? `${dcKm.toFixed(1)} km` : `${Math.round(dcM)} m`} rim-to-rim</text>`;
+          <text x="${cx}" y="275" text-anchor="middle" fill="#94a3b8" font-size="10" class="lb-maskable">Scale: ${dcKm >= 1 ? `${dcKm.toFixed(1)} km` : `${Math.round(dcM)} m`} rim-to-rim</text>`;
 
         ctx.setChallenges([
           { done: dcKm >= 14.5 && dcKm <= 16.5, title: '1. Locate 15 km Transition Energy', text: 'Tune D_i and v to bracket the simple-to-complex transition (14.5–16.5 km) and record its Mt energy.' },
@@ -984,6 +1039,7 @@ export function labCrater() {
         ctx.setSnap([`${s.diamM} m`, `${s.velKms}`, `${mtTnt.toFixed(1)}`, `${dcKm.toFixed(2)}`, complex ? 'Complex' : 'Simple']);
         ctx.setEquation?.(`E_k = ${mtTnt.toFixed(2)} Mt | D_c ∝ D_i^0.78 · v^0.44 = ${dcKm.toFixed(2)} km (${complex ? '≥15 km Complex' : '<15 km Simple'})`);
         ctx.setPrediction?.({ label: 'Crater diameter', value: dcKm, unit: 'km' });
+        ctx.setMetrics?.({ dcKm, complex, mtTnt, densityKgM3: s.densityKgM3, velKms: s.velKms });
       };
 
       let last = 0;
@@ -1033,6 +1089,8 @@ export function labTides() {
 
   return {
     id: 'tides',
+    state: s,
+    mission: TIDES_MISSION,
     category: 'orbital',
     level: 'High School',
     time: '10–15 min',
@@ -1053,12 +1111,14 @@ export function labTides() {
       'Mean Earth–Moon distance 384,400 km & orbital eccentricity 0.0549 — <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">NASA JPL Horizons</a>.',
     ],
     notebookCols: ['Day', 'Distance (km)', 'Tide Type', 'Moon Force (×)', 'Combined Tide'],
+    defaultPlot: [1, 3],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
         <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Earth ocean tidal bulges and tidally locked Moon orbit"></svg></div>
-        <div class="lb-playbar">
+        <div class="lb-playbar" data-ctl="day">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Orbit Moon</span></button>
           <input type="range" min="0" max="29.5" step="0.1" value="${s.dayOffset}" data-scrub aria-label="Orbital day">
           <span data-day-lbl>Day 1.0</span>
@@ -1072,11 +1132,11 @@ export function labTides() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="dist">
           <div class="lb-field-top"><label for="l11Dist">Earth–Moon distance (km)</label><output data-o="dist"></output></div>
           <input id="l11Dist" type="range" min="250000" max="410000" step="2000" value="${s.distKm}">
         </div>
-        <label class="lb-toggle"><input type="checkbox" id="l11Lock" ${s.locked ? 'checked' : ''}> 1:1 Tidal Locking (same side faces Earth)</label>`;
+        <label class="lb-toggle" data-ctl="lock"><input type="checkbox" id="l11Lock" ${s.locked ? 'checked' : ''}> 1:1 Tidal Locking (same side faces Earth)</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
@@ -1117,7 +1177,7 @@ export function labTides() {
           </defs>
           <rect width="700" height="280" fill="#070a12"/>
           ${STARS_SVG}
-          <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600">Sunlight →  ·  ${type} (${amp.toFixed(2)}× bulge)</text>
+          <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600" class="lb-maskable">Sunlight →  ·  ${type} (${amp.toFixed(2)}× bulge)</text>
           <g stroke="#fbbf24" stroke-width="1.2" opacity="0.45">
             <line x1="22" y1="90" x2="72" y2="90"/><line x1="22" y1="140" x2="72" y2="140"/><line x1="22" y1="190" x2="72" y2="190"/>
           </g>
@@ -1138,6 +1198,7 @@ export function labTides() {
         ctx.setSnap([`${(s.dayOffset + 1).toFixed(1)}`, `${s.distKm}`, type, `${moonRel.toFixed(2)}`, `${amp.toFixed(2)}`]);
         ctx.setEquation?.(`F_moon = (384400 / ${s.distKm})³ = ${moonRel.toFixed(2)}× | F_sun = 0.46× | Net = ${amp.toFixed(2)}× (${type})`);
         ctx.setPrediction?.({ label: 'Moon 1/d³ factor', value: moonRel, unit: '×' });
+        ctx.setMetrics?.({ type, amp, moonRel, locked: s.locked });
       };
 
       let last = 0;
@@ -1180,6 +1241,8 @@ export function labIsru() {
 
   return {
     id: 'isru',
+    state: s,
+    mission: ISRU_MISSION,
     category: 'surface',
     level: 'AP / Intro College',
     time: '15–20 min',
@@ -1200,6 +1263,8 @@ export function labIsru() {
       'Water electrolysis & thermal extraction energy (~5.5 kWh/kg H₂O) — <a href="https://www.nasa.gov/isru/" target="_blank" rel="noopener">NASA In-Situ Resource Utilization (ISRU)</a>.',
     ],
     notebookCols: ['Power (kW)', 'Ice (wt%)', 'Days', 'LOX+LH2 (kg)', 'Soil (t)'],
+    defaultPlot: [0, 3],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -1219,30 +1284,30 @@ export function labIsru() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="of">
           <div class="lb-field-top"><span>Engine O:F Mixture Ratio</span></div>
           <div class="lb-seg" data-seg="of">
             <button type="button" data-val="6:1" class="${s.ofRatio === '6:1' ? 'is-on' : ''}">6:1 Hydrolox</button>
             <button type="button" data-val="8:1" class="${s.ofRatio === '8:1' ? 'is-on' : ''}">8:1 Stoichiometric</button>
           </div>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="power">
           <div class="lb-field-top"><label for="l12Pwr">Solar plant power (kW)</label><output data-o="pwr"></output></div>
           <input id="l12Pwr" type="range" min="2" max="50" step="1" value="${s.powerKw}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="ice">
           <div class="lb-field-top"><label for="l12Ice">Regolith water ice (wt%)</label><output data-o="ice"></output></div>
           <input id="l12Ice" type="range" min="0.5" max="10.0" step="0.1" value="${s.icePct}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="boil">
           <div class="lb-field-top"><label for="l12Boil">Cryogenic boil-off loss (%)</label><output data-o="boil"></output></div>
           <input id="l12Boil" type="range" min="0" max="20" step="1" value="${s.boiloffPct}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="days">
           <div class="lb-field-top"><label for="l12Days">Campaign length (days)</label><output data-o="days"></output></div>
           <input id="l12Days" type="range" min="5" max="180" step="5" value="${s.days}">
         </div>
-        <label class="lb-toggle"><input type="checkbox" id="l12Unk" ${s.unknownIce ? 'checked' : ''}> Unknown Ice Grade (Mystery Site)</label>`;
+        <label class="lb-toggle" data-ctl="unknown"><input type="checkbox" id="l12Unk" ${s.unknownIce ? 'checked' : ''}> Unknown Ice Grade (Mystery Site)</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
@@ -1275,7 +1340,7 @@ export function labIsru() {
         stage.querySelector('[data-v="prop"]').textContent = `${Math.round(usableProp).toLocaleString('en-GB')} kg`;
         stage.querySelector('[data-v="lox"]').textContent = `${Math.round(loxKg)} kg (+${Math.round(excessO2)} O₂)`;
         stage.querySelector('[data-v="lh2"]').textContent = `${Math.round(lh2Kg).toLocaleString('en-GB')} kg`;
-        stage.querySelector('[data-v="soil"]').textContent = `${soilTonnes.toFixed(1)} t`;
+        stage.querySelector('[data-v="soil"]').textContent = `${soilTonnes.toFixed(1)} t (${Math.round(h2oKg)} kg H₂O)`;
         stage.querySelector('[data-st="prop"]').className = `lb-stat ${usableProp >= 1000 ? 'is-ok' : 'is-warn'}`;
 
         const fillFrac = clamp((curProp > 0 ? curProp : 0) / Math.max(1000, usableProp), 0, 1);
@@ -1293,7 +1358,7 @@ export function labIsru() {
           <rect width="700" height="280" fill="url(#lbSky12)"/>
           ${STARS_SVG}
           <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600">2 H₂O → 2 H₂ + O₂ · ${s.powerKw} kW solar @ ${iceLabel} · O:F ${s.ofRatio}</text>
-          <text x="676" y="24" text-anchor="end" fill="#94a3b8" font-size="10.5">Usable output: ${Math.round(curProp).toLocaleString('en-GB')} / ${Math.round(usableProp).toLocaleString('en-GB')} kg</text>
+          <text x="676" y="24" text-anchor="end" fill="#94a3b8" font-size="10.5" class="lb-maskable">Usable output: ${Math.round(curProp).toLocaleString('en-GB')} / ${Math.round(usableProp).toLocaleString('en-GB')} kg</text>
           <rect x="44" y="88" width="140" height="120" rx="12" fill="#182032" stroke="#38bdf8" stroke-width="1.5"/>
           <text x="114" y="136" text-anchor="middle" fill="#bae6fd" font-size="15" font-weight="700">Icy Regolith</text>
           <text x="114" y="156" text-anchor="middle" fill="#94a3b8" font-size="11.5">${iceLabel} H₂O</text>
@@ -1329,6 +1394,7 @@ export function labIsru() {
         ctx.setPrediction?.(s.unknownIce
           ? { label: 'Unknown Ice Grade', value: effIce, unit: 'wt%' }
           : { label: 'Usable propellant', value: usableProp, unit: 'kg' });
+        ctx.setMetrics?.({ ofRatio: s.ofRatio, powerKw: s.powerKw, icePct: s.icePct, boiloffPct: s.boiloffPct, unknownIce: s.unknownIce, usableProp, excessO2, soilTonnes });
       };
 
       let last = 0;

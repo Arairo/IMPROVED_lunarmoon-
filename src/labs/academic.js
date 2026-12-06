@@ -332,3 +332,19 @@ export function renderScatterPlot(cols, rows, xIdx, yIdx, fitType = 'linear') {
       <text x="${pR}" y="${pB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">${maxX.toFixed(1)}</text>
     </svg>`;
 }
+
+export const LAB_TEACHER_META = {
+  solar: { standards: 'NGSS HS-PS3-3 · AP Physics 1/2 Optics & Energy', pacing: '15 min mini-lab (HS) · 35 min with cosine derivation & power curve (College)' },
+  horizon: { standards: 'NGSS HS-ESS1-4 · Intro Astronomy Coordinate Systems', pacing: '20 min (HS) · 40 min with mast-height sensitivity table (College)' },
+  comms: { standards: 'NGSS HS-PS4-5 · AP Physics / RF Systems Engineering', pacing: '20 min (HS) · 45 min link-budget dB accounting (College)' },
+  battery: { standards: 'NGSS HS-PS3-1 · Conservation of Energy', pacing: '20 min (HS) · 40 min round-trip efficiency & sizing (College)' },
+  rocket: { standards: 'NGSS HS-PS2-1 · AP Physics C Mechanics / Astrodynamics', pacing: '25 min (HS) · 45 min exponential Δv & payload fraction λ (College)' },
+  gravity: { standards: 'NGSS HS-PS2-1 · AP Physics 1 Kinematics', pacing: '15–20 min (HS) · 35 min mystery-world g deduction (College)' },
+  thermal: { standards: 'NGSS HS-PS3-4 · AP Physics 2 Thermodynamics', pacing: '20 min (HS) · 45 min Stefan-Boltzmann T ∝ q^0.25 log-log fit (College)' },
+  eclipse: { standards: 'NGSS MS/HS-ESS1-1 · Intro Astronomy Geometry', pacing: '15–20 min (HS) · 35 min umbra angular radius analysis (College)' },
+  rover: { standards: 'NGSS HS-PS2-1 · AP Physics 1 Forces & Inclines', pacing: '20 min (HS) · 45 min traction vs. motor-power stall & unknown μ (College)' },
+  crater: { standards: 'NGSS HS-ESS1-6 · Planetary Geology & Scaling Laws', pacing: '20 min (HS) · 45 min log-log α/β power-law regression (College)' },
+  tides: { standards: 'NGSS HS-ESS1-4 · AP Physics 1 Gravitation', pacing: '15–20 min (HS) · 40 min 1/d³ tidal gradient verification (College)' },
+  isru: { standards: 'NGSS HS-PS1-7 · Stoichiometry & Space Systems', pacing: '20 min (HS) · 40 min O:F mixture boil-off & unknown ore grade (College)' },
+};
+

@@ -21,6 +21,13 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') 
 const save = (all) => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {} };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+export function clearMissionProgress(labId) {
+  const all = load();
+  if (labId) delete all[labId];
+  else Object.keys(all).forEach((k) => delete all[k]);
+  save(all);
+}
+
 /** Saved progress of one lab: { phase, level, prediction, explained: {}, best: {}, stars: {} }. */
 export function missionProgress(labId) {
   const p = load()[labId] || {};
@@ -52,21 +59,22 @@ export function rateScore(level, value) {
  * holds the lab's controls (blocks tagged data-ctl). `relaunch(partialState)` re-opens the
  * lab with some state preset (used at the start of a level). Returns { setMetrics, destroy }.
  */
-export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
+export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch, sandboxMode = false, onProgress = null }) {
   const m = lab.mission;
   let prog = missionProgress(lab.id);
   let metrics = null;
   let passedNow = false;
+  let sandbox = !!sandboxMode;
 
-  const commit = () => store(lab.id, prog);
+  const commit = () => { store(lab.id, prog); onProgress?.(prog); };
   const level = () => m.levels[prog.level];
 
   function gateControls() {
-    const open = prog.phase !== 'brief' && prog.phase !== 'predict';
-    const shown = prog.phase === 'debrief' ? null : revealedAt(m, prog.level);
+    const open = sandbox || (prog.phase !== 'brief' && prog.phase !== 'predict');
+    const shown = sandbox || prog.phase === 'debrief' ? null : revealedAt(m, prog.level);
     ctrlEl.classList.toggle('lb-locked', !open);
     // Controls (and any read-out that would give the answer away) tagged data-ctl are
-    // shown only once their level reveals them; everything shows in the debrief.
+    // shown only once their level reveals them; everything shows in the debrief or sandbox.
     [ctrlEl, stageEl].filter(Boolean).forEach((root) => root.querySelectorAll('[data-ctl]').forEach((el) => {
       el.hidden = shown ? !shown.has(el.dataset.ctl) : false;
     }));
@@ -76,26 +84,28 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
     prog.level = i; prog.phase = 'level'; commit();
     passedNow = false;
     const setup = m.levels[i].setup;
-    if (setup) relaunch({ ...setup }); else render();
+    if (setup) relaunch({ ...setup });
+    render();
   }
 
   function render() {
     gateControls();
     const L = level();
     const head = `<div class="lm-head"><span class="lm-kicker">${icon('rocket', 13)} Mission</span><span class="lm-step">${progressDots()}</span></div>`;
+    const sandboxBanner = sandbox ? '<div class="lm-sandbox-note">Sandbox / Demo Mode — all controls unlocked</div>' : '';
     if (prog.phase === 'brief') {
-      host.innerHTML = `${head}<h3 class="lm-q">${esc(m.question)}</h3><p class="lm-ctx">${esc(m.context)}</p>
+      host.innerHTML = `${sandboxBanner}${head}<h3 class="lm-q">${esc(m.question)}</h3><p class="lm-ctx">${esc(m.context)}</p>
         <button type="button" class="lb-btn is-primary lm-go" data-m="to-predict">Start the mission →</button>`;
     } else if (prog.phase === 'predict') {
-      host.innerHTML = `${head}<h3 class="lm-q">${esc(m.question)}</h3>
+      host.innerHTML = `${sandboxBanner}${head}<h3 class="lm-q">${esc(m.question)}</h3>
         <div class="lm-card"><b>${icon('sparkles', 14)} First, predict</b><p>${esc(m.predict.prompt)}</p>
         <div class="lm-opts">${m.predict.options.map((o) => `<button type="button" class="lm-opt" data-pred="${o.id}">${esc(o.label)}</button>`).join('')}</div>
         <p class="lm-note">There's no penalty for a wrong guess. It's saved so you can compare at the end.</p></div>`;
     } else if (prog.phase === 'level' || prog.phase === 'explain') {
       const prior = [...Array(prog.level)].map((_, k) => m.levels[k]).filter((x) => x.recap).map((x) => `<li>${esc(x.recap)}</li>`).join('');
-      host.innerHTML = `${head}
+      host.innerHTML = `${sandboxBanner}${head}
         <div class="lm-card lm-level"><small>Level ${prog.level + 1} of ${m.levels.length}</small><h4>${esc(L.title)}</h4><p>${esc(L.goal)}</p>
-          <div class="lm-live" data-live></div>
+          <div class="lm-live" data-live aria-live="polite"></div>
           ${prog.phase === 'level' ? `<div class="lm-hint-row"><button type="button" class="lm-linkbtn" data-m="hint">Stuck? A hint</button></div><p class="lm-hint" data-hint hidden>${esc(L.hint || '')}</p>` : ''}
         </div>
         ${prog.phase === 'explain' ? explainHtml(L) : ''}
@@ -105,7 +115,7 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
       const pred = m.predict.options.find((o) => o.id === prog.prediction);
       const right = m.predict.options.find((o) => o.id === m.predict.answer);
       const stars = missionStars(lab.id);
-      host.innerHTML = `${head}
+      host.innerHTML = `${sandboxBanner}${head}
         <div class="lm-card lm-debrief"><b>${icon('trophy', 15)} Mission complete · ${'★'.repeat(stars)}${'☆'.repeat(2 * m.levels.length - stars)}</b>
           <h3 class="lm-q">${esc(m.question)}</h3>
           <p class="lm-answer">${esc(m.debrief.answer)}</p>
@@ -116,7 +126,6 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
             <button type="button" class="lb-btn" data-m="replay">Play again</button><button type="button" class="lb-btn" data-m="free">Free play</button></div>
         </div>`;
     }
-    host.insertAdjacentHTML('beforeend', teacherHtml());
     wire();
   }
 
@@ -133,20 +142,8 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
     const chosen = ex.options[pick];
     return `<div class="lm-card lm-explain"><b>${icon('help', 14)} Why did that work?</b><p>${esc(ex.prompt)}</p>
       <div class="lm-opts lm-col">${ex.options.map((o, k) => `<button type="button" class="lm-opt ${pick === k ? (o.correct ? 'is-right' : 'is-wrong') : ''}" data-ex="${k}">${esc(o.text)}</button>`).join('')}</div>
-      ${chosen ? `<p class="lm-fb ${chosen.correct ? 'is-right' : 'is-wrong'}">${chosen.correct ? '✓' : '✗'} ${esc(chosen.feedback)}</p>` : ''}
+      ${chosen ? `<p class="lm-fb ${chosen.correct ? 'is-right' : 'is-wrong'}" aria-live="polite">${chosen.correct ? '✓' : '✗'} ${esc(chosen.feedback)}</p>` : ''}
       ${chosen?.correct ? `<button type="button" class="lb-btn is-primary lm-go" data-m="next">${prog.level + 1 < m.levels.length ? `Next: Level ${prog.level + 2} →` : 'See the answer →'}</button>` : ''}</div>`;
-  }
-
-  function teacherHtml() {
-    const t = m.teacher;
-    if (!t) return '';
-    return `<details class="lb-details lm-teacher"><summary>For teachers</summary><div class="lb-details-body">
-      <p><b>Learning goal:</b> ${esc(t.goal)}</p>
-      ${t.misconceptions?.length ? `<p><b>Misconceptions it targets:</b></p><ul>${t.misconceptions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <p><b>Answers:</b></p><ol>${m.levels.map((x) => `<li>${esc(x.answer || '')}</li>`).join('')}</ol>
-      ${t.discuss?.length ? `<p><b>Discuss:</b></p><ul>${t.discuss.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${t.assumptions ? `<p><b>Model assumptions:</b> ${esc(t.assumptions)}</p>` : ''}
-    </div></details>`;
   }
 
   function updateLive() {
@@ -193,7 +190,7 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
     host.querySelectorAll('[data-ex]').forEach((b) => b.addEventListener('click', () => { prog.explained[prog.level] = Number(b.dataset.ex); commit(); render(); }));
     host.querySelector('[data-m="next"]')?.addEventListener('click', () => {
       if (prog.level + 1 < m.levels.length) startLevel(prog.level + 1);
-      else { prog.phase = 'debrief'; commit(); relaunch(m.freePlay ? { ...m.freePlay } : {}); }
+      else { prog.phase = 'debrief'; commit(); relaunch(m.freePlay ? { ...m.freePlay } : {}); render(); }
     });
     // Play again from the brief; best scores and stars are kept.
     host.querySelector('[data-m="replay"]')?.addEventListener('click', () => { prog = { ...missionProgress('__none__'), best: prog.best, stars: prog.stars }; commit(); render(); });
@@ -204,6 +201,8 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch }) {
   render();
   return {
     setMetrics(x) { metrics = x; if (prog.phase === 'level' || prog.phase === 'explain') updateLive(); },
+    setSandbox(flag) { sandbox = !!flag; render(); },
+    refreshGates: gateControls,
     get phase() { return prog.phase; },
   };
 }

@@ -1,8 +1,18 @@
 import './labs.css';
 import '../ui/efficient.css';
 import { bindEfficientButton } from '../ui/motion.js';
-import { mountMission, missionStars, missionDone } from './challenge.js';
+import { mountMission, missionStars, missionDone, missionProgress, clearMissionProgress } from './challenge.js';
 import { SOLAR_MISSION, HORIZON_MISSION, MONTHS } from './missions.js';
+import { COMMS_MISSION, BATTERY_MISSION, ROCKET_MISSION } from './extraMissions.js';
+import {
+  buildClassroomUrl,
+  buildStudentReportHtml,
+  downloadTextFile,
+  isTeacherUnlocked,
+  lockTeacher,
+  setTeacherCode,
+  unlockTeacher,
+} from './report.js';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
@@ -20,11 +30,13 @@ import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES
 import { flightTimeline } from '../experience/flightPacing.js';
 import { createSpotlight } from '../experience/spotlight.js';
 import { labGravity, labThermal, labEclipse, labRover, labCrater, labTides, labIsru } from './extraLabs.js';
-import { LAB_ACADEMIC, renderScatterPlot } from './academic.js';
+import { LAB_ACADEMIC, LAB_TEACHER_META, renderScatterPlot } from './academic.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 
 const DAY = 86400000;
 const BASE_MS = Date.UTC(2027, 2, 1, 12);
+const JAN_MS = Date.UTC(2027, 0, 1, 12);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -103,6 +115,8 @@ function labSolar() {
       'Cosine incidence model in <code>src/core/power.js</code>.',
     ],
     notebookCols: ['Lat (°)', 'Mode', 'Sun El (°)', 'cos(θ)', 'Power (W)'],
+    defaultPlot: [0, 4],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -274,20 +288,24 @@ function labSolar() {
         ctx.setMetrics?.({ watts: p.watts, avgW, mode: s.mode, latDeg: s.latDeg, areaM2: s.areaM2 });
       };
 
-      const step = () => {
+      let last = 0;
+      const step = (ts) => {
         if (!s.playing || !stage.isConnected) return;
-        s.sunAzDeg = (s.sunAzDeg + 1.5) % 360;
+        const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
+        last = ts;
+        s.sunAzDeg = (s.sunAzDeg + dt * 90) % 360;
         update();
         raf = requestAnimationFrame(step);
       };
       const stopPlay = () => {
         s.playing = false;
+        last = 0;
         cancelAnimationFrame(raf);
         playBtn.innerHTML = `${icon('play', 14)} <span>Sweep Sun</span>`;
       };
       playBtn.addEventListener('click', () => {
         if (s.playing) stopPlay();
-        else { s.playing = true; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+        else { s.playing = true; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
       });
       scrub.addEventListener('input', () => { stopPlay(); s.sunAzDeg = Number(scrub.value); update(); });
       ctrl.querySelector('#l1Lat').addEventListener('input', (e) => { s.latDeg = Number(e.target.value); update(); });
@@ -348,6 +366,8 @@ function labHorizon() {
       'Validated against LROC NAC mosaics (93.5% shadow agreement; <code>docs/VALIDATION.md</code>).',
     ],
     notebookCols: ['Site', 'Mast (m)', 'Day', 'Disk Visible (%)', '30d Sunlit (%)'],
+    defaultPlot: [1, 4],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -464,7 +484,7 @@ function labHorizon() {
             <line x1="556" y1="${clamp(horY, 42, 262).toFixed(1)}" x2="702" y2="${clamp(horY, 42, 262).toFixed(1)}" stroke="#cbd5e1" stroke-width="2"/>
           </g>
           <text x="629" y="27" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="600">0.53° Solar Disk Zoom</text>
-          <text x="629" y="280" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">${Math.round(ev.sun.fraction * 100)}% visible</text>`;
+          <text x="629" y="280" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700" class="lb-maskable">${Math.round(ev.sun.fraction * 100)}% visible</text>`;
 
         ctx.setChallenges([
           { done: ev.sun.fraction > 0.05 && ev.sun.fraction < 0.95, title: '1. Catch Partial Occlusion', text: 'Scrub the month to catch the 0.53° Sun disk sliced by a ridge (5%–95% visible).' },
@@ -477,20 +497,24 @@ function labHorizon() {
         ctx.setMetrics?.({ siteId: site.id, mastM: s.mastM, month: s.month, litFraction: cachedScan.stats.litFraction, longestDarkH: cachedScan.stats.longestDarkH });
       };
 
-      const step = () => {
+      let last = 0;
+      const step = (ts) => {
         if (!s.playing || !stage.isConnected) return;
-        s.dayOffset = (s.dayOffset + 0.1) % 29.5;
+        const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
+        last = ts;
+        s.dayOffset = (s.dayOffset + dt * 6) % 29.5;
         update();
         raf = requestAnimationFrame(step);
       };
       const stopPlay = () => {
         s.playing = false;
+        last = 0;
         cancelAnimationFrame(raf);
         playBtn.innerHTML = `${icon('play', 14)} <span>Play Month</span>`;
       };
       playBtn.addEventListener('click', () => {
         if (s.playing) stopPlay();
-        else { s.playing = true; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+        else { s.playing = true; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
       });
       scrub.addEventListener('input', () => { stopPlay(); s.dayOffset = Number(scrub.value); update(); });
       ctrl.querySelector('#l2Site').addEventListener('change', (e) => { s.siteId = e.target.value; update(); });
@@ -519,6 +543,8 @@ function labComms() {
   let raf = 0;
   return {
     id: 'comms',
+    state: s,
+    mission: COMMS_MISSION,
     category: 'orbital',
     level: 'AP / Intro College',
     time: '15 min',
@@ -540,12 +566,14 @@ function labComms() {
       'RF link budget & grazing loss model in <code>src/core/comms.js</code>.',
     ],
     notebookCols: ['Site', 'Band', 'Rate (kbps)', 'Range (km)', 'Margin (dB)'],
+    defaultPlot: [2, 4],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
         <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Earth libration wobble and DSN visibility"></svg></div>
-        <div class="lb-playbar">
+        <div class="lb-playbar" data-ctl="day">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Libration</span></button>
           <input type="range" min="0" max="29.5" step="0.05" value="${s.dayOffset}" data-scrub aria-label="Day of lunar month">
           <span data-day-lbl>Day 1.0</span>
@@ -560,17 +588,17 @@ function labComms() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="site">
           <div class="lb-field-top"><label for="l3Site">Landing site</label></div>
           <select id="l3Site">${LAB_SITES.map((x) => `<option value="${x.id}" ${s.siteId === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="preset">
           <div class="lb-field-top"><span>Radio &amp; antenna preset</span></div>
           <div class="lb-seg" data-seg="preset">
             ${Object.entries(RADIO_PRESETS).map(([k, v]) => `<button type="button" data-val="${k}" class="${s.preset === k ? 'is-on' : ''}">${v.band}-band (${v.txGainDbi} dBi)</button>`).join('')}
           </div>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="kbps">
           <div class="lb-field-top"><label for="l3Kbps">Target data rate (kbps)</label><output data-o="kbps"></output></div>
           <input id="l3Kbps" type="range" min="16" max="2048" step="16" value="${s.kbps}">
         </div>`;
@@ -672,6 +700,7 @@ function labComms() {
         ctx.setSnap([site.short || site.name, `${radio.band}-band`, `${s.kbps}`, `${Math.round(ev.earth.distM / 1000)}`, ev.earth.los ? `${ev.link.margin.toFixed(1)}` : 'Blocked']);
         ctx.setEquation?.(ev.earth.los ? `Margin = ${ev.link.eirpDbw.toFixed(1)} dBW − FSPL(${ev.link.fspl.toFixed(1)}) − Graz(${ev.link.grazing.toFixed(1)}) + G/T − rate = ${ev.link.margin.toFixed(1)} dB` : 'Line of sight blocked → No RF link');
         ctx.setPrediction?.({ label: 'Link margin', value: ev.earth.los ? ev.link.margin : 0, unit: 'dB' });
+        ctx.setMetrics?.({ siteId: site.id, los: ev.earth.los, margin: ev.link.margin, kbps: s.kbps });
       };
 
       let last = 0;
@@ -732,6 +761,8 @@ function labBattery() {
   let raf = 0;
   return {
     id: 'battery',
+    state: s,
+    mission: BATTERY_MISSION,
     category: 'energy',
     level: 'High School',
     time: '15 min',
@@ -752,6 +783,8 @@ function labBattery() {
       'Energy-conserving battery state-of-charge simulator in <code>src/core/power.js</code> (verified by unit tests in <code>test/powerCommsEdges.spec.js</code>).',
     ],
     notebookCols: ['Site', 'Load (W)', 'Battery (kWh)', 'Eff (%)', 'Min SOC (%)'],
+    defaultPlot: [2, 4],
+    noiseCols: [4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
@@ -771,19 +804,19 @@ function labBattery() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="site">
           <div class="lb-field-top"><label for="l4Site">Landing site</label></div>
           <select id="l4Site">${LAB_SITES.map((x) => `<option value="${x.id}" ${s.siteId === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="load">
           <div class="lb-field-top"><label for="l4Load">Continuous load (W)</label><output data-o="load"></output></div>
           <input id="l4Load" type="range" min="40" max="300" step="10" value="${s.loadW}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="cap">
           <div class="lb-field-top"><label for="l4Cap">Battery capacity (kWh)</label><output data-o="cap"></output></div>
-          <input id="l4Cap" type="range" min="1" max="40" step="1" value="${s.capKwh}">
+          <input id="l4Cap" type="range" min="1" max="50" step="1" value="${s.capKwh}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="eff">
           <div class="lb-field-top"><label for="l4Eff">One-way battery efficiency (%)</label><output data-o="eff"></output></div>
           <input id="l4Eff" type="range" min="70" max="100" step="1" value="${s.effPct}">
         </div>`;
@@ -798,7 +831,7 @@ function labBattery() {
         const cfg = { ...DEFAULT_CONFIG, power: { ...DEFAULT_POWER_CONFIG, loadW: s.loadW, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 } };
         if (site.id !== cachedSiteId) {
           cachedSiteId = site.id;
-          cachedSc = scanWindow(prepareSite(site, null, cfg), BASE_MS, 30, cfg);
+          cachedSc = scanWindow(prepareSite(site, null, cfg), JAN_MS, 30, cfg);
         }
         const sc = cachedSc;
         const capWh = s.capKwh * 1000;
@@ -819,7 +852,7 @@ function labBattery() {
 
         const minPct = Math.round(sim.minSocFrac * 100);
         const netNow = Math.round(sc.series.watts[s.cursorIdx] - s.loadW);
-        const dayNow = Math.floor((sc.series.times[s.cursorIdx] - BASE_MS) / DAY) + 1;
+        const dayNow = Math.floor((sc.series.times[s.cursorIdx] - JAN_MS) / DAY) + 1;
         stage.querySelector('[data-flow-lbl]').textContent = `Day ${dayNow} · ${netNow >= 0 ? `+${netNow} W chg` : `${netNow} W dis`}`;
         stage.querySelector('[data-v="min"]').textContent = `${minPct}%`;
         stage.querySelector('[data-v="empty"]').textContent = `${sim.hoursEmpty.toFixed(1)} h`;
@@ -889,22 +922,28 @@ function labBattery() {
         ctx.setSnap([site.short || site.name, `${s.loadW} W`, `${s.capKwh} kWh`, `${s.effPct}%`, `${minPct}%`]);
         ctx.setEquation?.(`P_net = ${Math.round(sc.series.watts[s.cursorIdx])} W − ${s.loadW} W = ${netNow >= 0 ? '+' : ''}${netNow} W | Ideal battery needed = ${sc.stats.batteryKWh.toFixed(1)} kWh`);
         ctx.setPrediction?.({ label: 'Ideal battery needed', value: sc.stats.batteryKWh, unit: 'kWh' });
+        ctx.setMetrics?.({ siteId: site.id, hoursEmpty: sim.hoursEmpty, minPct, capKwh: s.capKwh, effPct: s.effPct });
       };
 
-      const step = () => {
+      let last = 0, cursorFloat = s.cursorIdx;
+      const step = (ts) => {
         if (!s.playing || !stage.isConnected) return;
-        s.cursorIdx = (s.cursorIdx + 6) % N;
+        const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
+        last = ts;
+        cursorFloat = (cursorFloat + dt * 360) % N;
+        s.cursorIdx = Math.floor(cursorFloat) % N;
         update();
         raf = requestAnimationFrame(step);
       };
       const stopPlay = () => {
         s.playing = false;
+        last = 0;
         cancelAnimationFrame(raf);
         playBtn.innerHTML = `${icon('play', 14)} <span>Play 30 Days</span>`;
       };
       playBtn.addEventListener('click', () => {
         if (s.playing) stopPlay();
-        else { s.playing = true; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+        else { s.playing = true; last = 0; cursorFloat = s.cursorIdx; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
       });
       scrub.addEventListener('input', () => { stopPlay(); s.cursorIdx = Number(scrub.value); update(); });
       ctrl.querySelector('#l4Site').addEventListener('change', (e) => { s.siteId = e.target.value; update(); });
@@ -916,7 +955,7 @@ function labBattery() {
     exportRows: () => {
       const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
       const cfg = { ...DEFAULT_CONFIG, power: { ...DEFAULT_POWER_CONFIG, loadW: s.loadW, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 } };
-      const sc = scanWindow(prepareSite(site, null, cfg), BASE_MS, 30, cfg);
+      const sc = scanWindow(prepareSite(site, null, cfg), JAN_MS, 30, cfg);
       const sim = simulateBattery(sc.series.watts, sc.series.dtH, { loadW: s.loadW, capacityWh: s.capKwh * 1000, initialFrac: 1, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 });
       const rows = [['Step', 'Solar (W)', 'Battery SOC (%)']];
       for (let i = 0; i < sc.series.times.length; i += 4) rows.push([i, Math.round(sc.series.watts[i]), ((sim.socWh[i] / (s.capKwh * 1000)) * 100).toFixed(1)]);
@@ -934,6 +973,8 @@ function labRocket() {
   let scene3d = null, raf = 0;
   return {
     id: 'rocket',
+    state: s,
+    mission: ROCKET_MISSION,
     category: 'orbital',
     level: 'AP / Intro College',
     time: '15–20 min',
@@ -954,6 +995,8 @@ function labRocket() {
       'Calibrated against <a href="https://www.nasa.gov/history/alsj/a11/a11.html" target="_blank" rel="noopener">Apollo 11</a> burns (within ~0.05 km/s) and IM-1, Chandrayaan-3, Blue Ghost M1, and SLIM timelines (<code>test/flight.spec.js</code>).',
     ],
     notebookCols: ['Route', 'Pad', 'Isp (s)', 'Δv (km/s)', 'Fuel (kg)'],
+    defaultPlot: [2, 4],
+    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
@@ -974,21 +1017,21 @@ function labRocket() {
     },
     renderControls: (el) => {
       el.innerHTML = `
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="route">
           <div class="lb-field-top"><span>Transfer route</span></div>
           <div class="lb-seg" data-seg="route">
             ${Object.values(ROUTES).map((r) => `<button type="button" data-val="${r.id}" class="${s.route === r.id ? 'is-on' : ''}">${r.label}</button>`).join('')}
           </div>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="pad">
           <div class="lb-field-top"><label for="l5Pad">Launch pad</label></div>
           <select id="l5Pad">${LAUNCH_SITES.map((p) => `<option value="${p.id}" ${s.launchSite === p.id ? 'selected' : ''}>${p.name} (${p.lat.toFixed(1)}°)</option>`).join('')}</select>
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="dry">
           <div class="lb-field-top"><label for="l5Dry">Lander dry mass (kg)</label><output data-o="dry"></output></div>
           <input id="l5Dry" type="range" min="300" max="5000" step="100" value="${s.dryKg}">
         </div>
-        <div class="lb-field">
+        <div class="lb-field" data-ctl="isp">
           <div class="lb-field-top"><label for="l5Isp">Engine Isp (s)</label><output data-o="isp"></output></div>
           <input id="l5Isp" type="range" min="250" max="450" step="5" value="${s.isp}">
         </div>`;
@@ -1062,6 +1105,7 @@ function labRocket() {
         ctx.setSnap([ROUTES[s.route].label, plan.launchSite.short, `${s.isp}`, `${plan.landerDv.toFixed(2)}`, `${Math.round(propKg)}`]);
         ctx.setEquation?.(`m_prop = ${s.dryKg} × (exp(${plan.landerDv.toFixed(2)} / ${ve.toFixed(2)}) − 1) × 1.05 = ${Math.round(propKg)} kg | λ = ${lambda.toFixed(3)}`);
         ctx.setPrediction?.({ label: 'Propellant mass', value: propKg, unit: 'kg' });
+        ctx.setMetrics?.({ dryKg: s.dryKg, wetKg, spinBoostKms: plan.launchGeom.spinBoostKms, lambda, days: plan.doorToDoorDays });
       };
 
       let last = 0;
@@ -1079,7 +1123,7 @@ function labRocket() {
       };
       playBtn.addEventListener('click', () => {
         if (s.playing) stopPlay();
-        else { s.playing = true; last = 0; playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+        else { s.playing = true; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
       });
       scrub.addEventListener('input', () => { stopPlay(); showPos(Number(scrub.value) / 1000); });
       ctrl.querySelector('#l5Pad').addEventListener('change', (e) => { s.launchSite = e.target.value; update(); });
@@ -1121,6 +1165,7 @@ root.innerHTML = `
     </div>
     <div class="lb-actions">
       <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
+      <button type="button" class="lb-chip" data-teacher-btn>${icon('help', 14)} Teacher Guide</button>
       <button type="button" class="lb-chip is-lumi" data-tour-btn>${icon('route', 14)} Lumi Tour</button>
       <button type="button" class="lb-chip lb-icon-btn" data-eff-btn>${icon('zap', 15)}</button>
       <button type="button" class="lb-chip lb-icon-btn" data-theme-btn aria-label="Toggle light or dark theme" title="Light / dark"></button>
@@ -1132,7 +1177,8 @@ root.innerHTML = `
   <main class="lb-wrap" data-workspace hidden>
     <section class="lb-stage-card" data-stage-card></section>
     <aside class="lb-ctrl-card" data-ctrl-card></aside>
-  </main>`;
+  </main>
+  <div class="lb-modal-backdrop lb-no-print" data-teacher-modal hidden></div>`;
 
 applyTheme(document.documentElement.dataset.theme || 'dark');
 bindEfficientButton(root.querySelector('[data-eff-btn]'));
@@ -1154,23 +1200,172 @@ const notebookByLab = loadStore('lsp.labs.notebook');
 const notesByLab = loadStore('lsp.labs.notes');
 
 const catalogTour = () => createSpotlight([
-  { target: '.lb-cat-head', title: 'Welcome to Lunar Science Labs!', body: 'I’m Lumi! These 5 interactive labs use real NASA LOLA terrain and JPL-checked physics so you can experiment like a mission engineer.', mood: 'happy' },
-  { target: '.lb-filters', title: 'Filter by topic', body: 'Browse all 5 labs or narrow down to Energy & Circuits, Optics & Terrain, or Orbital & RF.', mood: 'curious' },
+  { target: '.lb-cat-head', title: 'Welcome to Lunar Science Labs!', body: `I’m Lumi! These ${LABS.length} interactive labs use real NASA LOLA terrain and JPL-checked physics so you can experiment like a mission engineer.`, mood: 'happy' },
+  { target: '.lb-filters', title: 'Filter by topic', body: `Browse all ${LABS.length} labs or narrow down to Energy & Thermal, Optics & Geology, Orbital & Gravity, or Surface & ISRU.`, mood: 'curious' },
   { target: '.lb-grid', title: 'Pick a lab to start', body: 'Click any card to open its simulation. Inside every lab, click Lumi Tour at the top anytime and I’ll walk you through every chart and slider!', mood: 'cheer' },
 ], { label: 'Labs Tour' });
 
 root.querySelector('[data-tour-btn]').addEventListener('click', () => {
   activeTour?.stop?.();
   if (activeLab) {
+    const steps = activeLab.tourSteps
+      .map((st) => {
+        if (activeLab.mission && st.target === '.lb-challenges') {
+          return { ...st, target: '.lb-mission', title: 'Guided Mission', body: 'Work through Brief → Predict → 3 Levels → Explain to master the physics.' };
+        }
+        return st;
+      })
+      .filter((st) => {
+        if (st.target === '.lb-controls' && root.querySelector('[data-ctrl-card] .lb-controls.lb-locked')) return false;
+        return true;
+      });
     activeTour = createSpotlight([
-      ...activeLab.tourSteps,
-      { target: '.lb-notebook', title: 'Lab Notebook & Export', body: 'Click + Record Run here to log your current trial into the Lab Notebook, then download the CSV for your lab report.', mood: 'cheer' },
+      ...steps,
+      { target: '[data-a="log-trial"]', title: 'Lab Notebook & Report', body: 'Click + Log Trial anytime to save a measurement, then open 3. Analyze & 4. Report to plot curves and export your .html or PDF report.', mood: 'cheer' },
     ], { label: activeLab.title });
   } else {
     activeTour = catalogTour();
   }
   activeTour.start();
 });
+
+const teacherModal = root.querySelector('[data-teacher-modal]');
+let closeTeacherModal = () => { teacherModal.hidden = true; };
+function openTeacherModal(preselectLabId = null) {
+  const prevFocus = document.activeElement;
+  const targetLab = LABS.find((l) => l.id === (preselectLabId || activeLab?.id)) || LABS[0];
+  let selectedId = targetLab.id;
+  let linkTrack = 'hs';
+  let linkMode = 'guided';
+
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); closeTeacherModal(); }
+  };
+  closeTeacherModal = () => {
+    teacherModal.hidden = true;
+    document.removeEventListener('keydown', onKey);
+    if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+  };
+  document.addEventListener('keydown', onKey);
+
+  const renderModal = () => {
+    const unlocked = isTeacherUnlocked();
+    if (!unlocked) {
+      teacherModal.innerHTML = `
+        <div class="lb-modal" role="dialog" aria-modal="true" aria-label="Teacher Guide Login">
+          <div class="lb-modal-hd">
+            <h3>Teacher Guide &amp; Answer Keys</h3>
+            <button type="button" class="lb-btn" data-tm-close>Close</button>
+          </div>
+          <p style="margin:0 0 10px;font-size:13.5px;color:var(--lb-ink-2)">Enter the classroom passcode to view answer keys, target misconceptions, pacing notes, and the Classroom Link Builder.</p>
+          <form data-tm-form style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="password" class="lb-modal-input" data-tm-pass placeholder="Enter teacher passcode..." autocomplete="off" style="flex:1;min-width:180px">
+            <button type="submit" class="lb-btn is-primary">Unlock</button>
+          </form>
+          <p data-tm-err style="margin:8px 0 0;font-size:12.5px;color:var(--lb-bad-ink)" hidden>Incorrect passcode. Try again.</p>
+          <p style="margin:10px 0 0;font-size:12px;color:var(--lb-ink-3)">Classroom convenience only (stored in browser, not server-side security). Click Lock before leaving a shared device.</p>
+        </div>`;
+      teacherModal.querySelector('[data-tm-close]').addEventListener('click', closeTeacherModal);
+      teacherModal.querySelector('[data-tm-form]').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = teacherModal.querySelector('[data-tm-pass]').value;
+        if (unlockTeacher(val)) renderModal();
+        else teacherModal.querySelector('[data-tm-err]').hidden = false;
+      });
+      teacherModal.querySelector('[data-tm-pass]')?.focus();
+      return;
+    }
+
+    const lab = LABS.find((l) => l.id === selectedId) || LABS[0];
+    const acad = LAB_ACADEMIC[lab.id];
+    const tMeta = LAB_TEACHER_META[lab.id];
+    const m = lab.mission;
+    const shareUrl = buildClassroomUrl(location.href, { labId: lab.id, track: linkTrack, mode: linkMode });
+
+    teacherModal.innerHTML = `
+      <div class="lb-modal" role="dialog" aria-modal="true" aria-label="Teacher Guide">
+        <div class="lb-modal-hd">
+          <h3>Teacher Guide</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="lb-btn" data-tm-lock>Lock</button>
+            <button type="button" class="lb-btn" data-tm-close>Close</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label style="font-size:12.5px;font-weight:600">Lab:</label>
+          <select class="lb-modal-input" data-tm-lab style="flex:1;min-width:200px">
+            ${LABS.map((l) => `<option value="${l.id}" ${l.id === lab.id ? 'selected' : ''}>${l.title}</option>`).join('')}
+          </select>
+        </div>
+        <div class="lb-modal-sec">
+          <h4>Classroom Assignment Link</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <select class="lb-modal-input" data-tm-track>
+              <option value="hs" ${linkTrack === 'hs' ? 'selected' : ''}>High School Track</option>
+              <option value="college" ${linkTrack === 'college' ? 'selected' : ''}>AP / College Track</option>
+            </select>
+            <select class="lb-modal-input" data-tm-mode>
+              <option value="guided" ${linkMode === 'guided' ? 'selected' : ''}>Guided Inquiry</option>
+              <option value="sandbox" ${linkMode === 'sandbox' ? 'selected' : ''}>Sandbox / Demo</option>
+            </select>
+            <button type="button" class="lb-btn is-primary" data-tm-copy>Copy Link</button>
+          </div>
+          <code style="display:block;font-size:11.5px;word-break:break-all;padding:6px 8px;border-radius:8px;background:var(--lb-surface-2)">${shareUrl}</code>
+        </div>
+        ${tMeta ? `<div class="lb-modal-sec">
+          <h4>Standards &amp; Pacing</h4>
+          <p style="margin:0 0 4px"><b>Alignment:</b> ${tMeta.standards}</p>
+          <p style="margin:0"><b>Pacing:</b> ${tMeta.pacing}</p>
+        </div>` : ''}
+        ${m?.teacher ? `<div class="lb-modal-sec">
+          <h4>Learning Goal &amp; Misconceptions</h4>
+          <p style="margin:0 0 6px"><b>Goal:</b> ${m.teacher.goal}</p>
+          ${m.teacher.misconceptions?.length ? `<ul style="margin:0 0 6px;padding-left:18px">${m.teacher.misconceptions.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
+          <p style="margin:0 0 4px"><b>Level Answer Keys:</b></p>
+          <ol style="margin:0 0 6px;padding-left:18px">${m.levels.map((x) => `<li>${x.answer || ''}</li>`).join('')}</ol>
+          ${m.teacher.discuss?.length ? `<p style="margin:0 0 4px"><b>Class Discussion:</b></p><ul style="margin:0 0 6px;padding-left:18px">${m.teacher.discuss.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
+          ${m.teacher.assumptions ? `<p style="margin:0"><b>Model Assumptions:</b> ${m.teacher.assumptions}</p>` : ''}
+        </div>` : ''}
+        ${acad ? `<div class="lb-modal-sec">
+          <h4>Concept Check &amp; Model Key</h4>
+          <p style="margin:0 0 6px"><b>Equation:</b> <code>${lab.formula}</code></p>
+          <p style="margin:0 0 6px"><b>Concept Check Key:</b> ${acad.conceptCheck.options[acad.conceptCheck.answerIdx]} — ${acad.conceptCheck.explain}</p>
+          <p style="margin:0"><b>Variables:</b> Vary <i>${acad.variables.ind}</i>, measure <i>${acad.variables.dep}</i> (hold <i>${acad.variables.ctrl}</i>).</p>
+        </div>` : ''}
+        <div class="lb-modal-sec">
+          <h4>Change Teacher Passcode</h4>
+          <p style="margin:0 0 8px;font-size:12px;color:var(--lb-ink-3)">This browser-only passcode is a casual student speed-bump, not server-side security. Click <b>Lock</b> above before leaving a shared classroom device.</p>
+          <form data-tm-chpass style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="text" class="lb-modal-input" data-tm-newpass placeholder="New passcode..." style="flex:1;min-width:160px">
+            <button type="submit" class="lb-btn">Save Passcode</button>
+          </form>
+        </div>
+      </div>`;
+
+    teacherModal.querySelector('[data-tm-close]').addEventListener('click', closeTeacherModal);
+    teacherModal.querySelector('[data-tm-lock]').addEventListener('click', () => { lockTeacher(); renderModal(); });
+    teacherModal.querySelector('[data-tm-lab]').focus();
+    teacherModal.querySelector('[data-tm-lab]').addEventListener('change', (e) => { selectedId = e.target.value; renderModal(); });
+    teacherModal.querySelector('[data-tm-track]').addEventListener('change', (e) => { linkTrack = e.target.value; renderModal(); });
+    teacherModal.querySelector('[data-tm-mode]').addEventListener('change', (e) => { linkMode = e.target.value; renderModal(); });
+    teacherModal.querySelector('[data-tm-copy]').addEventListener('click', (e) => {
+      navigator.clipboard?.writeText(shareUrl).catch(() => {});
+      e.target.textContent = 'Copied!';
+      setTimeout(() => { e.target.textContent = 'Copy Link'; }, 1400);
+    });
+    teacherModal.querySelector('[data-tm-chpass]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = teacherModal.querySelector('[data-tm-newpass]');
+      if (setTeacherCode(inp.value)) { inp.value = ''; inp.placeholder = 'Saved!'; }
+    });
+  };
+
+  teacherModal.hidden = false;
+  renderModal();
+}
+
+teacherModal.addEventListener('click', (e) => { if (e.target === teacherModal) closeTeacherModal(); });
+root.querySelector('[data-teacher-btn]').addEventListener('click', () => openTeacherModal());
 
 function openCatalog() {
   activeTour?.stop?.();
@@ -1184,13 +1379,16 @@ function openCatalog() {
   const list = catFilter === 'all' ? LABS : LABS.filter((l) => l.category === catFilter);
   catalogEl.innerHTML = `
     <div class="lb-cat-head">
-      <div><h2>Choose a Simulation Lab</h2><p>PhET-style interactive lunar physics labs for high school and college classrooms. Every number comes from real NASA LOLA terrain and JPL-checked ephemeris.</p></div>
-      <div class="lb-filters" role="group" aria-label="Filter labs">
-        <button type="button" data-f="all" class="${catFilter === 'all' ? 'is-on' : ''}">All (${LABS.length})</button>
-        <button type="button" data-f="energy" class="${catFilter === 'energy' ? 'is-on' : ''}">Energy &amp; Thermal</button>
-        <button type="button" data-f="optics" class="${catFilter === 'optics' ? 'is-on' : ''}">Optics &amp; Geology</button>
-        <button type="button" data-f="orbital" class="${catFilter === 'orbital' ? 'is-on' : ''}">Orbital &amp; Gravity</button>
-        <button type="button" data-f="surface" class="${catFilter === 'surface' ? 'is-on' : ''}">Surface &amp; ISRU</button>
+      <div><h2>Choose a Simulation Lab</h2><p>Interactive lunar physics labs for high school and college classrooms. Every simulation uses real NASA LOLA terrain, JPL ephemeris, and structured Predict → Investigate → Report inquiry.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="lb-filters" role="group" aria-label="Filter labs">
+          <button type="button" data-f="all" class="${catFilter === 'all' ? 'is-on' : ''}">All (${LABS.length})</button>
+          <button type="button" data-f="energy" class="${catFilter === 'energy' ? 'is-on' : ''}">Energy &amp; Thermal</button>
+          <button type="button" data-f="optics" class="${catFilter === 'optics' ? 'is-on' : ''}">Optics &amp; Geology</button>
+          <button type="button" data-f="orbital" class="${catFilter === 'orbital' ? 'is-on' : ''}">Orbital &amp; Gravity</button>
+          <button type="button" data-f="surface" class="${catFilter === 'surface' ? 'is-on' : ''}">Surface &amp; ISRU</button>
+        </div>
+        <button type="button" class="lb-chip" data-clear-all title="Clear all student progress and notebooks on this device">New Class Reset</button>
       </div>
     </div>
     <div class="lb-grid">${list.map((l) => `
@@ -1206,14 +1404,47 @@ function openCatalog() {
     </div>`;
   catalogEl.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { catFilter = b.dataset.f; openCatalog(); }));
   catalogEl.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', () => { location.hash = `lab=${b.dataset.lab}`; }));
+  catalogEl.querySelector('[data-clear-all]')?.addEventListener('click', () => {
+    const hasWork = Object.keys(notebookByLab).some((k) => notebookByLab[k]?.length) || Object.keys(notesByLab).length > 0;
+    if (hasWork && !window.confirm('Clear all student progress, notebooks, and reports across all 12 labs on this device?')) return;
+    clearMissionProgress();
+    Object.keys(notebookByLab).forEach((k) => delete notebookByLab[k]);
+    Object.keys(notesByLab).forEach((k) => delete notesByLab[k]);
+    solvedByLab.clear();
+    saveStore('lsp.labs.notebook', notebookByLab);
+    saveStore('lsp.labs.notes', notesByLab);
+    saveStore('lsp.labs.solved', {});
+    openCatalog();
+  });
 }
 
-function openLab(id) {
+function parseHash() {
+  const raw = location.hash.replace(/^#/, '');
+  const parts = Object.fromEntries(raw.split('&').filter(Boolean).map((p) => {
+    const [k, v] = p.split('=');
+    return [decodeURIComponent(k), decodeURIComponent(v || '')];
+  }));
+  return {
+    labId: parts.lab || '',
+    track: parts.track === 'college' ? 'college' : parts.track === 'hs' ? 'hs' : '',
+    sandbox: parts.mode === 'sandbox',
+  };
+}
+
+function openLab(id, opts = {}) {
   activeTour?.stop?.();
   activeLab?.cleanup?.();
   const lab = LABS.find((l) => l.id === id) || LABS[0];
   activeLab = lab;
-  if (location.hash !== `#lab=${lab.id}`) history.replaceState(null, '', `#lab=${lab.id}`);
+
+  let track = opts.track || (lab.level?.includes('College') ? 'college' : 'hs');
+  let sandboxMode = !!opts.sandbox;
+  const syncHash = () => {
+    const next = `#lab=${lab.id}&track=${track}${sandboxMode ? '&mode=sandbox' : ''}`;
+    if (location.hash !== next) history.replaceState(null, '', next);
+  };
+  syncHash();
+
   allLabsBtn.hidden = false;
   catalogEl.hidden = true;
   workEl.hidden = false;
@@ -1222,82 +1453,51 @@ function openLab(id) {
   const ctrlCard = root.querySelector('[data-ctrl-card]');
 
   const acad = LAB_ACADEMIC[lab.id];
-  const note = notesByLab[lab.id] || { student: '', course: '', hypothesis: '', conclusion: '' };
+  const note = notesByLab[lab.id] || { student: '', course: '', hypothesis: '', conclusion: '', postAnswers: [] };
+  if (!Array.isArray(note.postAnswers)) note.postAnswers = [];
   notesByLab[lab.id] = note;
   const saveNote = () => saveStore('lsp.labs.notes', notesByLab);
 
-  let activeTab = 'explore';
+  let activeTab = 'investigate';
   let blindMode = false;
-  let sensorNoise = false;
+  let sensorNoise = track === 'college';
+  let noiseFactor = 1;
+  let predResultText = note.predResultText || '';
+  let predAttempts = Number(note.predAttempts) || 0;
+  let ccPick = Number.isInteger(note.ccPick) ? note.ccPick : null;
+  let ccFirstTry = note.ccFirstTry ?? null;
+
+  const rollNoise = () => { noiseFactor = sensorNoise ? 1 + (Math.random() * 0.04 - 0.02) : 1; };
+  rollNoise();
 
   stageCard.innerHTML = `
     <div class="lb-head">
-      <div><h2>${lab.title}</h2>${lab.mission ? '' : `<p>${lab.sub}</p>`}</div>
-      <div class="lb-head-acts">
-        <button type="button" class="lb-btn" data-a="reset">${icon('reset', 14)} Reset</button>
-        <button type="button" class="lb-btn" data-a="print">${icon('print', 14)} Print Report</button>
-        <button type="button" class="lb-btn is-primary" data-a="csv">${icon('download', 14)} Export CSV</button>
+      <div>
+        <h2>${lab.title}</h2>
+        <div class="lb-track-bar">
+          <div class="lb-pill-seg" role="group" aria-label="Classroom track">
+            <button type="button" data-track="hs" class="${track === 'hs' ? 'is-on' : ''}">High School</button>
+            <button type="button" data-track="college" class="${track === 'college' ? 'is-on' : ''}">AP / College</button>
+          </div>
+          <button type="button" class="lb-chip ${sandboxMode ? 'is-active' : ''}" data-sandbox-btn title="Unlock all controls for live classroom demo">${sandboxMode ? 'Sandbox ON' : 'Sandbox / Demo'}</button>
+        </div>
       </div>
-    </div>
-    <div class="lb-tabs" role="tablist" aria-label="Lab workspace tabs">
-      <button type="button" role="tab" data-tab="explore" class="is-on" aria-selected="true">1. Apparatus &amp; Explore</button>
-      <button type="button" role="tab" data-tab="experiment" aria-selected="false">2. Guided Experiment</button>
-      <button type="button" role="tab" data-tab="report" aria-selected="false">3. Analysis &amp; Report</button>
+      <div class="lb-head-acts">
+        <button type="button" class="lb-btn" data-a="new-student" title="Clear student name, notebook & progress for next class">${icon('reset', 14)} New Student</button>
+        <button type="button" class="lb-btn" data-a="reset" title="Reset simulation sliders">Reset Sim</button>
+      </div>
     </div>
     <div class="lb-sensor-bar">
       <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-        <input type="checkbox" data-noise> Lab Sensors (±2% instrument noise)
+        <input type="checkbox" data-noise ${sensorNoise ? 'checked' : ''}> Lab Sensors (±2% noise)
       </label>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="lb-blind-badge" data-blind-badge hidden>Blind Mode ON — readouts &amp; live math masked</span>
-        <button type="button" class="lb-btn" data-blind-toggle>Mask Readouts (Blind Gate)</button>
+        <span class="lb-blind-badge" data-blind-badge hidden>Blind Mode ON — readouts masked</span>
+        <button type="button" class="lb-btn" data-blind-toggle>Mask Readouts</button>
+        <button type="button" class="lb-btn is-ok" data-a="log-trial">${icon('plus', 14)} Log Trial</button>
       </div>
     </div>
-    <div data-stage-wrap>
-      <div data-stage></div>
-    </div>
-    <div data-tab-panel="experiment" hidden>
-      <div class="lb-exp-part">
-        <h4>Part 1 · Controlled Data Collection</h4>
-        <p>Vary one independent variable across at least <b>4 trials</b> while holding other parameters constant. Recorded runs: <b data-trial-count>0</b> / 4.</p>
-        <button type="button" class="lb-btn is-ok" data-a="record-quick">${icon('plus', 14)} Record Trial to Notebook</button>
-      </div>
-      <div class="lb-exp-part">
-        <h4>Part 2 · Blind Prediction Gate</h4>
-        <p>Mask the live target readout, substitute your values into the physics equation by hand, and lock in your prediction before revealing the simulation result.</p>
-        <div class="lb-predict" data-predict style="margin-top:0">
-          <div class="lb-predict-hd"><h4>Predict → Lock &amp; Test → % Error</h4><span data-pred-lbl style="font:600 12px var(--lb-font);color:var(--lb-ink-2)"></span></div>
-          <div class="lb-predict-row">
-            <input type="number" step="any" placeholder="Enter your calculated prediction..." data-pred-in aria-label="Predicted value">
-            <button type="button" class="lb-btn is-primary" data-pred-btn>Lock &amp; Run Test</button>
-          </div>
-          <div class="lb-predict-res" data-pred-res hidden></div>
-        </div>
-      </div>
-      ${acad?.conceptCheck ? `<div class="lb-exp-part">
-        <h4>Part 3 · Pre-Lab Concept Check</h4>
-        <p class="lb-concept-q">${acad.conceptCheck.q}</p>
-        <div class="lb-concept-opts" data-cc>${acad.conceptCheck.options.map((o, idx) => `<button type="button" data-cc-i="${idx}">${o}</button>`).join('')}</div>
-        <p class="lb-concept-exp" data-cc-exp hidden>${acad.conceptCheck.explain}</p>
-      </div>` : ''}
-    </div>
-    <div data-tab-panel="report" hidden>
-      <div class="lb-notebook" data-nb style="margin-top:0"></div>
-      ${acad?.postLab?.length ? `<div class="lb-exp-part" style="margin-top:12px">
-        <h4>Post-Lab Analysis Questions (${acad.postLab.length})</h4>
-        <ol class="lb-cites" style="margin-bottom:0">${acad.postLab.map((q) => `<li>${q}</li>`).join('')}</ol>
-      </div>` : ''}
-      <details class="lb-details" style="margin-top:12px"><summary>Instructor Notes &amp; Answer Key (Teachers Only)</summary><div class="lb-details-body">
-        <p style="margin:0 0 6px;font-size:12.5px;color:var(--lb-ink-2)"><b>Core Equation:</b> <code>${lab.formula}</code></p>
-        ${acad?.conceptCheck ? `<p style="margin:0 0 6px;font-size:12.5px;color:var(--lb-ink-2)"><b>Concept Check Key:</b> ${acad.conceptCheck.options[acad.conceptCheck.answerIdx]} — ${acad.conceptCheck.explain}</p>` : ''}
-        ${acad ? `<p style="margin:0;font-size:12.5px;color:var(--lb-ink-2)"><b>Experimental Focus:</b> ${acad.question} (Vary <i>${acad.variables.ind}</i>, measure <i>${acad.variables.dep}</i>).</p>` : ''}
-      </div></details>
-    </div>`;
-
-  ctrlCard.innerHTML = `
-    ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
-    <div class="lb-controls" data-ctrls></div>
-    ${lab.mission ? '' : '<div class="lb-challenges" data-challenges></div>'}
+    <div data-stage></div>
     <details class="lb-details" ${lab.mission ? '' : 'open'}><summary>Physics Model &amp; Live Math</summary><div class="lb-details-body">
       <div class="lb-formula">${lab.formula}</div>
       <div class="lb-live-eq" data-live-eq></div>
@@ -1305,108 +1505,244 @@ function openLab(id) {
     </div></details>
     <details class="lb-details"><summary>Data &amp; Sources (${lab.citations.length})</summary><div class="lb-details-body"><ul class="lb-cites">${lab.citations.map((c) => `<li>${c}</li>`).join('')}</ul></div></details>`;
 
+  ctrlCard.innerHTML = `
+    <div class="lb-tabs" role="tablist" aria-label="Lab guide sections">
+      <button type="button" role="tab" data-tab="investigate" class="is-on" aria-selected="true">1. Investigate</button>
+      <button type="button" role="tab" data-tab="check" aria-selected="false">2. Check</button>
+      <button type="button" role="tab" data-tab="analyze" aria-selected="false">3. Analyze (<span data-trial-count>0</span>)</button>
+      <button type="button" role="tab" data-tab="report" aria-selected="false">4. Report</button>
+    </div>
+    <div data-right-tab="investigate">
+      ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
+      <div class="lb-controls" data-ctrls></div>
+      ${lab.mission ? '' : '<div class="lb-challenges" data-challenges></div>'}
+    </div>
+    <div data-right-tab="check" hidden>
+      <div class="lb-exp-part">
+        <h4>Quantitative Prediction Gate</h4>
+        <p data-track-check-tip></p>
+        <div class="lb-predict" data-predict style="margin-top:0">
+          <div class="lb-predict-hd"><h4>Predict → Lock &amp; Test → % Error</h4><span data-pred-lbl style="font:600 12px var(--lb-font);color:var(--lb-ink-2)"></span></div>
+          <div class="lb-predict-row">
+            <input type="number" step="any" placeholder="Enter your calculated prediction..." data-pred-in aria-label="Predicted value">
+            <button type="button" class="lb-btn is-primary" data-pred-btn>Lock &amp; Run Test</button>
+          </div>
+          <div class="lb-predict-res" data-pred-res aria-live="polite" hidden></div>
+        </div>
+      </div>
+      ${acad?.conceptCheck ? `<div class="lb-exp-part">
+        <h4>Concept Check</h4>
+        <p class="lb-concept-q">${acad.conceptCheck.q}</p>
+        <div class="lb-concept-opts" data-cc>${acad.conceptCheck.options.map((o, idx) => `<button type="button" data-cc-i="${idx}">${o}</button>`).join('')}</div>
+        <p class="lb-concept-exp" data-cc-exp aria-live="polite" hidden>${acad.conceptCheck.explain}</p>
+      </div>` : ''}
+    </div>
+    <div data-right-tab="analyze" hidden>
+      <div class="lb-exp-part">
+        <h4>Controlled Data Collection</h4>
+        <p data-track-analyze-tip></p>
+      </div>
+      <div class="lb-notebook" data-nb style="margin-top:0"></div>
+    </div>
+    <div data-right-tab="report" hidden>
+      <div class="lb-exp-part">
+        <h4>Student Lab Report</h4>
+        <div class="lb-nb-fields" style="margin-top:0">
+          <div class="lb-nb-meta">
+            <div><label>Student Name</label><input type="text" data-n="student" placeholder="Name" value="${esc(note.student || '')}"></div>
+            <div><label>Course / Period</label><input type="text" data-n="course" placeholder="Physics / Astro 101" value="${esc(note.course || '')}"></div>
+          </div>
+          <div><label>Hypothesis</label><textarea rows="2" data-n="hypothesis" placeholder="If [independent variable] changes, then [dependent variable] will... because...">${esc(note.hypothesis || '')}</textarea></div>
+        </div>
+      </div>
+      ${acad?.postLab?.length ? `<div class="lb-exp-part">
+        <h4>Post-Lab Analysis Questions</h4>
+        <div class="lb-postlab-list">${acad.postLab.map((q, i) => `
+          <div class="lb-postlab-q">
+            <label for="pl-${lab.id}-${i}">${i + 1}. ${q}</label>
+            <textarea id="pl-${lab.id}-${i}" rows="2" data-pl="${i}" placeholder="Write your explanation using evidence from your trials...">${esc(note.postAnswers[i] || '')}</textarea>
+          </div>`).join('')}
+        </div>
+      </div>` : ''}
+      <div class="lb-exp-part">
+        <h4>Conclusion &amp; Error Analysis</h4>
+        <div class="lb-nb-fields" style="margin-top:0">
+          <textarea rows="3" data-n="conclusion" placeholder="Summarize what your data showed, whether your hypothesis was supported, and sources of error...">${esc(note.conclusion || '')}</textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="lb-btn is-primary" data-a="html">${icon('download', 14)} Download .html Report</button>
+          <button type="button" class="lb-btn" data-a="print">${icon('print', 14)} Print / Save PDF</button>
+          <button type="button" class="lb-btn" data-a="csv">${icon('download', 14)} Model Sweep CSV</button>
+        </div>
+      </div>
+    </div>`;
+
   const stageEl = stageCard.querySelector('[data-stage]');
-  const stageWrap = stageCard.querySelector('[data-stage-wrap]');
-  const expPanel = stageCard.querySelector('[data-tab-panel="experiment"]');
-  const repPanel = stageCard.querySelector('[data-tab-panel="report"]');
   const ctrlEl = ctrlCard.querySelector('[data-ctrls]');
   const chEl = ctrlCard.querySelector('[data-challenges]');
-  const nbEl = stageCard.querySelector('[data-nb]');
-  const liveEqEl = ctrlCard.querySelector('[data-live-eq]');
+  const nbEl = ctrlCard.querySelector('[data-nb]');
+  const liveEqEl = stageCard.querySelector('[data-live-eq]');
   const blindBtn = stageCard.querySelector('[data-blind-toggle]');
   const blindBadge = stageCard.querySelector('[data-blind-badge]');
+  const sandboxBtn = stageCard.querySelector('[data-sandbox-btn]');
+
+  const syncTrackTips = () => {
+    const checkTip = ctrlCard.querySelector('[data-track-check-tip]');
+    const analyzeTip = ctrlCard.querySelector('[data-track-analyze-tip]');
+    if (checkTip) {
+      checkTip.textContent = track === 'college'
+        ? 'AP / College Mode: Mask readouts, compute your prediction by hand from the equation, and verify within ±5% error.'
+        : 'High School Mode: Estimate the output before revealing readouts, then check your intuition with the Concept Check.';
+    }
+    if (analyzeTip) {
+      analyzeTip.textContent = track === 'college'
+        ? 'Vary one independent variable across at least 4 trials (with ±2% sensor noise enabled) and inspect the curve fit & R².'
+        : 'Log at least 3–4 trials with + Log Trial to see the pattern in your data table and graph.';
+    }
+  };
+  syncTrackTips();
 
   const syncBlindUi = () => {
     stageEl.classList.toggle('is-blind-masked', blindMode);
-    ctrlCard.classList.toggle('is-blind-masked', blindMode);
+    stageCard.classList.toggle('is-blind-masked', blindMode);
     if (blindBadge) blindBadge.hidden = !blindMode;
-    if (blindBtn) blindBtn.textContent = blindMode ? 'Reveal Readouts' : 'Mask Readouts (Blind Gate)';
+    if (blindBtn) blindBtn.textContent = blindMode ? 'Reveal Readouts' : 'Mask Readouts';
   };
 
   const switchTab = (next) => {
     activeTab = next;
-    stageCard.querySelectorAll('[data-tab]').forEach((b) => {
+    ctrlCard.querySelectorAll('[data-tab]').forEach((b) => {
       const on = b.dataset.tab === next;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    stageWrap.hidden = next === 'report';
-    expPanel.hidden = next !== 'experiment';
-    repPanel.hidden = next !== 'report';
+    ctrlCard.querySelectorAll('[data-right-tab]').forEach((p) => {
+      p.hidden = p.dataset.rightTab !== next;
+    });
   };
 
-  stageCard.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-  stageCard.querySelector('[data-noise]').addEventListener('change', (e) => { sensorNoise = e.target.checked; });
+  ctrlCard.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  stageCard.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', () => {
+    track = b.dataset.track;
+    stageCard.querySelectorAll('[data-track]').forEach((x) => x.classList.toggle('is-on', x === b));
+    sensorNoise = track === 'college';
+    const noiseCb = stageCard.querySelector('[data-noise]');
+    if (noiseCb) noiseCb.checked = sensorNoise;
+    rollNoise();
+    rebindLab();
+    syncTrackTips();
+    syncHash();
+  }));
+
+  const applyCellNoise = (cell, factor) => {
+    if (!sensorNoise || factor === 1) return cell;
+    if (typeof cell === 'number') return Number((cell * factor).toPrecision(4));
+    const m = String(cell).match(/^([+\-\u2212]?\d[\d,]*(?:\.\d+)?)(.*)$/);
+    if (!m) return cell;
+    const hasComma = m[1].includes(',');
+    const numStr = m[1].replace(/,/g, '').replace(/\u2212/g, '-');
+    const val = Number(numStr);
+    if (!Number.isFinite(val)) return cell;
+    const dec = (numStr.split('.')[1] || '').length;
+    let next = val * factor;
+    if (m[2].trim() === '%' && val >= 0 && val <= 100) next = clamp(next, 0, 100);
+    const prefix = m[1].startsWith('+') && next >= 0 ? '+' : '';
+    let formatted = next.toFixed(Math.min(4, dec));
+    if (hasComma) {
+      const [intPart, fracPart] = formatted.split('.');
+      formatted = Number(intPart).toLocaleString('en-GB') + (fracPart != null ? `.${fracPart}` : '');
+    }
+    if (m[1].startsWith('\u2212') && formatted.startsWith('-')) formatted = `\u2212${formatted.slice(1)}`;
+    return `${prefix}${formatted}${m[2]}`;
+  };
+
+  const jitterLiveReadouts = () => {
+    if (!sensorNoise) return;
+    stageEl.querySelectorAll('.lb-stat b').forEach((el) => {
+      el.textContent = applyCellNoise(el.textContent, noiseFactor);
+    });
+  };
+
+  stageCard.querySelector('[data-noise]').addEventListener('change', (e) => {
+    sensorNoise = e.target.checked;
+    rollNoise();
+    rebindLab();
+  });
   blindBtn.addEventListener('click', () => { blindMode = !blindMode; syncBlindUi(); });
 
-  stageCard.querySelectorAll('[data-cc-i]').forEach((btn) => btn.addEventListener('click', () => {
-    const pick = Number(btn.dataset.ccI);
+  const renderCcState = () => {
+    if (ccPick == null || !acad?.conceptCheck) return;
     const ans = acad.conceptCheck.answerIdx;
-    stageCard.querySelectorAll('[data-cc-i]').forEach((b, k) => {
+    ctrlCard.querySelectorAll('[data-cc-i]').forEach((b, k) => {
       b.classList.remove('is-right', 'is-wrong');
       if (k === ans) b.classList.add('is-right');
-      else if (k === pick) b.classList.add('is-wrong');
+      else if (k === ccPick) b.classList.add('is-wrong');
     });
-    stageCard.querySelector('[data-cc-exp]').hidden = false;
+    const exp = ctrlCard.querySelector('[data-cc-exp]');
+    if (exp) exp.hidden = false;
+  };
+  renderCcState();
+
+  ctrlCard.querySelectorAll('[data-cc-i]').forEach((btn) => btn.addEventListener('click', () => {
+    const pick = Number(btn.dataset.ccI);
+    if (ccFirstTry == null) ccFirstTry = pick === acad.conceptCheck.answerIdx;
+    ccPick = pick;
+    note.ccPick = ccPick;
+    note.ccFirstTry = ccFirstTry;
+    saveNote();
+    renderCcState();
   }));
 
   let predTarget = { label: 'Output', value: 0, unit: '' };
-  const predIn = stageCard.querySelector('[data-pred-in]');
-  const predRes = stageCard.querySelector('[data-pred-res]');
-  stageCard.querySelector('[data-pred-btn]').addEventListener('click', () => {
+  const predIn = ctrlCard.querySelector('[data-pred-in]');
+  const predRes = ctrlCard.querySelector('[data-pred-res]');
+  if (predResultText) {
+    predRes.hidden = false;
+    predRes.className = 'lb-predict-res';
+    predRes.textContent = predResultText;
+  }
+  ctrlCard.querySelector('[data-pred-btn]').addEventListener('click', () => {
     const guess = Number(predIn.value);
     if (!Number.isFinite(guess) || predIn.value.trim() === '') return;
     if (blindMode) { blindMode = false; syncBlindUi(); }
+    predAttempts += 1;
     const actual = predTarget.value;
     const absErr = Math.abs(guess - actual);
     const pctErr = Math.abs(actual) > 1e-6 ? (absErr / Math.abs(actual)) * 100 : (absErr === 0 ? 0 : 100);
     const ok = pctErr <= 5;
     predRes.hidden = false;
     predRes.className = `lb-predict-res ${ok ? 'is-ok' : pctErr <= 15 ? 'is-warn' : 'is-bad'}`;
+    predResultText = `Predicted ${guess} ${predTarget.unit} vs. Actual ${actual.toFixed(2)} ${predTarget.unit} (${pctErr.toFixed(1)}% error, attempt #${predAttempts})`;
+    note.predResultText = predResultText;
+    note.predAttempts = predAttempts;
+    saveNote();
     predRes.innerHTML = `Predicted <b>${guess} ${predTarget.unit}</b> vs. Actual <b>${actual.toFixed(2)} ${predTarget.unit}</b> — <b>${pctErr.toFixed(1)}% error</b> (${ok ? 'Within 5% tolerance!' : 'Check your equation substitution and try again.'})`;
   });
 
-  const applySensorNoise = (cell) => {
-    if (!sensorNoise) return cell;
-    if (typeof cell === 'number') return Number((cell * (1 + (Math.random() * 0.04 - 0.02))).toPrecision(4));
-    const m = String(cell).match(/^(-?\d+(?:\.\d+)?)(.*)$/);
-    if (!m) return cell;
-    const val = Number(m[1]);
-    const dec = (m[1].split('.')[1] || '').length;
-    const noisy = val * (1 + (Math.random() * 0.04 - 0.02));
-    return `${noisy.toFixed(Math.min(4, dec))}${m[2]}`;
-  };
+  ctrlCard.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('input', () => { note[inp.dataset.n] = inp.value; saveNote(); }));
+  ctrlCard.querySelectorAll('[data-pl]').forEach((inp) => inp.addEventListener('input', () => {
+    note.postAnswers[Number(inp.dataset.pl)] = inp.value;
+    saveNote();
+  }));
 
-  let currentSnap = [], plotX = 0, plotY = Math.max(1, lab.notebookCols.length - 1), fitType = 'linear';
+  let currentSnap = [];
+  let [plotX, plotY] = Array.isArray(lab.defaultPlot) ? lab.defaultPlot : [0, Math.max(1, lab.notebookCols.length - 1)];
+  let fitType = 'linear';
   const recorded = Array.isArray(notebookByLab[lab.id]) ? notebookByLab[lab.id] : [];
   notebookByLab[lab.id] = recorded;
-  const recordCurrentRun = () => {
-    if (!currentSnap.length) return;
-    recorded.push(currentSnap.map(applySensorNoise));
-    saveStore('lsp.labs.notebook', notebookByLab);
-    renderNb();
-  };
-  stageCard.querySelector('[data-a="record-quick"]')?.addEventListener('click', recordCurrentRun);
 
   const renderNb = () => {
-    const tc = stageCard.querySelector('[data-trial-count]');
+    const tc = ctrlCard.querySelector('[data-trial-count]');
     if (tc) tc.textContent = String(recorded.length);
     nbEl.innerHTML = `
       <div class="lb-nb-head">
-        <h3>Lab Notebook · ${recorded.length} ${recorded.length === 1 ? 'run' : 'runs'}</h3>
+        <h3>Lab Notebook · ${recorded.length} ${recorded.length === 1 ? 'trial' : 'trials'}</h3>
         <div class="lb-nb-acts">
-          <button type="button" class="lb-btn is-ok" data-a="record">${icon('plus', 14)} Record Run</button>
-          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">Download CSV</button><button type="button" class="lb-btn" data-a="nb-clear">Clear</button>' : ''}
+          <button type="button" class="lb-btn is-ok" data-a="record">${icon('plus', 14)} Log Trial</button>
+          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">CSV</button><button type="button" class="lb-btn" data-a="nb-clear">Clear</button>' : ''}
         </div>
       </div>
-      <div class="lb-nb-fields">
-        <div class="lb-nb-meta">
-          <div><label>Student Name</label><input type="text" data-n="student" placeholder="Name" value="${note.student || ''}"></div>
-          <div><label>Course / Period</label><input type="text" data-n="course" placeholder="AP Physics / Astro 101" value="${note.course || ''}"></div>
-        </div>
-        <div><label>Hypothesis</label><textarea rows="2" data-n="hypothesis" placeholder="If [independent variable] changes, then [dependent variable] will... because...">${note.hypothesis || ''}</textarea></div>
-      </div>
-      ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${recorded.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>${recorded.map((r, ri) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}<td><button type="button" class="lb-nb-del" data-del-row="${ri}" aria-label="Delete trial ${ri + 1}">×</button></td></tr>`).join('')}</tbody></table>
         <div class="lb-plotter">
           <div class="lb-plot-ctrl">
             <span>Plot X:</span><select data-px>${lab.notebookCols.map((c, i) => `<option value="${i}" ${i === plotX ? 'selected' : ''}>${c}</option>`).join('')}</select>
@@ -1418,15 +1754,17 @@ function openLab(id) {
             </select>
           </div>
           ${renderScatterPlot(lab.notebookCols, recorded, plotX, plotY, fitType)}
-        </div>` : ''}
-      <div class="lb-nb-fields">
-        <div><label>Conclusion &amp; Error Analysis</label><textarea rows="2" data-n="conclusion" placeholder="Summarize what your data showed, whether your hypothesis was supported, and sources of error...">${note.conclusion || ''}</textarea></div>
-      </div>`;
-    nbEl.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('input', () => { note[inp.dataset.n] = inp.value; saveNote(); }));
+        </div>` : '<p style="margin:8px 0 0;font-size:12.5px;color:var(--lb-ink-3)">Use <b>+ Log Trial</b> above the simulation to capture measurements as you vary an independent parameter.</p>'}`;
+
     nbEl.querySelector('[data-px]')?.addEventListener('change', (e) => { plotX = Number(e.target.value); renderNb(); });
     nbEl.querySelector('[data-py]')?.addEventListener('change', (e) => { plotY = Number(e.target.value); renderNb(); });
     nbEl.querySelector('[data-pfit]')?.addEventListener('change', (e) => { fitType = e.target.value; renderNb(); });
     nbEl.querySelector('[data-a="record"]')?.addEventListener('click', recordCurrentRun);
+    nbEl.querySelectorAll('[data-del-row]').forEach((b) => b.addEventListener('click', () => {
+      recorded.splice(Number(b.dataset.delRow), 1);
+      saveStore('lsp.labs.notebook', notebookByLab);
+      renderNb();
+    }));
     nbEl.querySelector('[data-a="nb-clear"]')?.addEventListener('click', () => {
       recorded.length = 0;
       saveStore('lsp.labs.notebook', notebookByLab);
@@ -1434,13 +1772,27 @@ function openLab(id) {
     });
     nbEl.querySelector('[data-a="nb-csv"]')?.addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}-notebook.csv`, [lab.notebookCols, ...recorded]));
   };
+
+  const noiseSet = new Set(Array.isArray(lab.noiseCols) ? lab.noiseCols : [lab.notebookCols.length - 1]);
+  const recordCurrentRun = () => {
+    if (!currentSnap.length) return;
+    rollNoise();
+    recorded.push(currentSnap.map((c, idx) => {
+      if (!noiseSet.has(idx)) return c;
+      const f = sensorNoise ? 1 + (Math.random() * 0.04 - 0.02) : 1;
+      return applyCellNoise(c, f);
+    }));
+    saveStore('lsp.labs.notebook', notebookByLab);
+    renderNb();
+  };
+  stageCard.querySelector('[data-a="log-trial"]').addEventListener('click', recordCurrentRun);
   renderNb();
 
   const solved = solvedByLab.get(lab.id) || new Set();
   solvedByLab.set(lab.id, solved);
 
   const setChallenges = (items) => {
-    if (!chEl) return; // mission labs use the challenge engine instead
+    if (!chEl) return;
     let added = false;
     items.forEach((x, idx) => {
       const key = x.title || idx;
@@ -1456,42 +1808,103 @@ function openLab(id) {
       ${merged.map((x) => `<div class="lb-ch ${x.done ? 'is-done' : ''}"><b>${icon(x.done ? 'check' : 'sparkles', 14)} ${x.title}</b><span>${x.text}</span></div>`).join('')}`;
   };
 
-  // Mission labs (src/labs/challenge.js): brief, predict, three levels, explain, debrief.
-  // relaunch() re-opens the lab with some state preset at the start of a level.
-  lab.renderStage(stageEl);
-  lab.renderControls(ctrlEl);
-  // On narrow screens the cards stack, so the mission goes on top of the simulation:
-  // the question comes first, the controls stay below it.
   const missionHost = ctrlCard.querySelector('[data-mission]');
   if (missionHost && window.matchMedia?.('(max-width: 960px)').matches) stageCard.querySelector('.lb-head').after(missionHost);
-  const mission = lab.mission ? mountMission({
-    lab, host: missionHost, ctrlEl, stageEl,
-    relaunch: (partial) => { lab.cleanup?.(); Object.assign(lab.state, partial); openLab(lab.id); },
-  }) : null;
-  lab.bind(stageEl, ctrlEl, {
+
+  let mission = null;
+  const labCtx = {
     setChallenges,
-    setSnap: (row) => { currentSnap = row; },
+    setSnap: (row) => { currentSnap = row; jitterLiveReadouts(); },
     setEquation: (txt) => { if (liveEqEl) liveEqEl.textContent = txt; },
     setPrediction: (t) => {
       predTarget = t;
-      const lbl = stageCard.querySelector('[data-pred-lbl]');
+      const lbl = ctrlCard.querySelector('[data-pred-lbl]');
       if (lbl) lbl.textContent = `Target: ${t.label} (${t.unit})`;
     },
     setMetrics: (x) => mission?.setMetrics(x),
+  };
+
+  function rebindLab() {
+    lab.cleanup?.();
+    lab.renderStage(stageEl);
+    lab.renderControls(ctrlEl);
+    syncBlindUi();
+    mission?.refreshGates();
+    lab.bind(stageEl, ctrlEl, labCtx);
+  }
+
+  mission = lab.mission ? mountMission({
+    lab,
+    host: missionHost,
+    ctrlEl,
+    stageEl,
+    sandboxMode,
+    relaunch: (partial) => { Object.assign(lab.state, partial); rebindLab(); },
+  }) : null;
+
+  lab.renderStage(stageEl);
+  lab.renderControls(ctrlEl);
+  mission?.refreshGates();
+  lab.bind(stageEl, ctrlEl, labCtx);
+
+  sandboxBtn.addEventListener('click', () => {
+    sandboxMode = !sandboxMode;
+    sandboxBtn.classList.toggle('is-active', sandboxMode);
+    sandboxBtn.textContent = sandboxMode ? 'Sandbox ON' : 'Sandbox / Demo';
+    syncHash();
+    mission?.setSandbox(sandboxMode);
   });
 
-  stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => { lab.reset(); openLab(lab.id); });
-  stageCard.querySelector('[data-a="print"]').addEventListener('click', () => {
-    ctrlCard.querySelectorAll('.lb-details').forEach((d) => { d.open = true; });
+  stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => {
+    lab.reset();
+    rebindLab();
+  });
+
+  stageCard.querySelector('[data-a="new-student"]').addEventListener('click', () => {
+    const hasWork = recorded.length > 0 || note.student || note.hypothesis || note.conclusion || note.postAnswers?.some(Boolean);
+    if (hasWork && !window.confirm('Clear this student’s name, notebook trials, and mission progress for this lab?')) return;
+    clearMissionProgress(lab.id);
+    delete notesByLab[lab.id];
+    saveStore('lsp.labs.notes', notesByLab);
+    recorded.length = 0;
+    saveStore('lsp.labs.notebook', notebookByLab);
+    solved.clear();
+    saveStore('lsp.labs.solved', Object.fromEntries([...solvedByLab.entries()].map(([k, v]) => [k, [...v]])));
+    lab.reset();
+    openLab(lab.id, { track, sandbox: sandboxMode });
+  });
+
+  ctrlCard.querySelector('[data-a="html"]').addEventListener('click', () => {
+    const html = buildStudentReportHtml({
+      lab,
+      acad,
+      note,
+      track,
+      recorded,
+      plotX,
+      plotY,
+      fitType,
+      missionProg: lab.mission ? missionProgress(lab.id) : null,
+      predResult: predResultText,
+      ccPick,
+      ccFirstTry,
+    });
+    const slug = (note.student || 'student').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'student';
+    downloadTextFile(`lunar-lab-${lab.id}-${slug}.html`, html);
+  });
+
+  ctrlCard.querySelector('[data-a="print"]').addEventListener('click', () => {
+    stageCard.querySelectorAll('.lb-details').forEach((d) => { d.open = true; });
     window.print();
   });
-  stageCard.querySelector('[data-a="csv"]').addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}.csv`, lab.exportRows()));
+
+  ctrlCard.querySelector('[data-a="csv"]').addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}.csv`, lab.exportRows()));
 }
 
 allLabsBtn.addEventListener('click', openCatalog);
 function route() {
-  const id = location.hash.match(/lab=([a-z]+)/)?.[1];
-  if (id && LABS.some((l) => l.id === id)) openLab(id);
+  const { labId, track, sandbox } = parseHash();
+  if (labId && LABS.some((l) => l.id === labId)) openLab(labId, { track, sandbox });
   else openCatalog();
 }
 window.addEventListener('hashchange', route);
