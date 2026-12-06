@@ -1186,6 +1186,7 @@ function openLab(id) {
       <div><h2>${lab.title}</h2><p>${lab.sub}</p></div>
       <div class="lb-head-acts">
         <button type="button" class="lb-btn" data-a="reset">${icon('reset', 14)} Reset</button>
+        <button type="button" class="lb-btn" data-a="print">${icon('print', 14)} Print Report</button>
         <button type="button" class="lb-btn is-primary" data-a="csv">${icon('download', 14)} Export CSV</button>
       </div>
     </div>
@@ -1256,6 +1257,10 @@ function openLab(id) {
   lab.bind(stageEl, ctrlEl, { setChallenges, setSnap: (row) => { currentSnap = row; } });
 
   stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => { lab.reset(); openLab(lab.id); });
+  stageCard.querySelector('[data-a="print"]').addEventListener('click', () => {
+    ctrlCard.querySelectorAll('.lb-details').forEach((d) => { d.open = true; });
+    window.print();
+  });
   stageCard.querySelector('[data-a="csv"]').addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}.csv`, lab.exportRows()));
 }
 

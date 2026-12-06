@@ -325,3 +325,19 @@ html, body { margin: 0; padding: 0; background: var(--lb-bg); color: var(--lb-in
 @media (max-width: 960px) {
   .lb-wrap { grid-template-columns: 1fr; }
 }
+
+@media print {
+  html, body { background: #fff !important; color: #0f172a !important; }
+  .lb-top, .lb-head-acts, .lb-playbar, .lb-controls, .lb-nb-acts, #xp-spot { display: none !important; }
+  .lb-wrap { display: block; max-width: 100%; margin: 0; padding: 0; }
+  .lb-stage-card, .lb-ctrl-card {
+    background: #fff !important; color: #0f172a !important;
+    border: 0; box-shadow: none; padding: 0; margin-bottom: 16px;
+  }
+  .lb-stat, .lb-ch, .lb-notebook, .lb-details, .lb-subchart {
+    background: #f8fafc !important; color: #0f172a !important;
+    border-color: #cbd5e1 !important; break-inside: avoid;
+  }
+  .lb-details { display: block; }
+  .lb-details:not([open]) .lb-details-body { display: block !important; }
+}
