@@ -6,6 +6,10 @@
    animation still lands on its last frame), so nothing is left half-shown. */
 /* :is(*, #lsp-none) gives these rules an id's weight, so they also beat the few
    animation rules written with an id (e.g. #xp-intro.is-fast *). */
+/* The ⚡ switch (bindEfficientButton in motion.js) on every page: amber while on. */
+[data-efficient-btn][aria-pressed="true"] { background: rgba(251, 191, 36, 0.18) !important; border-color: rgba(245, 158, 11, 0.55) !important; color: #b45309 !important; }
+html[data-theme="dark"] [data-efficient-btn][aria-pressed="true"], html:not([data-theme="light"]) .xp-corner [data-efficient-btn][aria-pressed="true"] { color: #fbbf24 !important; }
+
 html[data-efficient] :is(*, #lsp-none),
 html[data-efficient] :is(*, #lsp-none)::before,
 html[data-efficient] :is(*, #lsp-none)::after {

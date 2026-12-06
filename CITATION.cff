@@ -10,9 +10,11 @@ authors:
     alias: "Ammar Rasyid bin Remy Azrai"
     affiliation: "Universiti Tenaga Nasional (UNITEN)"
     orcid: "https://orcid.org/0009-0003-0437-2119"
+  # Co-lead; who did what: CONTRIBUTORS.md
   - given-names: "Pratyush Kumar"
     family-names: "Biswal"
-    affiliation: "Team Dell Monitors (NASA Space Apps Challenge 2026, Kuala Lumpur)"
+    affiliation: "Tift County High School"
+    orcid: "https://orcid.org/0009-0008-9553-7201"
   # The NASA Space Apps Challenge team: Pratyush Kumar Biswal, Muhammad Nawfal bin
   # Khairul Azlan, Ahmad Ibrahim Shahmi, Kevin Yanlin Li Li (listed by name in .zenodo.json).
   - name: "Team Dell Monitors (NASA Space Apps Challenge 2026, Kuala Lumpur)"

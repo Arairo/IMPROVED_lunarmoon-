@@ -6,7 +6,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
 import './theme-apple.css';
 import '../ui/efficient.css';
-import { efficient, setEfficient } from '../ui/motion.js';
+import { bindEfficientButton } from '../ui/motion.js';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
@@ -667,13 +667,7 @@ function wire() {
   );
   $('#overlayScale .scale-bar').style.background = RAMP_CSS;
   $('#viewSystem').addEventListener('click', () => app.scene?.earthMoonView());
-  const effBtn = $('#efficientBtn');
-  if (effBtn) {
-    const sync = () => effBtn.setAttribute('aria-pressed', String(efficient()));
-    sync();
-    effBtn.addEventListener('click', () => setEfficient(!efficient()));
-    window.addEventListener('lsp-efficient', sync);
-  }
+  bindEfficientButton($('#efficientBtn'));
   $('#themeBtn')?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;

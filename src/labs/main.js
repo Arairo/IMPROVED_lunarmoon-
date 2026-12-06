@@ -1,4 +1,6 @@
 import './labs.css';
+import '../ui/efficient.css';
+import { bindEfficientButton } from '../ui/motion.js';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
@@ -1085,6 +1087,7 @@ root.innerHTML = `
     <div class="lb-actions">
       <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
       <button type="button" class="lb-chip is-lumi" data-tour-btn>${icon('route', 14)} Lumi Tour</button>
+      <button type="button" class="lb-chip lb-icon-btn" data-eff-btn>${icon('zap', 15)}</button>
       <button type="button" class="lb-chip lb-icon-btn" data-theme-btn aria-label="Toggle light or dark theme" title="Light / dark"></button>
       <a class="lb-chip" href="./#beginner">Beginner</a>
       <a class="lb-chip" href="./#pro">Pro Planner</a>
@@ -1097,6 +1100,7 @@ root.innerHTML = `
   </main>`;
 
 applyTheme(document.documentElement.dataset.theme || 'dark');
+bindEfficientButton(root.querySelector('[data-eff-btn]'));
 root.querySelector('[data-theme-btn]').addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });

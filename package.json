@@ -5,6 +5,9 @@
   "description": "Compare lunar landing sites and dates: Sun and Earth over the real horizon, solar power and direct-to-Earth link windows. CesiumJS + LOLA terrain.",
   "type": "module",
   "license": "MIT",
+  "author": "Ammar Rasyid bin Remy Azrai (https://github.com/Arairo)",
+  "contributors": ["Pratyush Kumar Biswal (co-lead)", "Ahmad Ibrahim Shahmi", "Muhammad Nawfal bin Khairul Azlan", "Kevin Yanlin Li Li"],
+  "repository": "github:Arairo/IMPROVED_lunarmoon-",
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build -c vite.api.config.js && node tools/build_api.mjs dist/api/v1 && node tools/fix-cesium-path.mjs",

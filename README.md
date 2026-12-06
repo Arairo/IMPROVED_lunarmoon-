@@ -8,7 +8,7 @@ Lunar Site Planner answers that for any site and any date, against the real terr
 
 **▶ Try it: [arairo.github.io/IMPROVED_lunarmoon-](https://arairo.github.io/IMPROVED_lunarmoon-/)** · [60-second promo](public/tutorial/lunar-site-planner-promo.mp4) · [3-minute tutorial](public/tutorial/pro-tutorial.mp4)
 
-Team **Dell Monitors**, Kuala Lumpur · NASA Space Apps Challenge 2026: *Lunar Landing Site Navigator*.
+By **Ammar Rasyid bin Remy Azrai** (lead developer and maintainer) and **Pratyush Kumar Biswal** (co-lead), with Team **Dell Monitors**, Kuala Lumpur · NASA Space Apps Challenge 2026: *Lunar Landing Site Navigator*.
 The version submitted during the event stays frozen at [Arairo/NASA_lunarmoon-](https://github.com/Arairo/NASA_lunarmoon-); this repo is where we kept going. The full change log is in [IMPROVEMENTS.md](IMPROVEMENTS.md).
 
 ![The Check step: a GO WITH CARE verdict at touchdown on the Shackleton connecting ridge, with the 3D Moon and the operations timeline](docs/screenshots/check.jpg)
@@ -52,7 +52,7 @@ Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain i
 - **How sure is this?** Every plan is re-planned 20 times on terrain nudged by NASA's own height-error map (LDEM_80S_20MPP_ADJ_ERR): if the route keeps its line, it doesn't hinge on detail finer than the data can pin down ([`src/core/routeConfidence.js`](src/core/routeConfidence.js)). The card under each plan says what is checked, what is estimated, and the result for that route. The planner itself is checked against NASA's 20 m slope map and the 60 m sunlight map: [docs/validation/drive-check.md](docs/validation/drive-check.md).
 - **Limits, stated in the app:** 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive blind. The cost weights are our own choice (no published lunar values). Earth in view is geometry, not a radio link.
 
-**Efficient mode** (Settings, the ⚡ button in Beginner mode and in Terrain 3D) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
+**Efficient mode** (the ⚡ button at the top of every page: landing, Beginner, Professional, Terrain 3D and Classroom Labs; it is remembered and applies everywhere) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
 
 ## Flight: from the launch pad to touchdown
 
@@ -151,12 +151,14 @@ test/                       automated tests
 
 ## How to cite
 
-Rasyid, A., &amp; Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435110
+Rasyid, A., & Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435109
+
+Version 1.0.0 on Zenodo (https://doi.org/10.5281/zenodo.24435110) was published with Ammar Rasyid as its only author; releases from v1.2 list both authors. Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 To cite the software in general (all versions, always the latest): https://doi.org/10.5281/zenodo.24435109. GitHub's "Cite this repository" button gives the same in other formats (from `CITATION.cff`).
 
 ## Team Dell Monitors
 
-Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), with Ahmad Ibrahim Shahmi, Pratyush Kumar Biswal, Muhammad Nawfal bin Khairul Azlan and Kevin Yanlin Li Li. Software developed with AI coding assistance.
+Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), lead, and Pratyush Kumar Biswal, co-lead (Classroom Labs, the Beginner mode rework), with Ahmad Ibrahim Shahmi (research, CesiumJS), Muhammad Nawfal bin Khairul Azlan (design and testing) and Kevin Yanlin Li Li (early prototype). Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md). Software developed with AI coding assistance.
 
 Lunar data from NASA is in the public domain. This is not a NASA product and is not endorsed by NASA.
