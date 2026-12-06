@@ -8,7 +8,7 @@ export const TEAM = {
   leadRole: 'lead developer and maintainer, Universiti Tenaga Nasional',
   colead: 'Pratyush Kumar Biswal',
   coleadRole: 'co-lead: Classroom Labs and the Beginner mode rework',
-  members: ['Ahmad Ibrahim Shahmi', 'Muhammad Nawfal bin Khairul Azlan', 'Kevin Yanlin Li Li'],
+  members: ['Ahmad Ibrahim Shahmi (research)', 'Muhammad Nawfal bin Khairul Azlan (design and testing)', 'Kevin Yanlin Li Li (early prototype)'],
   location: 'Kuala Lumpur, Malaysia',
 };
 

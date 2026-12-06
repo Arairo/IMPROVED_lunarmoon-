@@ -25,4 +25,29 @@ export function setEfficient(on) {
   globalThis.dispatchEvent?.(new Event('lsp-efficient'));
 }
 
+/**
+ * Make `btn` the efficient-mode switch: toggles on click, shows its state (aria-pressed,
+ * title) and stays in step with every other switch, in this tab and in other tabs.
+ * The same ⚡ button sits in the header of every page (landing, Beginner, Professional,
+ * Terrain 3D, Labs).
+ */
+export function bindEfficientButton(btn) {
+  if (!btn) return btn;
+  btn.dataset.efficientBtn = '';
+  const sync = () => {
+    const on = efficient();
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Efficient mode is on: turn animations back on' : 'Efficient mode: turn off animations and visual extras');
+    btn.title = on ? 'Efficient mode is on (no animations). Click to turn it off.' : 'Efficient mode: no animations or visual extras, answers first';
+  };
+  sync();
+  btn.addEventListener('click', () => setEfficient(!efficient()));
+  globalThis.addEventListener?.('lsp-efficient', sync);
+  return btn;
+}
+
 applyEfficient();
+// Another tab switched it: follow along here too.
+globalThis.addEventListener?.('storage', (e) => {
+  if (e.key === KEY) { applyEfficient(); globalThis.dispatchEvent(new Event('lsp-efficient')); }
+});

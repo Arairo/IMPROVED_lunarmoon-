@@ -48,6 +48,7 @@ repository (12 commits, about 5,100 lines added):
   - Mission types (Polar Ice Driller, Solar Hopper, Lunar Beacon) with live survival tasks.
   - One scoring system across the chapters, with badge stars.
   - Flight and month scrubbers, telemetry and the 48-hour battery meter.
+  - Made the new Beginner animations respect efficient mode (which Ammar added).
   - Fixes to state, navigation, light mode and the phone layout.
 - **Flight animation:** smoother camera and pacing, no start-up flash (`src/scene/flightScene.js`,
   `src/core/flight.js`).
@@ -55,10 +56,15 @@ repository (12 commits, about 5,100 lines added):
 
 ## Team Dell Monitors
 
-Ahmad Ibrahim Shahmi, Muhammad Nawfal bin Khairul Azlan and Kevin Yanlin Li Li were
-members of the team at the NASA Space Apps Challenge 2026. Their work at the event
-(for example research, presentation and testing) is not recorded in the Git history,
-so it is not described here; it can be added.
+Members of the team at the NASA Space Apps Challenge 2026, from Ammar's account of the
+event (their work there is not in the Git history):
+
+- **Ahmad Ibrahim Shahmi:** early research for the event version, including CesiumJS for
+  the 3D terrain view.
+- **Muhammad Nawfal bin Khairul Azlan:** helped choose the designs and found errors during
+  testing.
+- **Kevin Yanlin Li Li:** provided the early god's-eye view of the Moon that went into the
+  very first commit of the event version. No contributions after that.
 
 ## AI assistance
 

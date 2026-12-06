@@ -52,7 +52,7 @@ Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain i
 - **How sure is this?** Every plan is re-planned 20 times on terrain nudged by NASA's own height-error map (LDEM_80S_20MPP_ADJ_ERR): if the route keeps its line, it doesn't hinge on detail finer than the data can pin down ([`src/core/routeConfidence.js`](src/core/routeConfidence.js)). The card under each plan says what is checked, what is estimated, and the result for that route. The planner itself is checked against NASA's 20 m slope map and the 60 m sunlight map: [docs/validation/drive-check.md](docs/validation/drive-check.md).
 - **Limits, stated in the app:** 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive blind. The cost weights are our own choice (no published lunar values). Earth in view is geometry, not a radio link.
 
-**Efficient mode** (Settings, the ⚡ button in Beginner mode and in Terrain 3D) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
+**Efficient mode** (the ⚡ button at the top of every page: landing, Beginner, Professional, Terrain 3D and Classroom Labs; it is remembered and applies everywhere) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
 
 ## Flight: from the launch pad to touchdown
 
@@ -159,6 +159,6 @@ To cite the software in general (all versions, always the latest): https://doi.o
 
 ## Team Dell Monitors
 
-Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), lead, and Pratyush Kumar Biswal, co-lead (Classroom Labs, the Beginner mode rework), with Ahmad Ibrahim Shahmi, Muhammad Nawfal bin Khairul Azlan and Kevin Yanlin Li Li. Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md). Software developed with AI coding assistance.
+Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), lead, and Pratyush Kumar Biswal, co-lead (Classroom Labs, the Beginner mode rework), with Ahmad Ibrahim Shahmi (research, CesiumJS), Muhammad Nawfal bin Khairul Azlan (design and testing) and Kevin Yanlin Li Li (early prototype). Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md). Software developed with AI coding assistance.
 
 Lunar data from NASA is in the public domain. This is not a NASA product and is not endorsed by NASA.
