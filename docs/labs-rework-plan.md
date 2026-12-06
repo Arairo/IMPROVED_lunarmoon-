@@ -1,7 +1,7 @@
 # Classroom Labs rework: a question, a challenge and an answer in every lab
 
-Status: **plan, waiting for a go.** The Labs are Pratyush's work (`labs.html`, `src/labs/`),
-so check this with him before building.
+Status: **the engine and labs 1–2 are built** (`src/labs/challenge.js`, `src/labs/missions.js`).
+The other 10 are handed over to Pratyush: see [labs-handoff.md](labs-handoff.md).
 
 ## What is wrong now
 
@@ -61,7 +61,7 @@ Each finished lab gets a badge on the catalogue, and nothing is locked.
 
 ## The 12 labs
 
-### 1. Solar Power & Panel Geometry
+### 1. Solar Power & Panel Geometry  ✅ built
 **Question:** *At the south pole the Sun never climbs more than a few degrees. How do you get
 the most energy from a fixed area of solar panels?*
 
@@ -84,26 +84,24 @@ and at the pole the Sun circles the horizon all day.
 ([Lockheed Martin](https://www.lockheedmartin.com/en-us/news/features/2025/powering-the-moon--vertical-solar-arrays-charge-the-way-.html)).
 The NASA VIPER page doesn't say whether VIPER's own panels are vertical, so the lab won't claim it.
 
-### 2. Horizons, Shadows & Mast Height
-**Question:** *Why is one ridge lit 80% of the time while a crater floor 10 km away never sees
-the Sun? And how much light does a taller mast buy?*
+### 2. Horizons, Shadows & Mast Height  ✅ built
+**Question:** *Why can a ridge near the south pole be lit for weeks while a crater floor nearby
+never sees the Sun? And how much light does a taller mast buy?*
 
-**Predict:** the yearly sunlight at the Connecting Ridge (slider, 0–100%).
+**Changed from the first draft after running the lab's own numbers.** From 1 March 2027 the
+ridge is lit only 48%, less than Apollo 11's 49%. No site keeps its dark spells under 50 h
+in that month. The big lesson turned out to be the **season**, so the lab gained a month control.
+
+**Predict:** polar ridge or equator, which gets more sunlight? Answer: it depends on the time
+of year.
 
 **Levels:**
-1. **Find a site lit more than 60% of the month** (site picker only). The student finds that
-   height and openness to the horizon matter more than latitude.
-2. **Get the most sunlight from the shortest mast.** The curve shows diminishing returns:
-   the first metres help most.
-3. **VIPER's rule.** Find the longest dark spell at a site and bring it under 50 hours, the
-   most darkness VIPER can survive, with a mast of 10 m or less.
-
-**Explain:** the Sun is 0.53° wide and skims the horizon, so a ridge a few hundred metres
-high can hide it for days.
-
-**Real data:** the app's own NASA LOLA skylines. Peaks lit over 80% of the time
-([Bussey et al. 2010, via arXiv](https://arxiv.org/pdf/1608.01989)). VIPER's 50-hour
-darkness limit ([NASA VIPER](https://science.nasa.gov/mission/viper/in-depth)).
+1. **Find a month when the ridge is lit more than 80% of the time.** January has 86%,
+   August 83%, September to December 100%. The best is 100%.
+2. **In January, find the shortest mast that keeps every dark spell under 50 h** (VIPER's
+   limit). A 2 m mast gives 100 h; 16.5 m gives 46 h.
+3. **In October, find a place the Sun never reaches:** the Shackleton crater floor, 0%. It
+   is a cold trap for ice.
 
 ### 3. Earth Libration & RF Link Budget
 **Question:** *Can a lander at the south pole call home whenever it needs to?*
