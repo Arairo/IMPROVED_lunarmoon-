@@ -283,7 +283,7 @@ The rover route planner (Professional mode, step 5) checked against NASA's own m
 |---|---|
 | Planner slope minus NASA slope | RMS ${slopeSummary.rmsDeg}°, bias ${slopeSummary.biasDeg}°, 95% within ${slopeSummary.p95AbsDeg}° |
 | Within NASA's own slope uncertainty | ${pct(slopeSummary.withinNasaErrShare)} of cells |
-| Same formula on NASA's unrounded heights | RMS ${slopeSummary.methodOnlyRmsDeg}° (so the rest comes from the app's 1 m height rounding) |
+| Same formula on NASA's unrounded heights | RMS ${slopeSummary.methodOnlyRmsDeg}° (the rest comes from how the app stores heights) |
 | NASA says steeper than 20°, planner says passable | ${pct(L20.missedShareOfSteep, 2)} of those cells (${L20.missed.toLocaleString('en')} of ${L20.nasaSteep.toLocaleString('en')}); beyond NASA's error: ${pct(L20.missedBeyondErrShareOfSteep, 2)} |
 | NASA says steeper than 15°, planner says passable | ${pct(L15.missedShareOfSteep, 2)} (${L15.missed.toLocaleString('en')} of ${L15.nasaSteep.toLocaleString('en')}); beyond NASA's error: ${pct(L15.missedBeyondErrShareOfSteep, 2)} |
 | Planner says too steep, NASA says passable (20° / 15°) | ${pct(L20.falseAlarmShare, 2)} / ${pct(L15.falseAlarmShare, 2)} of all cells |
