@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "kind": "rover routes: slopes and route sunlight vs NASA maps; wobble test",
- "applicationCommit": "fdf7dcd507293e31f45073843d383474f3886dd0",
- "datasetVersion": "public/data/manifest.json sha256 04506110443c61e8d5450b56966548c0bd0b9649fc066c86a2fe6a5dbe565b45",
- "validationDateUtc": "2026-12-07T12:50:29.477Z",
+ "applicationCommit": "b7e74d5148d2ca2fc40656f74a51ff33a34185bc",
+ "datasetVersion": "public/data/manifest.json sha256 cd12a14e91ffec98abd36090893fe6277a9e483df4ec7d02302ee3046bccb809",
+ "validationDateUtc": "2026-12-07T13:02:24.880Z",
  "reference": "NASA GSFC PGDA product 90 (Barker et al. 2023): LDSM_80S_20MPP_ADJ (slope), LDSM_80S_20MPP_ADJ_ERR, LDEM_80S_20MPP_ADJ_ERR; PGDA product 69: AVGVISIB_85S_060M_201608 (average Sun visibility)",
  "caseCount": 20437451,
  "sites": [
