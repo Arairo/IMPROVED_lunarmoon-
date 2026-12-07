@@ -1,35 +1,35 @@
 {
- "generated": "2026-12-07T10:30:23.201Z",
- "commit": "af16a2b2d92fbecfae7e719ad5a607cfeea38d27",
+ "generated": "2026-12-07T12:50:29.477Z",
+ "commit": "fdf7dcd507293e31f45073843d383474f3886dd0",
  "quick": false,
  "details": "docs/validation/drive-check.md",
  "slopes": {
   "cells": 20428832,
-  "rmsDeg": 0.66,
-  "withinNasaErrShare": 0.534,
-  "missedAt20": 0.0113,
-  "missedAt15": 0.0089
+  "rmsDeg": 0.38,
+  "withinNasaErrShare": 0.798,
+  "missedAt20": 0.0041,
+  "missedAt15": 0.0031
  },
  "routes": {
   "planned": 50,
   "refused": 6,
-  "pointsChecked": 8357,
-  "pointsOverLimitShare": 0.0016,
-  "pointsOverLimitBeyondErrShare": 0.0004,
-  "routesWithAnyPointBeyondErr": 3,
+  "pointsChecked": 8362,
+  "pointsOverLimitShare": 0.0013,
+  "pointsOverLimitBeyondErrShare": 0.0002,
+  "routesWithAnyPointBeyondErr": 1,
   "wobble": {
-   "high": 30,
-   "medium": 20,
-   "low": 0
+   "high": 33,
+   "medium": 16,
+   "low": 1
   }
  },
  "sunlight": {
-  "checkpoints": 261,
-  "r": 0.976,
+  "checkpoints": 257,
+  "r": 0.983,
   "meanAbsDiffPts": 2.1,
   "medianAbsDiffPts": 1.2,
-  "p90AbsDiffPts": 5.6,
-  "biasPts": 0.6,
+  "p90AbsDiffPts": 6,
+  "biasPts": 0.8,
   "oursMean": 26.2,
   "pgdaMean": 25.5
  }
