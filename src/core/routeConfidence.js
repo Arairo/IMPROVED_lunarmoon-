@@ -82,7 +82,7 @@ export function routeShiftM(a, b) {
 
 /** What a set of nudged runs says, in plain words. */
 /** The planner's slopes against NASA's 20 m slope map: 95% of cells within this (docs/validation/drive-check.md). */
-export const SLOPE_ERR_P95_DEG = 1.3;
+export const SLOPE_ERR_P95_DEG = 0.8; // 0.75° with quarter-metre terrain heights (1.26° with whole metres)
 
 export function judge({ runs, found, sameLine, marginDeg, slopeErrDeg = SLOPE_ERR_P95_DEG }) {
   const fFound = found / runs, fSame = sameLine / runs;

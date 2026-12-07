@@ -1,12 +1,17 @@
 {
   "name": "lunar-site-planner",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "Compare lunar landing sites and dates: Sun and Earth over the real horizon, solar power and direct-to-Earth link windows. CesiumJS + LOLA terrain.",
   "type": "module",
   "license": "MIT",
   "author": "Ammar Rasyid bin Remy Azrai (https://github.com/Arairo)",
-  "contributors": ["Pratyush Kumar Biswal (co-lead)", "Ahmad Ibrahim Shahmi", "Muhammad Nawfal bin Khairul Azlan", "Kevin Yanlin Li Li"],
+  "contributors": [
+    "Pratyush Kumar Biswal (co-lead)",
+    "Ahmad Ibrahim Shahmi",
+    "Muhammad Nawfal bin Khairul Azlan",
+    "Kevin Yanlin Li Li"
+  ],
   "repository": "github:Arairo/IMPROVED_lunarmoon-",
   "scripts": {
     "dev": "vite",

@@ -1,6 +1,6 @@
 {
- "generated": "2026-11-26T03:57:03.653Z",
- "commit": "ade880100b5ddd7bda8d528186c90c0db2c605ca",
+ "generated": "2026-12-07T11:26:32.536Z",
+ "commit": "b3b8d3e822356af055eb25ad32271bf5589bf6c2",
  "note": "kind \"region\": 16 km grid over the Artemis III candidate regions (regions = their codes); kind \"polar\": the same grid over everything else within 160 km of the pole; kind \"site\": around a south-polar site outside them. Packed: see src/core/tileCodec.js.",
  "source": "NASA GSFC PGDA LDEM_80S_20MPP_ADJ (Barker et al. 2023)",
  "url": "https://pgda.gsfc.nasa.gov/products/90",

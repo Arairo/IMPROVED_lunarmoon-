@@ -51,13 +51,17 @@ export function heightXY(terrain, x, y) {
  * Sample the terrain on a square grid covering start and goal (with a margin).
  * Returns { x0, y0, cell, nx, ny, h: Float32Array (row 0 at y0, rising y) , finest }.
  */
-export function sampleGrid(terrain, start, goal, { cell = 20, marginM = null } = {}) {
-  const a = toSouthPolar(start.lat, start.lon), b = toSouthPolar(goal.lat, goal.lon);
-  const d = Math.hypot(b.x - a.x, b.y - a.y);
-  const m = marginM ?? Math.max(1500, 0.35 * d);
-  const x0 = Math.min(a.x, b.x) - m, y0 = Math.min(a.y, b.y) - m;
-  const nx = Math.ceil((Math.abs(b.x - a.x) + 2 * m) / cell) + 1;
-  const ny = Math.ceil((Math.abs(b.y - a.y) + 2 * m) / cell) + 1;
+export function sampleGrid(terrain, start, goal, { cell = 20, marginM = null, box = null } = {}) {
+  let x0, y0, nx, ny;
+  if (box) ({ x0, y0, nx, ny } = box);
+  else {
+    const a = toSouthPolar(start.lat, start.lon), b = toSouthPolar(goal.lat, goal.lon);
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const m = marginM ?? Math.max(1500, 0.35 * d);
+    x0 = Math.min(a.x, b.x) - m; y0 = Math.min(a.y, b.y) - m;
+    nx = Math.ceil((Math.abs(b.x - a.x) + 2 * m) / cell) + 1;
+    ny = Math.ceil((Math.abs(b.y - a.y) + 2 * m) / cell) + 1;
+  }
   const h = new Float32Array(nx * ny);
   let finest = Infinity;
   for (let j = 0; j < ny; j++) {
@@ -70,6 +74,36 @@ export function sampleGrid(terrain, start, goal, { cell = 20, marginM = null } =
     }
   }
   return { x0, y0, cell, nx, ny, h, finest };
+}
+
+/**
+ * For a coarse grid (cell > 20 m): the steepest 20 m slope inside each coarse cell.
+ * Long drives are searched on a 40 m grid to stay fast, but a 40 m slope averages away
+ * short steep stretches: on NASA's 20 m slope map, 10 km test routes planned that way
+ * reached 20.7° for a 20° vehicle (docs/validation/drive-check.md). Sampling the terrain
+ * at 20 m once and keeping each coarse cell's steepest fine slope keeps the limit honest.
+ */
+export function fineSlopeMax(terrain, g, fine = 20) {
+  const k = Math.max(1, Math.round(g.cell / fine));
+  if (k === 1) return null;
+  // The fine grid shares the coarse grid's origin; coarse cell (i, j) is centred on fine
+  // node (i*k, j*k) and covers the fine nodes within half a coarse cell of it.
+  const fg = sampleGrid(terrain, null, null, { cell: g.cell / k, box: { x0: g.x0 - g.cell, y0: g.y0 - g.cell, nx: (g.nx + 1) * k + 1, ny: (g.ny + 1) * k + 1 } });
+  const fs = slopeGrid(fg);
+  const out = new Float32Array(g.nx * g.ny);
+  const r = Math.floor(k / 2);
+  for (let j = 0; j < g.ny; j++) {
+    for (let i = 0; i < g.nx; i++) {
+      const ci = (i + 1) * k, cj = (j + 1) * k;
+      let m = 0;
+      for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+        const v = fs[(cj + dj) * fg.nx + ci + di];
+        if (v > m) m = v;
+      }
+      out[j * g.nx + i] = m;
+    }
+  }
+  return out;
 }
 
 /** Steepest slope (deg) of each cell from its neighbours (central differences). */
@@ -240,7 +274,9 @@ export function* planRoute(terrain, start, goal, vehicle = VEHICLES.viper, { cel
   const g = sampleGrid(terrain, start, goal, { cell: c });
   yield;
   if (!(g.finest <= 20)) return { ok: false, reason: 'No 20 m terrain here: routes are planned only where NASA’s 20 m LOLA terrain is loaded (within about 160 km of the south pole).' };
-  const slope = slopeGrid(g);
+  // On a coarse grid, each cell carries the steepest 20 m slope inside it (fineSlopeMax).
+  const coarse = slopeGrid(g), fineMax = fineSlopeMax(terrain, g);
+  const slope = fineMax ? coarse.map((v, k) => Math.max(v, fineMax[k])) : coarse;
   const cellOf = (p) => [Math.round((p.x - g.x0) / c), Math.round((p.y - g.y0) / c)];
   const [si, sj] = cellOf(a), [gi, gj] = cellOf(b);
   const max = vehicle.maxSlopeDeg;

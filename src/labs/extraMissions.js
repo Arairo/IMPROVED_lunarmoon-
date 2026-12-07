@@ -145,9 +145,9 @@ export const BATTERY_MISSION = {
     },
     {
       title: 'The round-trip tax',
-      goal: 'Return to Connecting Ridge (120 W, 16 kWh). Lower one-way battery efficiency until heat losses cause the battery to run completely empty.',
+      goal: 'Return to Connecting Ridge (120 W, 15 kWh). Lower one-way battery efficiency until heat losses cause the battery to run completely empty.',
       reveal: ['eff'],
-      setup: { siteId: 'ridge', loadW: 120, capKwh: 16, effPct: 95 },
+      setup: { siteId: 'ridge', loadW: 120, capKwh: 15, effPct: 95 },
       check: (m) => m.effPct <= 82 && m.hoursEmpty > 0,
       progress: (m) => ({ value: m.hoursEmpty > 0 ? 1 : 0, target: 1, label: m.hoursEmpty > 0 ? `Empty ${m.hoursEmpty.toFixed(1)} h` : 'Battery still surviving' }),
       hint: 'Slide one-way efficiency downward; energy is lost both charging and discharging (η²).',

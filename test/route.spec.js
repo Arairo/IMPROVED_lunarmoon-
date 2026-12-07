@@ -168,3 +168,24 @@ test('real 20 m terrain: the fast search (A*) finds exactly the cheapest path an
   }
   assert.ok(compared >= 3, `${compared} compared`);
 });
+
+// ---- Long drives (40 m search grid) keep the 20 m slope limit ---------------------
+test('long drives: on the 40 m grid, no point of the route is steeper than the limit at 20 m', () => {
+  const terrain = createTerrain([...readHiresTiles(), readGrid('sp_fine'), readGrid('sp_coarse')]);
+  const sites = JSON.parse(readFileSync(new URL('../src/data/sites.json', import.meta.url), 'utf8'));
+  let checked = 0;
+  for (const [id, az] of [['a3-g2', 30], ['faustini', 30], ['peak-shackleton', 30]]) {
+    const s = sites.find((x) => x.id === id), goal = destination(s.lat, s.lon, az, 10000);
+    const r = run(planRoute(terrain, s, goal, VEHICLES.ltvCrew));
+    if (!r.ok) continue;
+    assert.equal(r.cellM, 40);
+    // An independent 20 m grid: the true steepness along the route.
+    const f = sampleGrid(terrain, s, goal, { cell: 20 }), fs = slopeGrid(f);
+    let mx = 0;
+    for (const p of r.points) mx = Math.max(mx, fs[Math.round((p.y - f.y0) / 20) * f.nx + Math.round((p.x - f.x0) / 20)]);
+    assert.ok(mx <= VEHICLES.ltvCrew.maxSlopeDeg + 0.05, `${id}: ${mx.toFixed(2)}° at 20 m`);
+    assert.ok(r.maxSlopeDeg >= mx - 0.5, `${id}: planner reports ${r.maxSlopeDeg.toFixed(1)}°, true ${mx.toFixed(1)}°`);
+    checked++;
+  }
+  assert.ok(checked >= 2, `${checked} long routes checked`);
+});
