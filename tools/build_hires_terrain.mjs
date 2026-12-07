@@ -121,8 +121,11 @@ for (const id of windowIds) {
     continue;
   }
   unit = best.unit;
-  const out = new Int16Array(n * n);
-  let filled = 0;
+  // Heights in steps of `step` metres (int16 x step): 0.25 m where the tile's range fits in
+  // int16, else 0.5 m, else 1 m. Whole metres added about 0.6° of false slope at 20 m
+  // (docs/validation/drive-check.md: 0.66° RMS vs NASA's slope map, 0.35° without rounding).
+  const filledH = new Float64Array(n * n);
+  let filled = 0, maxAbs = 0;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
     let h = best.a[r * n + c];
     if (!Number.isFinite(h)) {
@@ -130,12 +133,16 @@ for (const id of windowIds) {
       h = fine.covers(x, y) ? fine.sample(x, y) : coarse.sample(x, y);
       filled++;
     }
-    out[r * n + c] = Number.isFinite(h) ? Math.round(h) : -32768;
+    filledH[r * n + c] = h;
+    if (Number.isFinite(h)) maxAbs = Math.max(maxAbs, Math.abs(h));
   }
+  const step = [0.25, 0.5, 1].find((st) => maxAbs / st < 32760) ?? 1;
+  const out = new Int16Array(n * n);
+  for (let k = 0; k < n * n; k++) out[k] = Number.isFinite(filledH[k]) ? Math.round(filledH[k] / step) : -32768;
   let gmetaOut = {
     name: `hires_${s.id}`, kind: meta.kind ?? 'site', ...(meta.regions ? { regions: meta.regions } : {}), projection: 'south-polar-stereographic', radius: R,
     halfExtent: half, cellSize: cell, size: n, centreX: meta.centreX, centreY: meta.centreY,
-    dtype: 'int16-le', noData: -32768, units: 'metres above 1737.4 km sphere',
+    dtype: 'int16-le', noData: -32768, heightScale: step, units: `metres above 1737.4 km sphere (stored value x ${step})`,
     rowOrder: 'row 0 at +y, column 0 at -x (relative to centreX/centreY)',
     source: 'NASA GSFC PGDA: LOLA 20 m south-pole DEM, LDEM_80S_20MPP_ADJ (Barker et al. 2023)',
     sourceUnits: unit, orientationVariant: best.v,

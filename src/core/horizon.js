@@ -31,6 +31,9 @@ export function createGrid(meta, heights) {
   if (data.length !== n * n) throw new Error(`${meta.name}: expected ${n * n} cells, got ${data.length}`);
   const margin = half - 1.5 * cell;
   const noData = meta.noData ?? -32768;
+  // Stored integer x heightScale = metres. 20 m tiles use 0.25 m steps (rounding whole
+  // metres added ~0.6° of slope noise at 20 m); older files and the coarse grids use 1 m.
+  const k = meta.heightScale ?? 1;
   // Polar grids are centred on the pole; local 20 m tiles carry their own centre.
   const cx = meta.centreX ?? 0;
   const cy = meta.centreY ?? 0;
@@ -53,7 +56,7 @@ export function createGrid(meta, heights) {
       const h10 = data[i + n];
       const h11 = data[i + n + 1];
       if (h00 === noData || h01 === noData || h10 === noData || h11 === noData) return NaN;
-      return (h00 * (1 - tc) + h01 * tc) * (1 - tr) + (h10 * (1 - tc) + h11 * tc) * tr;
+      return k * ((h00 * (1 - tc) + h01 * tc) * (1 - tr) + (h10 * (1 - tc) + h11 * tc) * tr);
     },
   };
 }
