@@ -1,11 +1,11 @@
 {
  "schemaVersion": 1,
  "kind": "rover routes: slopes and route sunlight vs NASA maps; wobble test",
- "applicationCommit": "6114a8a15f28441fe01f715aaa844ddee6289bfc",
- "datasetVersion": "public/data/manifest.json sha256 3728fcfbe590645b52f4d4aea342745cd2a69e68eb86affd1be53b37374a437b",
- "validationDateUtc": "2026-12-07T09:51:26.439Z",
+ "applicationCommit": "af16a2b2d92fbecfae7e719ad5a607cfeea38d27",
+ "datasetVersion": "public/data/manifest.json sha256 774d641d020adaae806b70e27ef6e54f5e617266ef1caa274c8b873111cb44ae",
+ "validationDateUtc": "2026-12-07T10:30:23.201Z",
  "reference": "NASA GSFC PGDA product 90 (Barker et al. 2023): LDSM_80S_20MPP_ADJ (slope), LDSM_80S_20MPP_ADJ_ERR, LDEM_80S_20MPP_ADJ_ERR; PGDA product 69: AVGVISIB_85S_060M_201608 (average Sun visibility)",
- "caseCount": 20437438,
+ "caseCount": 20437450,
  "sites": [
   "a3-g2",
   "a3-mm",
@@ -76,13 +76,13 @@
   "routes": {
    "planned": 50,
    "refused": 6,
-   "pointsChecked": 8345,
-   "pointsOverLimitShare": 0.0017,
-   "pointsOverLimitBeyondErrShare": 0.0005,
-   "routesWithAnyPointBeyondErr": 4,
+   "pointsChecked": 8357,
+   "pointsOverLimitShare": 0.0016,
+   "pointsOverLimitBeyondErrShare": 0.0004,
+   "routesWithAnyPointBeyondErr": 3,
    "wobble": {
-    "high": 31,
-    "medium": 19,
+    "high": 30,
+    "medium": 20,
     "low": 0
    }
   },
@@ -167,10 +167,6 @@
   {
    "case": "ridge ltvCrew 180° 3000 m",
    "why": "0.61% of points steeper than the limit on NASA's slope map by more than NASA's slope error (max 20.4°)"
-  },
-  {
-   "case": "ridge ltvCrew 30° 10000 m",
-   "why": "0.36% of points steeper than the limit on NASA's slope map by more than NASA's slope error (max 20.7°)"
   }
  ],
  "slopeRows": [
@@ -545,21 +541,21 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 10157,
+   "lengthM": 10302,
    "cellM": 40,
-   "points": 241,
-   "plannerMaxSlopeDeg": 17.7,
-   "nasaMaxSlopeDeg": 19.7,
+   "points": 245,
+   "plannerMaxSlopeDeg": 17.6,
+   "nasaMaxSlopeDeg": 17.5,
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 19,
+    "sameLine": 18,
     "runs": 20,
-    "toleranceM": 305,
-    "medianShiftM": 93,
-    "marginDeg": 1.5
+    "toleranceM": 309,
+    "medianShiftM": 104,
+    "marginDeg": 2.4
    }
   },
   {
@@ -706,21 +702,21 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 10244,
+   "lengthM": 10299,
    "cellM": 40,
-   "points": 247,
-   "plannerMaxSlopeDeg": 14.5,
-   "nasaMaxSlopeDeg": 15.5,
+   "points": 242,
+   "plannerMaxSlopeDeg": 16.5,
+   "nasaMaxSlopeDeg": 15.7,
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
     "level": "high",
     "found": 20,
-    "sameLine": 19,
+    "sameLine": 20,
     "runs": 20,
-    "toleranceM": 307,
-    "medianShiftM": 44,
-    "marginDeg": 5.5
+    "toleranceM": 309,
+    "medianShiftM": 187,
+    "marginDeg": 3.5
    }
   },
   {
@@ -968,21 +964,21 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 10467,
+   "lengthM": 10464,
    "cellM": 40,
-   "points": 260,
-   "plannerMaxSlopeDeg": 18.4,
-   "nasaMaxSlopeDeg": 19.6,
+   "points": 261,
+   "plannerMaxSlopeDeg": 17,
+   "nasaMaxSlopeDeg": 17.1,
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
     "level": "medium",
     "found": 20,
-    "sameLine": 5,
+    "sameLine": 13,
     "runs": 20,
     "toleranceM": 314,
-    "medianShiftM": 597,
-    "marginDeg": 1.3
+    "medianShiftM": 236,
+    "marginDeg": 3
    }
   },
   {
@@ -1129,21 +1125,21 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 10036,
+   "lengthM": 10329,
    "cellM": 40,
-   "points": 252,
-   "plannerMaxSlopeDeg": 11.4,
-   "nasaMaxSlopeDeg": 12.2,
+   "points": 259,
+   "plannerMaxSlopeDeg": 13.9,
+   "nasaMaxSlopeDeg": 14.4,
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
-    "level": "high",
+    "level": "medium",
     "found": 20,
-    "sameLine": 20,
+    "sameLine": 14,
     "runs": 20,
-    "toleranceM": 301,
-    "medianShiftM": 0,
-    "marginDeg": 8.6
+    "toleranceM": 310,
+    "medianShiftM": 86,
+    "marginDeg": 6.1
    }
   },
   {
@@ -1290,10 +1286,10 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 10259,
+   "lengthM": 10320,
    "cellM": 40,
-   "points": 254,
-   "plannerMaxSlopeDeg": 13.3,
+   "points": 252,
+   "plannerMaxSlopeDeg": 14.4,
    "nasaMaxSlopeDeg": 14.1,
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
@@ -1302,9 +1298,9 @@
     "found": 20,
     "sameLine": 20,
     "runs": 20,
-    "toleranceM": 308,
-    "medianShiftM": 59,
-    "marginDeg": 6.6
+    "toleranceM": 310,
+    "medianShiftM": 93,
+    "marginDeg": 5.6
    }
   },
   {
@@ -1451,21 +1447,21 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 10438,
+   "lengthM": 10439,
    "cellM": 40,
-   "points": 241,
-   "plannerMaxSlopeDeg": 14.4,
-   "nasaMaxSlopeDeg": 13.8,
+   "points": 243,
+   "plannerMaxSlopeDeg": 15.9,
+   "nasaMaxSlopeDeg": 14.6,
    "nasaOverLimitShare": 0,
    "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
-    "level": "medium",
+    "level": "high",
     "found": 20,
-    "sameLine": 15,
+    "sameLine": 20,
     "runs": 20,
     "toleranceM": 313,
-    "medianShiftM": 205,
-    "marginDeg": 1.6
+    "medianShiftM": 95,
+    "marginDeg": 4.1
    }
   },
   {
@@ -1597,21 +1593,21 @@
    "azDeg": 30,
    "distM": 10000,
    "ok": true,
-   "lengthM": 11489,
+   "lengthM": 11805,
    "cellM": 40,
-   "points": 275,
-   "plannerMaxSlopeDeg": 19.2,
-   "nasaMaxSlopeDeg": 20.7,
-   "nasaOverLimitShare": 0.0036,
-   "nasaOverLimitBeyondErrShare": 0.0036,
+   "points": 280,
+   "plannerMaxSlopeDeg": 19.4,
+   "nasaMaxSlopeDeg": 19.3,
+   "nasaOverLimitShare": 0,
+   "nasaOverLimitBeyondErrShare": 0,
    "wobble": {
-    "level": "high",
+    "level": "medium",
     "found": 20,
-    "sameLine": 19,
+    "sameLine": 14,
     "runs": 20,
-    "toleranceM": 345,
-    "medianShiftM": 77,
-    "marginDeg": 0.8
+    "toleranceM": 354,
+    "medianShiftM": 225,
+    "marginDeg": 0.6
    }
   }
  ],
