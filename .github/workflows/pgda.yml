@@ -54,8 +54,8 @@ jobs:
         run: node tools/build_site_horizons.mjs --only-hires | tee horizons.log
       - name: Update the data manifest (the tests check every file's checksum)
         run: node tools/build_manifest.mjs
-      - name: Numbers the Classroom Labs missions are built on (re-check after a rebuild)
-        run: node tools/labs_numbers.mjs | tee labs.log
+      - name: Numbers the Horizons lab mission is built on, from the new terrain
+        run: node tools/labs_numbers.mjs --write | tee labs.log
       - run: npm test
       # If a test fails, keep the rebuilt data so it can be inspected and the tests fixed
       # against it (nothing is committed in that case).
@@ -71,6 +71,7 @@ jobs:
             src/data/precomputedHorizons.js
             src/data/precomputedHorizons.json
             public/data/precomputedHorizons.json
+            src/labs/horizonNumbers.js
           retention-days: 5
       - name: Summary
         if: always()
@@ -82,7 +83,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           node tools/build_manifest.mjs   # checksums of every data file (test/manifest.spec.js)
-          git add public/data/hires public/data/pgda_check.json src/data/precomputedHorizons.js src/data/precomputedHorizons.json public/data/precomputedHorizons.json public/data/manifest.json
+          git add public/data/hires public/data/pgda_check.json src/data/precomputedHorizons.js src/data/precomputedHorizons.json public/data/precomputedHorizons.json public/data/manifest.json src/labs/horizonNumbers.js
           git commit -m "Add LOLA 20 m south-pole terrain and the NASA PGDA illumination check" || echo "Nothing changed"
           git pull --rebase
           git pull --rebase -q origin "$GITHUB_REF_NAME"   # someone may have pushed meanwhile

@@ -6,6 +6,15 @@
 // setting to use. Work out targets and "bestPossible" with the lab's own model, and write
 // the numbers in the comment above the mission so they can be checked.
 
+import { HORIZON_NUMBERS as HN } from './horizonNumbers.js';
+
+// Horizons numbers come from the terrain data (tools/labs_numbers.mjs, rerun by the terrain
+// rebuild), so the text always matches what the lab shows.
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const sunnyMonths = HN.ridgeLit.map((v, i) => [MONTH_NAMES[i], v]).filter(([, v]) => v >= 80);
+const darkestMonths = HN.ridgeLit.map((v, i) => [MONTH_NAMES[i], v]).sort((a, b) => a[1] - b[1]).slice(0, 2).sort((a, b) => MONTH_NAMES.indexOf(a[0]) - MONTH_NAMES.indexOf(b[0]));
+const darkSite = Object.entries(HN.octLit).find(([, v]) => v === 0)?.[0] ?? 'shackleton';
+
 // Mission (lab 1). Targets and "best possible" values were
 // worked out with this lab's own model: at 89° S, 1 m² of 29% cells averages 214 W over
 // the Sun cycle when it tracks the Sun, 126 W fixed upright, 3 W flat; at the equator,
@@ -97,11 +106,9 @@ export const SOLAR_MISSION = {
 
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-// Mission (lab 2). Numbers from this lab's own model, 30 days
-// from the 1st of each month of 2027: the Connecting Ridge is lit 48% from 1 March, 86% from
-// 1 January and 100% from September to December; in January its longest dark spell is
-// 100 h with a 2 m mast and first drops under 50 h at 16.5 m; in October only the
-// Shackleton crater floor (of the lab's sites) gets no sunlight at all.
+// Mission (lab 2). Its numbers (sunlight by month, the January mast, the dark site in
+// October) come from HORIZON_NUMBERS, regenerated from the terrain data by
+// tools/labs_numbers.mjs whenever the terrain is rebuilt.
 export const HORIZON_MISSION = {
   question: 'Why can a ridge near the south pole be lit for weeks while a crater floor nearby never sees the Sun? And how much light does a taller mast buy?',
   context: 'You are choosing where a solar-powered rover can survive. Near the pole the Sun circles the horizon, so every hill matters. The skyline here comes from NASA’s laser measurements of the real terrain.',
@@ -109,12 +116,12 @@ export const HORIZON_MISSION = {
     prompt: 'Over a month, which spot gets more sunlight: a ridge next to the south pole, or Apollo 11’s site at the equator?',
     options: [{ id: 'ridge', label: 'The polar ridge, always' }, { id: 'eq', label: 'The equator, always' }, { id: 'same', label: 'About the same' }, { id: 'season', label: 'It depends on the time of year' }],
     answer: 'season',
-    why: 'At the equator every site gets about half of each month in sunlight. Near the pole it swings with the seasons: in 2027 the ridge goes from about 20% in April and May to 100% from September to December.',
+    why: `At the equator every site gets about half of each month in sunlight. Near the pole it swings with the seasons: in 2027 the ridge goes from about ${darkestMonths[0][1]}% (${darkestMonths.map((x) => x[0]).join(' and ')}) to ${Math.max(...HN.ridgeLit)}% at best.`,
   },
   levels: [
     {
       title: 'Find the light',
-      goal: 'From 1 March the Connecting Ridge is lit only 48% of the time, less than Apollo 11’s site (49%). Find a month when the ridge is lit more than 80% of the time.',
+      goal: `From 1 March the Connecting Ridge is lit only ${HN.ridgeLit[2]}% of the time, about the same as Apollo 11’s site at the equator (${HN.a11March}%). Find a month when the ridge is lit more than 80% of the time.`,
       reveal: ['month'],
       setup: { siteId: 'ridge', mastM: 2, month: 2, dayOffset: 0, show2mGhost: false },
       check: (m) => m.siteId === 'ridge' && m.litFraction >= 0.8,
@@ -129,18 +136,18 @@ export const HORIZON_MISSION = {
           { text: 'Earth blocks the Sun in the other months', correct: false, feedback: 'Earth only blocks the Sun during rare eclipses, a few hours at a time (see the Eclipse lab).' },
         ],
       },
-      recap: 'Polar sunlight depends on the season: in 2027 the ridge is lit 100% from September to December, but only about 20% in April and May.',
-      answer: 'January (86%), August (83%), or September to December (100%).',
+      recap: `Polar sunlight depends on the season: in 2027 the ridge is lit up to ${Math.max(...HN.ridgeLit)}% in its sunniest months, but only about ${darkestMonths[0][1]}% in ${darkestMonths.map((x) => x[0]).join(' and ')}.`,
+      answer: sunnyMonths.map(([m, v]) => `${m} (${v}%)`).join(', ') + '.',
     },
     {
       title: 'The 50-hour rule',
-      goal: 'From 1 January the ridge’s longest dark spell is 100 hours. A VIPER-class rover can survive only about 50 hours in the dark. Find the shortest mast that keeps every dark spell under 50 hours.',
+      goal: `From 1 January the ridge’s longest dark spell is ${HN.janDark2m} hours. A VIPER-class rover can survive only about 50 hours in the dark. Find the shortest mast that keeps every dark spell under 50 hours.`,
       reveal: ['mast'],
       setup: { siteId: 'ridge', mastM: 2, month: 0, dayOffset: 0, show2mGhost: true },
       // Judged on the hours shown (49.8 h reads as 50 h, so it doesn't count).
       check: (m) => m.siteId === 'ridge' && m.month === 0 && Math.round(m.longestDarkH) < 50,
-      progress: (m) => ({ value: m.month === 0 ? Math.max(0, 100 - Math.round(m.longestDarkH)) : 0, target: 51, label: m.month === 0 ? `Longest dark spell: ${Math.round(m.longestDarkH)} h (must be under 50 h)` : 'This challenge is about January: set the month back' }),
-      score: { label: 'Mast height', value: (m) => m.mastM, better: 'lower', bestPossible: 16.5, format: (v) => `${v.toFixed(1)} m` },
+      progress: (m) => ({ value: m.month === 0 ? Math.max(0, HN.janDark2m - Math.round(m.longestDarkH)) : 0, target: HN.janDark2m - 49, label: m.month === 0 ? `Longest dark spell: ${Math.round(m.longestDarkH)} h (must be under 50 h)` : 'This challenge is about January: set the month back' }),
+      score: { label: 'Mast height', value: (m) => m.mastM, better: 'lower', bestPossible: HN.mast, format: (v) => `${v.toFixed(1)} m` },
       hint: 'Watch the dashed 2 m skyline as you raise the mast. Which hills drop below the Sun’s path first?',
       explain: {
         prompt: 'Why does a taller mast help so much?',
@@ -150,8 +157,8 @@ export const HORIZON_MISSION = {
           { text: 'Tall masts reflect extra light onto the panels', correct: false, feedback: 'There is no reflection in this model. Height only changes what the panel can see.' },
         ],
       },
-      recap: 'Height buys light: a 16.5 m mast cuts the ridge’s longest January darkness from 100 hours to under 50.',
-      answer: '16.5 m (46 h). At 16 m the longest dark spell is still 50 h.',
+      recap: `Height buys light: a ${HN.mast} m mast cuts the ridge’s longest January darkness from ${HN.janDark2m} hours to under 50.`,
+      answer: `${HN.mast} m (${HN.mastDarkH} h). At ${HN.mast - 0.5} m the longest dark spell is still ${HN.prevDarkH} h.`,
     },
     {
       title: 'Where the Sun never reaches',
@@ -170,7 +177,7 @@ export const HORIZON_MISSION = {
         ],
       },
       recap: 'Crater floors near the pole never see the Sun: cold traps where water ice can last for billions of years.',
-      answer: 'Shackleton crater floor: 0% sunlight.',
+      answer: `${darkSite === 'shackleton' ? 'Shackleton crater floor' : darkSite}: 0% sunlight.`,
     },
   ],
   debrief: {

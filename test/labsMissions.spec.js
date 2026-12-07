@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SOLAR_MISSION, HORIZON_MISSION } from '../src/labs/missions.js';
+import { HORIZON_NUMBERS as HN } from '../src/labs/horizonNumbers.js';
 import {
   COMMS_MISSION,
   BATTERY_MISSION,
@@ -57,7 +58,7 @@ test('every mission has a question, a prediction with one answer, three levels a
 
 test('goals state what to achieve, not which setting to use', () => {
   // Words that would hand over the answer (the old challenges said "Set X to Y" / "Switch to Z").
-  const spoilers = /\b(set (the )?\w+ to|switch to|select|choose (vertical|horizontal|two-axis|tracking)|vertical tracking|shackleton crater floor|16\.5)\b/i;
+  const spoilers = /\b(set (the )?\w+ to|switch to|select|choose (vertical|horizontal|two-axis|tracking)|vertical tracking|shackleton crater floor)\b/i;
   for (const [id, m] of Object.entries(MISSIONS)) {
     for (const [k, L] of m.levels.entries()) assert.doesNotMatch(L.goal, spoilers, `${id} level ${k + 1} goal gives the answer away`);
   }
@@ -93,11 +94,16 @@ test('Horizons: the level answers hold with the real skyline model', () => {
   };
   const m = (site, mastM, month) => { const s = stats(site, mastM, month); return { siteId: site.id, mastM, month, litFraction: s.litFraction, longestDarkH: s.longestDarkH }; };
   const [l1, l2, l3] = HORIZON_MISSION.levels;
+  // HORIZON_NUMBERS (generated from the terrain) must match the model, and the levels with it.
+  const sunny = HN.ridgeLit.findIndex((v) => v >= 80);
+  assert.equal(Math.round(m(ridge, 2, 2).litFraction * 100), HN.ridgeLit[2], 'March share as generated');
   assert.equal(l1.check(m(ridge, 2, 2)), false, 'March: below 80%');
-  assert.equal(l1.check(m(ridge, 2, 9)), true, 'October: above 80%');
-  assert.equal(l2.check(m(ridge, 2, 0)), false, 'January, 2 m mast: 100 h dark');
-  assert.equal(l2.check(m(ridge, 16, 0)), false, '16 m still reads 50 h');
-  assert.equal(l2.check(m(ridge, 16.5, 0)), true, '16.5 m is the shortest that works');
+  assert.equal(l1.check(m(ridge, 2, sunny)), true, `${sunny + 1}: above 80%`);
+  assert.equal(l2.check(m(ridge, 2, 0)), false, 'January, 2 m mast: too long in the dark');
+  assert.equal(l2.check(m(ridge, HN.mast - 0.5, 0)), false, `${HN.mast - 0.5} m still too dark`);
+  assert.equal(l2.check(m(ridge, HN.mast, 0)), true, `${HN.mast} m is the shortest that works`);
+  assert.equal(HORIZON_MISSION.levels[1].score.bestPossible, HN.mast);
+  assert.doesNotMatch(HORIZON_MISSION.levels[1].goal, new RegExp(`\\b${HN.mast}\\b`), 'the goal does not give the mast height');
   assert.equal(l2.check(m(ridge, 2, 9)), false, 'a different month does not count');
   assert.equal(l3.check(m(ridge, 2, 9)), false);
   assert.equal(l3.check(m(shack, 2, 9)), true);
