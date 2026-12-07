@@ -1,12 +1,12 @@
-// Mission content for the Classroom Labs (engine: src/labs/challenge.js; plan:
-// docs/labs-rework-plan.md; how to add one: docs/labs-handoff.md).
+// Mission content for the Classroom Labs (engine: src/labs/challenge.js; labs 3-12 are in
+// extraMissions.js).
 //
 // A mission is plain data plus small check functions over the metrics the lab reports
 // with ctx.setMetrics(). Keep goals free of the answer: say what to achieve, never which
 // setting to use. Work out targets and "bestPossible" with the lab's own model, and write
 // the numbers in the comment above the mission so they can be checked.
 
-// Mission (docs/labs-rework-plan.md, lab 1). Targets and "best possible" values were
+// Mission (lab 1). Targets and "best possible" values were
 // worked out with this lab's own model: at 89° S, 1 m² of 29% cells averages 214 W over
 // the Sun cycle when it tracks the Sun, 126 W fixed upright, 3 W flat; at the equator,
 // flat 148 W, fixed upright 43 W.
@@ -97,7 +97,7 @@ export const SOLAR_MISSION = {
 
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-// Mission (docs/labs-rework-plan.md, lab 2). Numbers from this lab's own model, 30 days
+// Mission (lab 2). Numbers from this lab's own model, 30 days
 // from the 1st of each month of 2027: the Connecting Ridge is lit 48% from 1 March, 86% from
 // 1 January and 100% from September to December; in January its longest dark spell is
 // 100 h with a 2 m mast and first drops under 50 h at 16.5 m; in October only the

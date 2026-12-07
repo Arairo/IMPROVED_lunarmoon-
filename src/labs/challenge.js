@@ -1,4 +1,4 @@
-// Challenge engine for the Classroom Labs (docs/labs-rework-plan.md).
+// Challenge engine for the Classroom Labs.
 //
 // Every converted lab follows the same path, built on predict-observe-explain and
 // "challenge first, explanation after":
@@ -12,7 +12,7 @@
 //
 // A lab opts in by adding `mission` (the content) and `state` (its live state object) to
 // its definition, tagging its control blocks with data-ctl="<key>", and calling
-// ctx.setMetrics({...}) from its update(). See docs/labs-handoff.md.
+// ctx.setMetrics({...}) from its update(). Examples: src/labs/missions.js, extraMissions.js.
 
 import { icon } from '../experience/icons.js';
 
