@@ -1,6 +1,6 @@
 {
- "generated": "2026-11-26T03:57:04.863Z",
- "commit": "ade880100b5ddd7bda8d528186c90c0db2c605ca",
+ "generated": "2026-12-07T11:26:33.927Z",
+ "commit": "b3b8d3e822356af055eb25ad32271bf5589bf6c2",
  "note": "PGDA \"average visibility\" (Mazarico et al. 2011 method; product 201608) is a multi-year average of the visible fraction of the Sun's / Earth's disk at the surface. Ours is the share of 2027 with the disk centre above the skyline from a 2 m mast. Expect differences of several points; the comparison is about the pattern.",
  "products": {
   "sun": "https://pgda.gsfc.nasa.gov/data/MoonIllumination/AVGVISIB_75S_120M_201608.TIF",
@@ -37,7 +37,7 @@
    },
    "ours20": {
     "sun": 34.2,
-    "earth": 26.2
+    "earth": 24.2
    },
    "pgdaSun60": null,
    "pgdaSun60Detail": {
@@ -60,8 +60,8 @@
     "earth": 37.1
    },
    "ours20": {
-    "sun": 9,
-    "earth": 36.9
+    "sun": 9.9,
+    "earth": 37
    },
    "pgdaSun60": 9.1,
    "pgdaSun60Detail": {
@@ -81,7 +81,7 @@
     "earth": 47.4
    },
    "ours20": {
-    "sun": 21.6,
+    "sun": 21.9,
     "earth": 46
    },
    "pgdaSun60": 27.9,
@@ -102,8 +102,8 @@
     "earth": 65.4
    },
    "ours20": {
-    "sun": 23.6,
-    "earth": 60.1
+    "sun": 23.8,
+    "earth": 60.8
    },
    "pgdaSun60": 25.6,
    "pgdaSun60Detail": {
@@ -124,7 +124,7 @@
    },
    "ours20": {
     "sun": 21.6,
-    "earth": 35.8
+    "earth": 36.1
    },
    "pgdaSun60": 21.7,
    "pgdaSun60Detail": {
@@ -165,7 +165,7 @@
     "earth": 63.2
    },
    "ours20": {
-    "sun": 39.9,
+    "sun": 40,
     "earth": 63
    },
    "pgdaSun60": null,
@@ -210,8 +210,8 @@
     "earth": 35
    },
    "ours20": {
-    "sun": 1.7,
-    "earth": 34.9
+    "sun": 1.8,
+    "earth": 35
    },
    "pgdaSun60": 2.9,
    "pgdaSun60Detail": {
@@ -231,8 +231,8 @@
     "earth": 50.6
    },
    "ours20": {
-    "sun": 63.6,
-    "earth": 42.5
+    "sun": 66.3,
+    "earth": 41.5
    },
    "pgdaSun60": 55.5,
    "pgdaSun60Detail": {
@@ -252,8 +252,8 @@
     "earth": 55.7
    },
    "ours20": {
-    "sun": 63.6,
-    "earth": 50.8
+    "sun": 65.5,
+    "earth": 51
    },
    "pgdaSun60": 55.6,
    "pgdaSun60Detail": {
@@ -294,7 +294,7 @@
     "earth": 54.9
    },
    "ours20": {
-    "sun": 66.4,
+    "sun": 66,
     "earth": 54.9
    },
    "pgdaSun60": 59.4,
@@ -315,8 +315,8 @@
     "earth": 49.6
    },
    "ours20": {
-    "sun": 49.7,
-    "earth": 48.4
+    "sun": 49.9,
+    "earth": 47.3
    },
    "pgdaSun60": 50,
    "pgdaSun60Detail": {
@@ -501,8 +501,8 @@
   }
  ],
  "likeForLike": {
-  "generated": "2026-11-26T03:58:25.236Z",
-  "commit": "ade880100b5ddd7bda8d528186c90c0db2c605ca",
+  "generated": "2026-12-07T11:28:17.423Z",
+  "commit": "b3b8d3e822356af055eb25ad32271bf5589bf6c2",
   "method": "Same quantities as PGDA AVGVISIB: visible fraction of the solar disk; Earth counted when any part of its disk is above the terrain; averaged over an 18.6-year nutation cycle from 2009 (12-hour steps for the 5 km map, 3-hour steps at sites); 2 m mast. PGDA uses hourly steps and its own LOLA terrain at 60-240 m.",
   "maps": {
    "sun": {
@@ -528,8 +528,8 @@
    {
     "id": "a3-cb",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 32.6,
-    "oursEarth": 33.1,
+    "oursSun": 32.5,
+    "oursEarth": 31.1,
     "pgdaSun120": 38.4,
     "pgdaSun60": null,
     "pgdaEarth120": 44.1
@@ -537,7 +537,7 @@
    {
     "id": "a3-hw",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 9.5,
+    "oursSun": 10.2,
     "oursEarth": 44.1,
     "pgdaSun120": 10.3,
     "pgdaSun60": 9.1,
@@ -546,8 +546,8 @@
    {
     "id": "a3-ma",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 19.9,
-    "oursEarth": 52.2,
+    "oursSun": 20.6,
+    "oursEarth": 52.5,
     "pgdaSun120": 38.1,
     "pgdaSun60": 27.9,
     "pgdaEarth120": 52.9
@@ -555,8 +555,8 @@
    {
     "id": "a3-mp",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 24.3,
-    "oursEarth": 65.8,
+    "oursSun": 24.4,
+    "oursEarth": 66.2,
     "pgdaSun120": 26.2,
     "pgdaSun60": 25.6,
     "pgdaEarth120": 66.4
@@ -564,8 +564,8 @@
    {
     "id": "a3-mm",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 20.2,
-    "oursEarth": 41.9,
+    "oursSun": 20.3,
+    "oursEarth": 42,
     "pgdaSun120": 18.8,
     "pgdaSun60": 21.7,
     "pgdaEarth120": 36.6
@@ -582,7 +582,7 @@
    {
     "id": "a3-n2",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 40.9,
+    "oursSun": 41,
     "oursEarth": 68.9,
     "pgdaSun120": 41.6,
     "pgdaSun60": null,
@@ -609,8 +609,8 @@
    {
     "id": "ridge",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 61.4,
-    "oursEarth": 48.8,
+    "oursSun": 64.5,
+    "oursEarth": 47.9,
     "pgdaSun120": 67.7,
     "pgdaSun60": 55.5,
     "pgdaEarth120": 52.3
@@ -618,8 +618,8 @@
    {
     "id": "peak-shackleton",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 61.5,
-    "oursEarth": 56.8,
+    "oursSun": 64.1,
+    "oursEarth": 57.1,
     "pgdaSun120": 72.3,
     "pgdaSun60": 55.6,
     "pgdaEarth120": 55.9
@@ -636,7 +636,7 @@
    {
     "id": "best-1",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 63.9,
+    "oursSun": 63.6,
     "oursEarth": 61.3,
     "pgdaSun120": 79.7,
     "pgdaSun60": 59.4,
@@ -645,8 +645,8 @@
    {
     "id": "best-2",
     "terrain": "LOLA 20 m grid",
-    "oursSun": 49.4,
-    "oursEarth": 54,
+    "oursSun": 49.5,
+    "oursEarth": 53.5,
     "pgdaSun120": 51.4,
     "pgdaSun60": 50,
     "pgdaEarth120": 53.2
