@@ -22,7 +22,7 @@ after touchdown.
 - **Awards:** Winner, Best Use of Technology (Malaysia), and Global Nominee (one of 10 KL
   projects sent to global judging).
 
-## People and credit (see CONTRIBUTORS.md)
+## People and credit (README "Team Dell Monitors" section; CONTRIBUTORS.md was removed on purpose, to avoid disputes over a detailed ledger)
 
 - **Ammar Rasyid bin Remy Azrai.**
   - GitHub `Arairo`, ORCID 0009-0003-0437-2119, Universiti Tenaga Nasional (UNITEN).
@@ -95,14 +95,13 @@ after touchdown.
 - **"How sure is this?":** each plan is re-planned 20 times on terrain nudged by NASA's
   height error, calibrated to NASA's slope error.
 
-## State on 6 December 2026
+## State on 7 December 2026
 
-- **Main:**
-  - Has Pratyush's Labs and Beginner rework, and the dompurify security fix.
-  - It does NOT yet have the latest branch work: lead and co-lead credits,
-    `CONTRIBUTORS.md`, Labs on the landing page, and the ⚡ button on every page.
-- **The branch** `claude/nice-mccarthy-mumgen` has all of it, with all tests passing.
-  Ammar wanted Pratyush to see `CONTRIBUTORS.md` before it goes to main.
+- Main has everything: the Drive work, credits, efficient mode, and the Classroom Labs with
+  missions for all 12 labs. Pratyush built labs 3–12 on the mission engine, plus the
+  academic tools, the report and the teacher guide.
+- Credits live in `CITATION.cff`, `.zenodo.json` and the README team section only. Keep
+  them short and role-based: no commit or line counts, no "who created what" claims.
 
 ## Ideas not started (ask before doing)
 

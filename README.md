@@ -153,12 +153,20 @@ test/                       automated tests
 
 Rasyid, A., & Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets sunlight and Earth contact* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24435109
 
-Version 1.0.0 on Zenodo (https://doi.org/10.5281/zenodo.24435110) was published with Ammar Rasyid as its only author; releases from v1.2 list both authors. Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Version 1.0.0 on Zenodo (https://doi.org/10.5281/zenodo.24435110) was published with Ammar Rasyid as its only author; releases from v1.2 list both authors.
 
 To cite the software in general (all versions, always the latest): https://doi.org/10.5281/zenodo.24435109. GitHub's "Cite this repository" button gives the same in other formats (from `CITATION.cff`).
 
 ## Team Dell Monitors
 
-Built for the NASA Space Apps Challenge 2026, Kuala Lumpur. Developed and maintained by Ammar Rasyid bin Remy Azrai (Universiti Tenaga Nasional), lead, and Pratyush Kumar Biswal, co-lead (Classroom Labs, the Beginner mode rework), with Ahmad Ibrahim Shahmi (research, CesiumJS), Muhammad Nawfal bin Khairul Azlan (design and testing) and Kevin Yanlin Li Li (early prototype). Who did what: [CONTRIBUTORS.md](CONTRIBUTORS.md). Software developed with AI coding assistance.
+Built for the NASA Space Apps Challenge 2026, Kuala Lumpur.
+
+- **Ammar Rasyid bin Remy Azrai** (Universiti Tenaga Nasional): lead developer and maintainer.
+- **Pratyush Kumar Biswal** (Tift County High School): co-lead; Classroom Labs, the Beginner mode rework and the 3D Moon at the event.
+- **Ahmad Ibrahim Shahmi:** research at the event, including CesiumJS.
+- **Muhammad Nawfal bin Khairul Azlan:** design choices and testing at the event.
+- **Kevin Yanlin Li Li:** an early prototype at the event.
+
+Software developed with AI coding assistance. The full record of who changed what is the Git history.
 
 Lunar data from NASA is in the public domain. This is not a NASA product and is not endorsed by NASA.
