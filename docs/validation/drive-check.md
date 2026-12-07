@@ -1,6 +1,6 @@
 # Drive accuracy check
 
-Generated 2026-12-02T12:42:42.393Z at commit `a2849774c534` by `tools/drive_check.mjs` (GitHub workflow `drive-check.yml`). Machine-readable: [drive-check.json](drive-check.json).
+Generated 2026-12-07T09:51:26.439Z at commit `6114a8a15f28` by `tools/drive_check.mjs` (GitHub workflow `drive-check.yml`). Machine-readable: [drive-check.json](drive-check.json).
 
 The rover route planner (Professional mode, step 5) checked against NASA's own maps, which it does not use: the 20 m slope map and its error map (PGDA product 90, Barker et al. 2023) and the 60 m average-sunlight map (PGDA product 69). Test areas: ±16 km around 8 sites (a3-g2, a3-mm, a3-n1, faustini, haworth, nobile, peak-shackleton, ridge).
 
