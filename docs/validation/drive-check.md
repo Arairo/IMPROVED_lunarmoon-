@@ -1,6 +1,6 @@
 # Drive accuracy check
 
-Generated 2026-12-07T12:50:29.477Z at commit `fdf7dcd50729` by `tools/drive_check.mjs` (GitHub workflow `drive-check.yml`). Machine-readable: [drive-check.json](drive-check.json).
+Generated 2026-12-07T13:02:24.880Z at commit `b7e74d5148d2` by `tools/drive_check.mjs` (GitHub workflow `drive-check.yml`). Machine-readable: [drive-check.json](drive-check.json).
 
 The rover route planner (Professional mode, step 5) checked against NASA's own maps, which it does not use: the 20 m slope map and its error map (PGDA product 90, Barker et al. 2023) and the 60 m average-sunlight map (PGDA product 69). Test areas: ±16 km around 8 sites (a3-g2, a3-mm, a3-n1, faustini, haworth, nobile, peak-shackleton, ridge).
 
@@ -10,7 +10,7 @@ The rover route planner (Professional mode, step 5) checked against NASA's own m
 |---|---|
 | Planner slope minus NASA slope | RMS 0.38°, bias 0.03°, 95% within 0.75° |
 | Within NASA's own slope uncertainty | 79.8% of cells |
-| Same formula on NASA's unrounded heights | RMS 0.35° (so the rest comes from the app's 1 m height rounding) |
+| Same formula on NASA's unrounded heights | RMS 0.35° (the rest comes from how the app stores heights) |
 | NASA says steeper than 20°, planner says passable | 2.48% of those cells (68,109 of 2,747,675); beyond NASA's error: 0.41% |
 | NASA says steeper than 15°, planner says passable | 1.75% (116,066 of 6,645,275); beyond NASA's error: 0.31% |
 | Planner says too steep, NASA says passable (20° / 15°) | 0.46% / 0.78% of all cells |
