@@ -37,10 +37,13 @@ test('Every shipped 20 m tile unpacks to the same heights in Node and in the bro
     // Re-packing gives back the same bytes after unpacking (the format is stable).
     const again = new Int16Array(zlib.gunzipSync(zlib.gzipSync(Buffer.from(deltaEncode(heights, meta.size).buffer))).buffer.slice(0));
     assert.ok(same(deltaDecode(again, meta.size), heights), t.id);
-    // Plausible lunar heights (m about the 1737.4 km sphere) apart from no-data.
+    // Plausible lunar heights (m about the 1737.4 km sphere) apart from no-data. Stored
+    // values are heights / heightScale (0.25 m steps on rebuilt tiles, 1 m before).
+    const k = meta.heightScale ?? 1;
+    assert.ok([0.25, 0.5, 1].includes(k), `${t.id}: heightScale ${k}`);
     let lo = Infinity, hi = -Infinity;
     for (const v of heights) if (v !== -32768) { if (v < lo) lo = v; if (v > hi) hi = v; }
-    assert.ok(lo > -10000 && hi < 10000, `${t.id}: heights ${lo}..${hi}`);
+    assert.ok(lo * k > -10000 && hi * k < 10000, `${t.id}: heights ${lo * k}..${hi * k} m`);
   }
 });
 

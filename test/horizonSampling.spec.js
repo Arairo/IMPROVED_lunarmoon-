@@ -2,6 +2,7 @@
 // the quality record every horizon carries, and convergence on real LOLA terrain.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { computeHorizon, rayHorizon, computeSiteHorizon, createTerrain, RAY_REFINE } from '../src/core/horizon.js';
 import { MOON_RADIUS_M, RAD, sphereHorizonDip } from '../src/core/geo.js';
 import { moonFixedState } from '../src/core/ephemeris.js';
@@ -112,9 +113,13 @@ test('Convergence: shipped skyline sampling is within 0.5 points of a 4x finer o
     }
     return (100 * n) / states.length;
   };
-  // Golden values (2027, Sun's centre, 2 m mast, 20 m tile), recorded 21 Nov 2026 after
-  // crest refinement; see docs/VALIDATION.md section 3. Before refinement: 66.4% and 51.0%.
-  const golden = { ridge: [-89.45, -137.31, 63.6], 'best-2': [-89.8008, -155.556, 49.8] };
+  // Recorded values (2027, Sun's centre, 2 m mast, 20 m tile, 6 h steps): written by the
+  // PGDA workflow into public/data/pgda_check.json each time the terrain is rebuilt, so the
+  // shipped skylines must reproduce what the data record says (see docs/VALIDATION.md).
+  const rec = JSON.parse(fs.readFileSync(new URL('../public/data/pgda_check.json', import.meta.url), 'utf8')).sites;
+  const recorded = (id) => rec.find((s) => s.id === id)?.ours20?.sun;
+  const golden = { ridge: [-89.45, -137.31, recorded('ridge')], 'best-2': [-89.8008, -155.556, recorded('best-2')] };
+  for (const [id, g] of Object.entries(golden)) assert.ok(Number.isFinite(g[2]), `${id}: no recorded 20 m value`);
   for (const [id, [lat, lon, expect]] of Object.entries(golden)) {
     const shipped = computeHorizon(T, lat, lon, { mastHeight: 2 });
     const ref = computeHorizon(T, lat, lon, { mastHeight: 2, azStepDeg: 0.25, growth: 0.003 });

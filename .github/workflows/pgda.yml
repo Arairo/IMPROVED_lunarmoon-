@@ -55,6 +55,21 @@ jobs:
       - name: Update the data manifest (the tests check every file's checksum)
         run: node tools/build_manifest.mjs
       - run: npm test
+      # If a test fails, keep the rebuilt data so it can be inspected and the tests fixed
+      # against it (nothing is committed in that case).
+      - name: Keep the rebuilt data (only if a test failed)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rebuilt-terrain
+          path: |
+            public/data/hires
+            public/data/pgda_check.json
+            public/data/manifest.json
+            src/data/precomputedHorizons.js
+            src/data/precomputedHorizons.json
+            public/data/precomputedHorizons.json
+          retention-days: 5
       - name: Summary
         if: always()
         run: |
