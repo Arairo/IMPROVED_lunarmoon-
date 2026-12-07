@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "kind": "terrain resolution: skylines and sunlight / Earth shares vs a 20 m reference",
- "applicationCommit": "31f5669ec9234dac22b3fb962d32ec09effc115d",
- "datasetVersion": "public/data/manifest.json sha256 5e412a71f0c3a310623ec574c8d19d5b917a5cea6a93939011cad7f7f1ef2e9a",
- "validationDateUtc": "2026-11-25T14:59:31.530Z",
+ "applicationCommit": "6114a8a15f28441fe01f715aaa844ddee6289bfc",
+ "datasetVersion": "public/data/manifest.json sha256 3728fcfbe590645b52f4d4aea342745cd2a69e68eb86affd1be53b37374a437b",
+ "validationDateUtc": "2026-12-07T10:46:22.905Z",
  "reference": "NASA GSFC PGDA LDEM_80S_20MPP_ADJ (Barker et al. 2023, https://pgda.gsfc.nasa.gov/products/90), 20 m everywhere to 180 km, dense ray steps; PGDA AVGVISIB_85S_060M_201608 for the sites",
  "caseCount": 1394,
  "sites": [
@@ -92,7 +92,7 @@
  ],
  "dates": [
   "2009-01-01T00:00:00.000Z",
-  "2027-08-07T00:00:00.000Z"
+  "2027-08-08T15:36:00.000Z"
  ],
  "configuration": {
   "mastHeightM": 2,
@@ -107,36 +107,36 @@
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.05,
+    "sunP90AbsPts": 0.01,
     "sunMaxAbsPts": 4.05,
-    "sunMeanSignedPts": -0.23,
+    "sunMeanSignedPts": -0.24,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.006,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
     "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.08,
-    "sunP90AbsPts": 1.32,
-    "sunMaxAbsPts": 12.47,
-    "sunMeanSignedPts": 0.81,
-    "earthMedianAbsPts": 0.03,
-    "earthMaxAbsPts": 24.96,
-    "skylineRmsMedianDeg": 0.151
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.01,
+    "sunMaxAbsPts": 0.04,
+    "sunMeanSignedPts": 0,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "shippedCustom": {
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.09,
-    "sunP90AbsPts": 1.32,
-    "sunMaxAbsPts": 12.47,
-    "sunMeanSignedPts": 0.82,
-    "earthMedianAbsPts": 0.03,
+    "sunMedianAbsPts": 0.01,
+    "sunP90AbsPts": 0.05,
+    "sunMaxAbsPts": 2.9,
+    "sunMeanSignedPts": 0.1,
+    "earthMedianAbsPts": 0.01,
     "earthMaxAbsPts": 24.96,
-    "skylineRmsMedianDeg": 0.152
+    "skylineRmsMedianDeg": 0.005
    }
   },
   "near10": {
@@ -226,85 +226,85 @@
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.02,
-    "sunP90AbsPts": 0.44,
-    "sunMaxAbsPts": 3.23,
-    "sunMeanSignedPts": 0.17,
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0,
+    "sunMaxAbsPts": 0.02,
+    "sunMeanSignedPts": 0,
     "earthMedianAbsPts": 0,
-    "earthMaxAbsPts": 2.86,
-    "skylineRmsMedianDeg": 0.043
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "tiles_m120": {
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.02,
+    "sunP90AbsPts": 0.01,
     "sunMaxAbsPts": 4.05,
     "sunMeanSignedPts": -0.24,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.003,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
     "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.02,
-    "sunP90AbsPts": 0.83,
-    "sunMaxAbsPts": 7.18,
-    "sunMeanSignedPts": 0.39,
-    "earthMedianAbsPts": 0.01,
-    "earthMaxAbsPts": 5.39,
-    "skylineRmsMedianDeg": 0.057
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.01,
+    "sunMaxAbsPts": 0.02,
+    "sunMeanSignedPts": 0,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "tiles_m240": {
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.05,
+    "sunP90AbsPts": 0.01,
     "sunMaxAbsPts": 4.05,
-    "sunMeanSignedPts": -0.23,
+    "sunMeanSignedPts": -0.24,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.005,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
     "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.12,
-    "sunP90AbsPts": 2.29,
-    "sunMaxAbsPts": 12.46,
-    "sunMeanSignedPts": 0.83,
-    "earthMedianAbsPts": 0.03,
-    "earthMaxAbsPts": 24.92,
-    "skylineRmsMedianDeg": 0.12
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.01,
+    "sunMaxAbsPts": 0.05,
+    "sunMeanSignedPts": 0,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "tiles_m240max": {
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.26,
+    "sunP90AbsPts": 0.03,
     "sunMaxAbsPts": 4.05,
-    "sunMeanSignedPts": -0.27,
+    "sunMeanSignedPts": -0.25,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.015,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
-    "vsPgda60MaxAbsPts": 7.98
+    "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.2,
-    "sunP90AbsPts": 1.89,
-    "sunMaxAbsPts": 16.22,
-    "sunMeanSignedPts": 0.88,
-    "earthMedianAbsPts": 0.08,
-    "earthMaxAbsPts": 25.19,
-    "skylineRmsMedianDeg": 0.194
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.04,
+    "sunMaxAbsPts": 0.12,
+    "sunMeanSignedPts": -0.01,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.09,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "near5_m60": {
@@ -515,8 +515,8 @@
   }
  },
  "failedCases": [],
- "generated": "2026-11-25T14:59:31.530Z",
- "commit": "31f5669ec9234dac22b3fb962d32ec09effc115d",
+ "generated": "2026-12-07T10:46:22.905Z",
+ "commit": "6114a8a15f28441fe01f715aaa844ddee6289bfc",
  "quick": false,
  "method": "Skylines (0.5 deg azimuth steps, 2 m mast) from NASA PGDA LDEM_80S_20MPP_ADJ cut to +-180 km and block-averaged copies of it, in distance bands from the observer; beyond 180 km the app's 1 km polar grid and whole-Moon grid. Reference: 20 m everywhere, ray steps 0.3% of distance (the app uses 1.5%). Shares as NASA PGDA AVGVISIB: visible fraction of the Sun's disk, Earth when any of its disk is above the skyline, 18.6-year cycle from 2009.",
  "variants": {
@@ -543,36 +543,36 @@
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.05,
+    "sunP90AbsPts": 0.01,
     "sunMaxAbsPts": 4.05,
-    "sunMeanSignedPts": -0.23,
+    "sunMeanSignedPts": -0.24,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.006,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
     "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.08,
-    "sunP90AbsPts": 1.32,
-    "sunMaxAbsPts": 12.47,
-    "sunMeanSignedPts": 0.81,
-    "earthMedianAbsPts": 0.03,
-    "earthMaxAbsPts": 24.96,
-    "skylineRmsMedianDeg": 0.151
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.01,
+    "sunMaxAbsPts": 0.04,
+    "sunMeanSignedPts": 0,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "shippedCustom": {
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.09,
-    "sunP90AbsPts": 1.32,
-    "sunMaxAbsPts": 12.47,
-    "sunMeanSignedPts": 0.82,
-    "earthMedianAbsPts": 0.03,
+    "sunMedianAbsPts": 0.01,
+    "sunP90AbsPts": 0.05,
+    "sunMaxAbsPts": 2.9,
+    "sunMeanSignedPts": 0.1,
+    "earthMedianAbsPts": 0.01,
     "earthMaxAbsPts": 24.96,
-    "skylineRmsMedianDeg": 0.152
+    "skylineRmsMedianDeg": 0.005
    }
   },
   "near10": {
@@ -662,85 +662,85 @@
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.02,
-    "sunP90AbsPts": 0.44,
-    "sunMaxAbsPts": 3.23,
-    "sunMeanSignedPts": 0.17,
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0,
+    "sunMaxAbsPts": 0.02,
+    "sunMeanSignedPts": 0,
     "earthMedianAbsPts": 0,
-    "earthMaxAbsPts": 2.86,
-    "skylineRmsMedianDeg": 0.043
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "tiles_m120": {
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.02,
+    "sunP90AbsPts": 0.01,
     "sunMaxAbsPts": 4.05,
     "sunMeanSignedPts": -0.24,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.003,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
     "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.02,
-    "sunP90AbsPts": 0.83,
-    "sunMaxAbsPts": 7.18,
-    "sunMeanSignedPts": 0.39,
-    "earthMedianAbsPts": 0.01,
-    "earthMaxAbsPts": 5.39,
-    "skylineRmsMedianDeg": 0.057
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.01,
+    "sunMaxAbsPts": 0.02,
+    "sunMeanSignedPts": 0,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "tiles_m240": {
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.05,
+    "sunP90AbsPts": 0.01,
     "sunMaxAbsPts": 4.05,
-    "sunMeanSignedPts": -0.23,
+    "sunMeanSignedPts": -0.24,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.005,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
     "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.12,
-    "sunP90AbsPts": 2.29,
-    "sunMaxAbsPts": 12.46,
-    "sunMeanSignedPts": 0.83,
-    "earthMedianAbsPts": 0.03,
-    "earthMaxAbsPts": 24.92,
-    "skylineRmsMedianDeg": 0.12
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.01,
+    "sunMaxAbsPts": 0.05,
+    "sunMeanSignedPts": 0,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.02,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "tiles_m240max": {
    "site": {
     "n": 22,
     "sunMedianAbsPts": 0,
-    "sunP90AbsPts": 0.26,
+    "sunP90AbsPts": 0.03,
     "sunMaxAbsPts": 4.05,
-    "sunMeanSignedPts": -0.27,
+    "sunMeanSignedPts": -0.25,
     "earthMedianAbsPts": 0,
     "earthMaxAbsPts": 2.62,
-    "skylineRmsMedianDeg": 0.015,
+    "skylineRmsMedianDeg": 0.002,
     "vsPgda60MedianAbsPts": 1.07,
-    "vsPgda60MaxAbsPts": 7.98
+    "vsPgda60MaxAbsPts": 7.97
    },
    "random": {
     "n": 60,
-    "sunMedianAbsPts": 0.2,
-    "sunP90AbsPts": 1.89,
-    "sunMaxAbsPts": 16.22,
-    "sunMeanSignedPts": 0.88,
-    "earthMedianAbsPts": 0.08,
-    "earthMaxAbsPts": 25.19,
-    "skylineRmsMedianDeg": 0.194
+    "sunMedianAbsPts": 0,
+    "sunP90AbsPts": 0.04,
+    "sunMaxAbsPts": 0.12,
+    "sunMeanSignedPts": -0.01,
+    "earthMedianAbsPts": 0,
+    "earthMaxAbsPts": 0.09,
+    "skylineRmsMedianDeg": 0.002
    }
   },
   "near5_m60": {
@@ -1001,9 +1001,9 @@
    },
    "variants": {
     "shipped": {
-     "sun": 32.54,
+     "sun": 32.53,
      "earth": 33.07,
-     "dSun": -1.3,
+     "dSun": -1.31,
      "dEarth": 2.62,
      "rmsDeg": 0.828,
      "maxDeg": -2.245,
@@ -1046,31 +1046,31 @@
      "meanDeg": -0.356
     },
     "tiles_m120": {
-     "sun": 32.54,
+     "sun": 32.53,
      "earth": 33.07,
-     "dSun": -1.3,
+     "dSun": -1.31,
      "dEarth": 2.62,
      "rmsDeg": 0.828,
      "maxDeg": -2.245,
      "meanDeg": -0.356
     },
     "tiles_m240": {
-     "sun": 32.54,
+     "sun": 32.53,
      "earth": 33.07,
-     "dSun": -1.3,
+     "dSun": -1.31,
      "dEarth": 2.62,
      "rmsDeg": 0.828,
      "maxDeg": -2.245,
      "meanDeg": -0.356
     },
     "tiles_m240max": {
-     "sun": 32.5,
+     "sun": 32.52,
      "earth": 33.07,
-     "dSun": -1.34,
+     "dSun": -1.32,
      "dEarth": 2.62,
      "rmsDeg": 0.828,
      "maxDeg": -2.245,
-     "meanDeg": -0.354
+     "meanDeg": -0.355
     },
     "near5_m60": {
      "sun": 33.84,
@@ -1170,13 +1170,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 9.53,
-     "earth": 44.26,
-     "dSun": 0.04,
-     "dEarth": 0.17,
-     "rmsDeg": 0.014,
-     "maxDeg": -0.067,
-     "meanDeg": -0.005
+     "sun": 9.49,
+     "earth": 44.09,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 9.52,
@@ -1206,40 +1206,40 @@
      "meanDeg": 0
     },
     "tiles_m60": {
-     "sun": 9.5,
-     "earth": 44.11,
-     "dSun": 0.01,
-     "dEarth": 0.03,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.018,
-     "meanDeg": -0.001
+     "sun": 9.49,
+     "earth": 44.09,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 9.5,
-     "earth": 44.17,
-     "dSun": 0.02,
-     "dEarth": 0.08,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.036,
-     "meanDeg": -0.002
+     "sun": 9.49,
+     "earth": 44.09,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 9.53,
-     "earth": 44.27,
-     "dSun": 0.04,
-     "dEarth": 0.19,
-     "rmsDeg": 0.013,
-     "maxDeg": -0.073,
-     "meanDeg": -0.004
+     "sun": 9.49,
+     "earth": 44.09,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 9.23,
-     "earth": 43.43,
-     "dSun": -0.26,
-     "dEarth": -0.65,
-     "rmsDeg": 0.056,
-     "maxDeg": 0.283,
-     "meanDeg": 0.021
+     "sun": 9.49,
+     "earth": 44.09,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 9.5,
@@ -1344,8 +1344,8 @@
      "dSun": 0.01,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.046,
-     "meanDeg": -0.001
+     "maxDeg": -0.044,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 19.93,
@@ -1389,7 +1389,7 @@
      "dSun": 0.01,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.045,
+     "maxDeg": -0.044,
      "meanDeg": 0
     },
     "tiles_m240": {
@@ -1398,16 +1398,16 @@
      "dSun": 0.01,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.046,
-     "meanDeg": -0.001
+     "maxDeg": -0.044,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 19.92,
+     "sun": 19.93,
      "earth": 52.24,
-     "dSun": 0,
+     "dSun": 0.01,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.043,
+     "maxDeg": -0.044,
      "meanDeg": 0
     },
     "near5_m60": {
@@ -1744,8 +1744,8 @@
      "earth": 41.85,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.001,
-     "maxDeg": -0.009,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.042,
      "meanDeg": 0
     },
     "near5_m60": {
@@ -1913,9 +1913,9 @@
      "earth": 35.8,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.006,
+     "rmsDeg": 0.005,
      "maxDeg": 0.048,
-     "meanDeg": 0.001
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 30.01,
@@ -2082,9 +2082,9 @@
      "earth": 68.89,
      "dSun": -0.03,
      "dEarth": 0,
-     "rmsDeg": 0.015,
+     "rmsDeg": 0.014,
      "maxDeg": 0.092,
-     "meanDeg": 0.005
+     "meanDeg": 0.004
     },
     "near5_m60": {
      "sun": 40.92,
@@ -2188,9 +2188,9 @@
      "earth": 54.86,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
+     "rmsDeg": 0.002,
      "maxDeg": -0.031,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "near10": {
      "sun": 36.12,
@@ -2220,7 +2220,7 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 36.11,
+     "sun": 36.1,
      "earth": 54.86,
      "dSun": 0,
      "dEarth": 0,
@@ -2229,31 +2229,31 @@
      "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 36.11,
+     "sun": 36.1,
      "earth": 54.86,
      "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.002,
      "maxDeg": -0.033,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 36.11,
      "earth": 54.86,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
+     "rmsDeg": 0.002,
      "maxDeg": -0.033,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 36.09,
-     "earth": 54.82,
-     "dSun": -0.01,
-     "dEarth": -0.03,
-     "rmsDeg": 0.012,
-     "maxDeg": 0.071,
-     "meanDeg": 0.003
+     "sun": 36.1,
+     "earth": 54.86,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": 0.025,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 36.11,
@@ -2354,12 +2354,12 @@
    "variants": {
     "shipped": {
      "sun": 1.88,
-     "earth": 41.49,
+     "earth": 41.44,
      "dSun": 0,
-     "dEarth": 0.05,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.023,
-     "meanDeg": -0.001
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 1.89,
@@ -2399,30 +2399,30 @@
     },
     "tiles_m120": {
      "sun": 1.88,
-     "earth": 41.46,
+     "earth": 41.44,
      "dSun": 0,
-     "dEarth": 0.01,
+     "dEarth": 0,
      "rmsDeg": 0.002,
      "maxDeg": -0.012,
      "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 1.88,
-     "earth": 41.49,
+     "earth": 41.44,
      "dSun": 0,
-     "dEarth": 0.05,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.024,
-     "meanDeg": -0.001
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 1.88,
-     "earth": 41.37,
+     "earth": 41.44,
      "dSun": 0,
-     "dEarth": -0.07,
-     "rmsDeg": 0.005,
-     "maxDeg": 0.041,
-     "meanDeg": 0.001
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 1.88,
@@ -2526,8 +2526,8 @@
      "earth": 48.76,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.025,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
      "meanDeg": 0
     },
     "near10": {
@@ -2563,7 +2563,7 @@
      "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.001,
-     "maxDeg": -0.02,
+     "maxDeg": -0.019,
      "meanDeg": 0
     },
     "tiles_m120": {
@@ -2571,8 +2571,8 @@
      "earth": 48.76,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.02,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
      "meanDeg": 0
     },
     "tiles_m240": {
@@ -2580,8 +2580,8 @@
      "earth": 48.76,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.024,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
      "meanDeg": 0
     },
     "tiles_m240max": {
@@ -2589,9 +2589,9 @@
      "earth": 48.76,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": 0.022,
-     "meanDeg": 0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 61.41,
@@ -2691,13 +2691,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 61.52,
+     "sun": 61.5,
      "earth": 56.78,
-     "dSun": 0.03,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.046,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": -0.039,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 61.55,
@@ -2736,31 +2736,31 @@
      "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 61.51,
+     "sun": 61.5,
      "earth": 56.78,
-     "dSun": 0.02,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.04,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": -0.039,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 61.52,
+     "sun": 61.5,
      "earth": 56.78,
-     "dSun": 0.03,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.044,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": -0.039,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 61.44,
+     "sun": 61.5,
      "earth": 56.78,
-     "dSun": -0.05,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.008,
-     "maxDeg": 0.089,
-     "meanDeg": 0.002
+     "rmsDeg": 0.002,
+     "maxDeg": -0.039,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 61.51,
@@ -2864,9 +2864,9 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.036,
-     "maxDeg": -0.138,
-     "meanDeg": -0.024
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 0,
@@ -2900,36 +2900,36 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.008,
-     "maxDeg": -0.052,
-     "meanDeg": -0.006
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": -0.001
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.018,
-     "maxDeg": -0.081,
-     "meanDeg": -0.012
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": -0.001
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.035,
-     "maxDeg": -0.12,
-     "meanDeg": -0.024
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.187,
-     "maxDeg": 0.314,
-     "meanDeg": 0.146
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": -0.001
     },
     "near5_m60": {
      "sun": 0,
@@ -3029,13 +3029,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 63.89,
+     "sun": 63.86,
      "earth": 61.24,
-     "dSun": 0.04,
-     "dEarth": 0.01,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.037,
-     "meanDeg": -0.001
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 63.93,
@@ -3067,38 +3067,38 @@
     "tiles_m60": {
      "sun": 63.86,
      "earth": 61.24,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.002,
      "maxDeg": -0.021,
      "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 63.87,
+     "sun": 63.86,
      "earth": 61.24,
-     "dSun": 0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
+     "rmsDeg": 0.002,
      "maxDeg": -0.021,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 63.9,
+     "sun": 63.86,
      "earth": 61.24,
-     "dSun": 0.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.034,
-     "meanDeg": -0.002
+     "rmsDeg": 0.002,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 63.75,
-     "earth": 61.2,
-     "dSun": -0.11,
-     "dEarth": -0.04,
-     "rmsDeg": 0.013,
-     "maxDeg": 0.112,
-     "meanDeg": 0.004
+     "sun": 63.86,
+     "earth": 61.24,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 63.87,
@@ -3198,13 +3198,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 49.4,
+     "sun": 49.36,
      "earth": 53.94,
-     "dSun": 0.05,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.103,
-     "meanDeg": -0.003
+     "rmsDeg": 0.002,
+     "maxDeg": -0.032,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 49.42,
@@ -3236,38 +3236,38 @@
     "tiles_m60": {
      "sun": 49.36,
      "earth": 53.94,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.002,
      "maxDeg": -0.032,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 49.38,
+     "sun": 49.36,
      "earth": 53.94,
-     "dSun": 0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.041,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": -0.032,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 49.4,
+     "sun": 49.36,
      "earth": 53.94,
-     "dSun": 0.05,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.11,
-     "meanDeg": -0.003
+     "rmsDeg": 0.002,
+     "maxDeg": -0.032,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 49.32,
+     "sun": 49.36,
      "earth": 53.94,
-     "dSun": -0.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.008,
-     "maxDeg": 0.071,
-     "meanDeg": 0.003
+     "rmsDeg": 0.002,
+     "maxDeg": -0.032,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 49.37,
@@ -3371,9 +3371,9 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.082,
-     "meanDeg": -0.007
+     "rmsDeg": 0.002,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 0.02,
@@ -3407,36 +3407,36 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
+     "rmsDeg": 0.002,
      "maxDeg": -0.022,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0.02,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.034,
-     "meanDeg": -0.003
+     "rmsDeg": 0.002,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0.02,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.013,
-     "maxDeg": -0.063,
-     "meanDeg": -0.008
+     "rmsDeg": 0.002,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0.02,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.043,
-     "maxDeg": 0.124,
-     "meanDeg": 0.027
+     "rmsDeg": 0.002,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0.02,
@@ -3537,12 +3537,12 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 24.31,
+     "earth": 24.22,
      "dSun": 0,
-     "dEarth": 0.09,
-     "rmsDeg": 0.01,
-     "maxDeg": -0.038,
-     "meanDeg": -0.008
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 0,
@@ -3573,39 +3573,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 24.24,
+     "earth": 24.22,
      "dSun": 0,
-     "dEarth": 0.02,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.011,
-     "meanDeg": -0.001
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 24.27,
+     "earth": 24.22,
      "dSun": 0,
-     "dEarth": 0.05,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.019,
-     "meanDeg": -0.004
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 24.32,
+     "earth": 24.22,
      "dSun": 0,
-     "dEarth": 0.09,
-     "rmsDeg": 0.011,
-     "maxDeg": -0.036,
-     "meanDeg": -0.009
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 23.89,
+     "earth": 24.22,
      "dSun": 0,
-     "dEarth": -0.34,
-     "rmsDeg": 0.047,
-     "maxDeg": 0.124,
-     "meanDeg": 0.045
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -3709,9 +3709,9 @@
      "earth": 0.77,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.008,
-     "maxDeg": -0.037,
-     "meanDeg": -0.005
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 0,
@@ -3745,36 +3745,36 @@
      "earth": 0.77,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.015,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 0.77,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
+     "rmsDeg": 0.001,
      "maxDeg": -0.012,
-     "meanDeg": -0.002
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 0.77,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.007,
-     "maxDeg": -0.037,
-     "meanDeg": -0.005
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 0.77,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.033,
-     "maxDeg": 0.095,
-     "meanDeg": 0.023
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -3875,12 +3875,12 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 1.72,
+     "earth": 1.71,
      "dSun": 0,
-     "dEarth": 0.03,
-     "rmsDeg": 0.011,
-     "maxDeg": -0.034,
-     "meanDeg": -0.009
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 0,
@@ -3911,39 +3911,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 1.73,
+     "earth": 1.71,
      "dSun": 0,
-     "dEarth": 0.04,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.013,
-     "meanDeg": -0.002
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 1.78,
+     "earth": 1.71,
      "dSun": 0,
-     "dEarth": 0.08,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.017,
-     "meanDeg": -0.004
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 1.81,
+     "earth": 1.71,
      "dSun": 0,
-     "dEarth": 0.11,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.038,
-     "meanDeg": -0.01
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 0.92,
+     "earth": 1.71,
      "dSun": 0,
-     "dEarth": -0.77,
-     "rmsDeg": 0.061,
-     "maxDeg": 0.126,
-     "meanDeg": 0.059
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -4043,13 +4043,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 34.49,
+     "sun": 34.46,
      "earth": 29.85,
-     "dSun": 0.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.024,
-     "meanDeg": -0.003
+     "rmsDeg": 0.002,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 34.49,
@@ -4079,7 +4079,7 @@
      "meanDeg": -0.005
     },
     "tiles_m60": {
-     "sun": 34.46,
+     "sun": 34.45,
      "earth": 29.85,
      "dSun": 0,
      "dEarth": 0,
@@ -4088,31 +4088,31 @@
      "meanDeg": 0
     },
     "tiles_m120": {
+     "sun": 34.45,
+     "earth": 29.85,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
+    },
+    "tiles_m240": {
      "sun": 34.46,
      "earth": 29.85,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.002,
      "maxDeg": -0.017,
-     "meanDeg": -0.001
-    },
-    "tiles_m240": {
-     "sun": 34.49,
-     "earth": 29.85,
-     "dSun": 0.04,
-     "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.025,
-     "meanDeg": -0.003
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 34.34,
+     "sun": 34.43,
      "earth": 29.85,
-     "dSun": -0.11,
+     "dSun": -0.02,
      "dEarth": 0,
-     "rmsDeg": 0.019,
-     "maxDeg": 0.118,
-     "meanDeg": 0.008
+     "rmsDeg": 0.009,
+     "maxDeg": 0.082,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 34.46,
@@ -4216,9 +4216,9 @@
      "earth": 18.69,
      "dSun": 0,
      "dEarth": 0.05,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.046,
-     "meanDeg": -0.005
+     "rmsDeg": 0.005,
+     "maxDeg": -0.043,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 0,
@@ -4254,34 +4254,34 @@
      "dEarth": 0,
      "rmsDeg": 0.002,
      "maxDeg": -0.015,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 18.66,
      "dSun": 0,
      "dEarth": 0.02,
-     "rmsDeg": 0.004,
+     "rmsDeg": 0.002,
      "maxDeg": -0.017,
-     "meanDeg": -0.003
+     "meanDeg": -0.001
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 18.7,
      "dSun": 0,
      "dEarth": 0.06,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.039,
-     "meanDeg": -0.006
+     "rmsDeg": 0.005,
+     "maxDeg": -0.035,
+     "meanDeg": -0.002
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 18.25,
      "dSun": 0,
      "dEarth": -0.39,
-     "rmsDeg": 0.069,
-     "maxDeg": 0.221,
-     "meanDeg": 0.05
+     "rmsDeg": 0.033,
+     "maxDeg": 0.127,
+     "meanDeg": 0.015
     },
     "near5_m60": {
      "sun": 0,
@@ -4711,7 +4711,7 @@
    "kind": "random",
    "lat": -86.56,
    "lon": -143.1,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2369,
    "ref": {
     "sun": 16.05,
@@ -4719,22 +4719,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 15.88,
-     "earth": 34.2,
-     "dSun": -0.17,
-     "dEarth": -0.01,
-     "rmsDeg": 0.067,
-     "maxDeg": 0.398,
-     "meanDeg": 0.024
+     "sun": 16.05,
+     "earth": 34.21,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.04,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 15.88,
-     "earth": 34.2,
-     "dSun": -0.17,
-     "dEarth": -0.01,
-     "rmsDeg": 0.067,
-     "maxDeg": 0.398,
-     "meanDeg": 0.024
+     "sun": 16.06,
+     "earth": 34.22,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.038,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 16.07,
@@ -4764,40 +4764,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 16.04,
+     "sun": 16.05,
      "earth": 34.21,
-     "dSun": -0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": 0.026,
-     "meanDeg": 0.001
+     "rmsDeg": 0.002,
+     "maxDeg": -0.04,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 16.02,
+     "sun": 16.05,
      "earth": 34.21,
-     "dSun": -0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.008,
-     "maxDeg": 0.044,
-     "meanDeg": 0.002
+     "rmsDeg": 0.002,
+     "maxDeg": -0.04,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 15.92,
-     "earth": 34.2,
-     "dSun": -0.13,
-     "dEarth": -0.01,
-     "rmsDeg": 0.083,
-     "maxDeg": 0.458,
-     "meanDeg": 0.028
+     "sun": 16.05,
+     "earth": 34.21,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.04,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 15.46,
-     "earth": 34.1,
-     "dSun": -0.59,
-     "dEarth": -0.11,
-     "rmsDeg": 0.111,
-     "maxDeg": 0.421,
-     "meanDeg": 0.072
+     "sun": 16.05,
+     "earth": 34.21,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.04,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 16.06,
@@ -4878,7 +4878,7 @@
    "kind": "random",
    "lat": -85.82,
    "lon": -41.54,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3870,
    "ref": {
     "sun": 14.76,
@@ -4886,22 +4886,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 15.11,
+     "sun": 14.77,
      "earth": 48.7,
-     "dSun": 0.35,
+     "dSun": 0,
      "dEarth": 0.01,
-     "rmsDeg": 0.041,
-     "maxDeg": -0.304,
-     "meanDeg": -0.01
+     "rmsDeg": 0.003,
+     "maxDeg": 0.034,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 15.11,
+     "sun": 14.8,
      "earth": 48.7,
-     "dSun": 0.35,
+     "dSun": 0.04,
      "dEarth": 0.01,
-     "rmsDeg": 0.041,
-     "maxDeg": -0.304,
-     "meanDeg": -0.011
+     "rmsDeg": 0.006,
+     "maxDeg": -0.027,
+     "meanDeg": -0.004
     },
     "near10": {
      "sun": 14.8,
@@ -4931,40 +4931,40 @@
      "meanDeg": -0.004
     },
     "tiles_m60": {
-     "sun": 14.79,
+     "sun": 14.76,
      "earth": 48.69,
-     "dSun": 0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.089,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": 0.034,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 14.79,
+     "sun": 14.76,
      "earth": 48.69,
-     "dSun": 0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.085,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": 0.034,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 15.13,
+     "sun": 14.77,
      "earth": 48.7,
-     "dSun": 0.36,
+     "dSun": 0.01,
      "dEarth": 0.01,
-     "rmsDeg": 0.042,
-     "maxDeg": -0.313,
-     "meanDeg": -0.011
+     "rmsDeg": 0.003,
+     "maxDeg": 0.034,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 14.42,
-     "earth": 48.61,
-     "dSun": -0.35,
-     "dEarth": -0.08,
-     "rmsDeg": 0.032,
-     "maxDeg": 0.198,
-     "meanDeg": 0.017
+     "sun": 14.68,
+     "earth": 48.6,
+     "dSun": -0.08,
+     "dEarth": -0.09,
+     "rmsDeg": 0.01,
+     "maxDeg": 0.06,
+     "meanDeg": 0.004
     },
     "near5_m60": {
      "sun": 14.77,
@@ -5053,22 +5053,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 8.06,
-     "earth": 43.43,
-     "dSun": 0.05,
-     "dEarth": 0.04,
-     "rmsDeg": 0.01,
-     "maxDeg": -0.044,
-     "meanDeg": -0.005
+     "sun": 8,
+     "earth": 43.39,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 8.06,
-     "earth": 43.43,
-     "dSun": 0.05,
-     "dEarth": 0.04,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.045,
-     "meanDeg": -0.008
+     "sun": 8.01,
+     "earth": 43.4,
+     "dSun": 0.01,
+     "dEarth": 0.02,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.021,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 8.06,
@@ -5098,40 +5098,40 @@
      "meanDeg": 0
     },
     "tiles_m60": {
-     "sun": 8.01,
-     "earth": 43.4,
-     "dSun": 0.01,
-     "dEarth": 0.01,
-     "rmsDeg": 0.002,
+     "sun": 8,
+     "earth": 43.39,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
      "maxDeg": -0.012,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 8.03,
-     "earth": 43.41,
-     "dSun": 0.02,
-     "dEarth": 0.02,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.015,
-     "meanDeg": -0.002
+     "sun": 8,
+     "earth": 43.39,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 8.06,
-     "earth": 43.43,
-     "dSun": 0.06,
-     "dEarth": 0.04,
-     "rmsDeg": 0.01,
-     "maxDeg": -0.05,
-     "meanDeg": -0.006
+     "sun": 8,
+     "earth": 43.39,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 7.75,
-     "earth": 43.11,
-     "dSun": -0.25,
-     "dEarth": -0.28,
-     "rmsDeg": 0.042,
-     "maxDeg": 0.126,
-     "meanDeg": 0.026
+     "sun": 8,
+     "earth": 43.39,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 8.01,
@@ -5212,7 +5212,7 @@
    "kind": "random",
    "lat": -86.39,
    "lon": 114.44,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2402,
    "ref": {
     "sun": 17.16,
@@ -5220,22 +5220,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 17.65,
+     "sun": 17.16,
      "earth": 0,
-     "dSun": 0.49,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.151,
-     "maxDeg": -0.613,
-     "meanDeg": -0.094
+     "rmsDeg": 0.002,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 17.65,
+     "sun": 17.17,
      "earth": 0,
-     "dSun": 0.49,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.152,
-     "maxDeg": -0.613,
-     "meanDeg": -0.099
+     "rmsDeg": 0.007,
+     "maxDeg": -0.073,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 17.17,
@@ -5265,40 +5265,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 17.23,
+     "sun": 17.16,
      "earth": 0,
-     "dSun": 0.07,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.023,
-     "maxDeg": -0.128,
-     "meanDeg": -0.014
+     "rmsDeg": 0.002,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 17.33,
+     "sun": 17.16,
      "earth": 0,
-     "dSun": 0.17,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.051,
-     "maxDeg": -0.287,
-     "meanDeg": -0.029
+     "rmsDeg": 0.002,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 17.6,
+     "sun": 17.16,
      "earth": 0,
-     "dSun": 0.44,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.137,
-     "maxDeg": -0.654,
-     "meanDeg": -0.09
+     "rmsDeg": 0.002,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 17.02,
+     "sun": 17.16,
      "earth": 0,
-     "dSun": -0.14,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.207,
-     "maxDeg": 0.546,
-     "meanDeg": 0.07
+     "rmsDeg": 0.002,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 17.16,
@@ -5379,7 +5379,7 @@
    "kind": "random",
    "lat": -86.81,
    "lon": -111.36,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2290,
    "ref": {
     "sun": 19.81,
@@ -5387,22 +5387,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 20.67,
-     "earth": 27.63,
-     "dSun": 0.86,
-     "dEarth": 0.2,
-     "rmsDeg": 0.117,
-     "maxDeg": -0.637,
-     "meanDeg": -0.06
+     "sun": 19.81,
+     "earth": 27.44,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.014,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 20.67,
-     "earth": 27.63,
-     "dSun": 0.86,
-     "dEarth": 0.2,
-     "rmsDeg": 0.117,
-     "maxDeg": -0.637,
-     "meanDeg": -0.06
+     "sun": 19.86,
+     "earth": 27.44,
+     "dSun": 0.04,
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.042,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 19.87,
@@ -5432,40 +5432,40 @@
      "meanDeg": 0
     },
     "tiles_m60": {
-     "sun": 20.15,
-     "earth": 27.46,
-     "dSun": 0.33,
-     "dEarth": 0.02,
-     "rmsDeg": 0.075,
-     "maxDeg": -0.598,
-     "meanDeg": -0.018
+     "sun": 19.81,
+     "earth": 27.44,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.014,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 20.3,
-     "earth": 27.48,
-     "dSun": 0.49,
-     "dEarth": 0.04,
-     "rmsDeg": 0.086,
-     "maxDeg": -0.6,
-     "meanDeg": -0.03
+     "sun": 19.81,
+     "earth": 27.44,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.014,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 20.72,
-     "earth": 27.62,
-     "dSun": 0.91,
-     "dEarth": 0.19,
-     "rmsDeg": 0.12,
-     "maxDeg": -0.64,
-     "meanDeg": -0.065
+     "sun": 19.81,
+     "earth": 27.44,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.014,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 20.35,
-     "earth": 27.04,
-     "dSun": 0.53,
-     "dEarth": -0.4,
-     "rmsDeg": 0.139,
-     "maxDeg": -0.505,
-     "meanDeg": 0.03
+     "sun": 19.81,
+     "earth": 27.44,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.014,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 19.82,
@@ -5546,7 +5546,7 @@
    "kind": "random",
    "lat": -85.38,
    "lon": -104.22,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1877,
    "ref": {
     "sun": 33.27,
@@ -5554,22 +5554,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 34.12,
-     "earth": 48.66,
-     "dSun": 0.84,
-     "dEarth": 0.02,
-     "rmsDeg": 0.22,
-     "maxDeg": -1.037,
-     "meanDeg": -0.075
+     "sun": 33.28,
+     "earth": 48.64,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.043,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 34.12,
-     "earth": 48.66,
-     "dSun": 0.85,
-     "dEarth": 0.02,
-     "rmsDeg": 0.22,
-     "maxDeg": -1.037,
-     "meanDeg": -0.076
+     "sun": 33.3,
+     "earth": 48.65,
+     "dSun": 0.03,
+     "dEarth": 0.01,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.046,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 33.3,
@@ -5599,40 +5599,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 34.12,
-     "earth": 48.65,
-     "dSun": 0.85,
-     "dEarth": 0.01,
-     "rmsDeg": 0.226,
-     "maxDeg": -1.064,
-     "meanDeg": -0.069
+     "sun": 33.27,
+     "earth": 48.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.043,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 34.1,
-     "earth": 48.65,
-     "dSun": 0.83,
-     "dEarth": 0.01,
-     "rmsDeg": 0.22,
-     "maxDeg": -0.98,
-     "meanDeg": -0.071
+     "sun": 33.28,
+     "earth": 48.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.043,
+     "meanDeg": -0.001
     },
     "tiles_m240": {
-     "sun": 34.12,
-     "earth": 48.66,
-     "dSun": 0.84,
-     "dEarth": 0.02,
-     "rmsDeg": 0.22,
-     "maxDeg": -1.01,
-     "meanDeg": -0.076
+     "sun": 33.28,
+     "earth": 48.64,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.043,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 34.16,
+     "sun": 33.22,
      "earth": 48.64,
-     "dSun": 0.89,
+     "dSun": -0.05,
      "dEarth": 0,
-     "rmsDeg": 0.244,
-     "maxDeg": -1.355,
-     "meanDeg": -0.054
+     "rmsDeg": 0.01,
+     "maxDeg": 0.054,
+     "meanDeg": 0.003
     },
     "near5_m60": {
      "sun": 33.28,
@@ -5713,7 +5713,7 @@
    "kind": "random",
    "lat": -87.48,
    "lon": -102.73,
-   "onTile": false,
+   "onTile": true,
    "groundM": -903,
    "ref": {
     "sun": 21.08,
@@ -5721,22 +5721,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 21.61,
+     "sun": 21.08,
      "earth": 0,
-     "dSun": 0.53,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.135,
-     "maxDeg": -0.552,
-     "meanDeg": -0.087
+     "rmsDeg": 0.002,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 21.61,
+     "sun": 21.09,
      "earth": 0,
-     "dSun": 0.53,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.135,
-     "maxDeg": -0.552,
-     "meanDeg": -0.087
+     "rmsDeg": 0.002,
+     "maxDeg": 0.018,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 21.09,
@@ -5766,40 +5766,40 @@
      "meanDeg": 0
     },
     "tiles_m60": {
-     "sun": 21.23,
+     "sun": 21.08,
      "earth": 0,
-     "dSun": 0.15,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.055,
-     "maxDeg": -0.299,
-     "meanDeg": -0.034
+     "rmsDeg": 0.002,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 21.46,
+     "sun": 21.08,
      "earth": 0,
-     "dSun": 0.38,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.117,
-     "maxDeg": -0.642,
-     "meanDeg": -0.081
+     "rmsDeg": 0.002,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 21.82,
+     "sun": 21.08,
      "earth": 0,
-     "dSun": 0.73,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.164,
-     "maxDeg": -0.649,
-     "meanDeg": -0.121
+     "rmsDeg": 0.002,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 22.28,
+     "sun": 21.08,
      "earth": 0,
-     "dSun": 1.2,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.226,
-     "maxDeg": -0.732,
-     "meanDeg": -0.114
+     "rmsDeg": 0.002,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 21.09,
@@ -5880,7 +5880,7 @@
    "kind": "random",
    "lat": -86.87,
    "lon": 41.51,
-   "onTile": false,
+   "onTile": true,
    "groundM": 342,
    "ref": {
     "sun": 12.36,
@@ -5888,22 +5888,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 12.52,
+     "sun": 12.36,
      "earth": 39.66,
-     "dSun": 0.16,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.032,
-     "maxDeg": -0.399,
-     "meanDeg": -0.012
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 12.53,
+     "sun": 12.4,
      "earth": 39.67,
-     "dSun": 0.17,
+     "dSun": 0.04,
      "dEarth": 0.01,
-     "rmsDeg": 0.032,
-     "maxDeg": -0.399,
-     "meanDeg": -0.013
+     "rmsDeg": 0.004,
+     "maxDeg": -0.033,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 12.41,
@@ -5933,40 +5933,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 12.42,
+     "sun": 12.36,
      "earth": 39.66,
-     "dSun": 0.06,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.132,
-     "meanDeg": -0.003
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 12.48,
+     "sun": 12.36,
      "earth": 39.66,
-     "dSun": 0.12,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.026,
-     "maxDeg": -0.342,
-     "meanDeg": -0.007
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 12.53,
+     "sun": 12.36,
      "earth": 39.66,
-     "dSun": 0.17,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.033,
-     "maxDeg": -0.378,
-     "meanDeg": -0.014
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 12.56,
-     "earth": 39.77,
-     "dSun": 0.2,
-     "dEarth": 0.11,
-     "rmsDeg": 0.039,
-     "maxDeg": -0.253,
-     "meanDeg": -0.002
+     "sun": 12.36,
+     "earth": 39.66,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 12.37,
@@ -6047,7 +6047,7 @@
    "kind": "random",
    "lat": -87.09,
    "lon": -99.34,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1543,
    "ref": {
     "sun": 26.44,
@@ -6055,22 +6055,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 27.48,
+     "sun": 26.44,
      "earth": 0,
-     "dSun": 1.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.608,
-     "maxDeg": -1.774,
-     "meanDeg": -0.096
+     "rmsDeg": 0.002,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 27.48,
+     "sun": 26.44,
      "earth": 0,
-     "dSun": 1.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.608,
-     "maxDeg": -1.774,
-     "meanDeg": -0.096
+     "rmsDeg": 0.003,
+     "maxDeg": -0.019,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 26.48,
@@ -6100,40 +6100,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 26.49,
+     "sun": 26.44,
      "earth": 0,
-     "dSun": 0.05,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.073,
-     "maxDeg": -0.333,
-     "meanDeg": -0.044
+     "rmsDeg": 0.002,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 26.83,
+     "sun": 26.44,
      "earth": 0,
-     "dSun": 0.39,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.312,
-     "maxDeg": -0.879,
-     "meanDeg": -0.223
+     "rmsDeg": 0.002,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 27.64,
+     "sun": 26.44,
      "earth": 0,
-     "dSun": 1.21,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.792,
-     "maxDeg": -1.924,
-     "meanDeg": -0.576
+     "rmsDeg": 0.002,
+     "maxDeg": -0.02,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 29.72,
+     "sun": 26.44,
      "earth": 0,
-     "dSun": 3.28,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 1.624,
-     "maxDeg": -3.868,
-     "meanDeg": -1.148
+     "rmsDeg": 0.003,
+     "maxDeg": 0.024,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 26.45,
@@ -6214,7 +6214,7 @@
    "kind": "random",
    "lat": -86.71,
    "lon": -64.8,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1391,
    "ref": {
     "sun": 0.01,
@@ -6223,21 +6223,21 @@
    "variants": {
     "shipped": {
      "sun": 0.01,
-     "earth": 24.47,
+     "earth": 23.98,
      "dSun": 0,
-     "dEarth": 0.49,
-     "rmsDeg": 0.187,
-     "maxDeg": -0.627,
-     "meanDeg": -0.118
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.013,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0.01,
-     "earth": 24.47,
+     "earth": 23.98,
      "dSun": 0,
-     "dEarth": 0.49,
-     "rmsDeg": 0.187,
-     "maxDeg": -0.627,
-     "meanDeg": -0.119
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.03,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 0.01,
@@ -6268,39 +6268,39 @@
     },
     "tiles_m60": {
      "sun": 0.01,
-     "earth": 23.94,
+     "earth": 23.98,
      "dSun": 0,
-     "dEarth": -0.04,
-     "rmsDeg": 0.049,
-     "maxDeg": 0.19,
-     "meanDeg": 0.025
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.013,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0.01,
-     "earth": 24.04,
+     "earth": 23.98,
      "dSun": 0,
-     "dEarth": 0.06,
-     "rmsDeg": 0.057,
-     "maxDeg": 0.223,
-     "meanDeg": 0.006
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.013,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 0.02,
-     "earth": 24.6,
-     "dSun": 0.01,
-     "dEarth": 0.62,
-     "rmsDeg": 0.24,
-     "maxDeg": -0.661,
-     "meanDeg": -0.172
+     "sun": 0.01,
+     "earth": 23.98,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.013,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 0,
-     "earth": 24.3,
-     "dSun": -0.01,
-     "dEarth": 0.32,
-     "rmsDeg": 0.699,
-     "maxDeg": -2.07,
-     "meanDeg": -0.381
+     "sun": 0.01,
+     "earth": 23.98,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.013,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0.01,
@@ -6393,9 +6393,9 @@
      "earth": 9.57,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.018,
-     "meanDeg": -0.003
+     "rmsDeg": 0.001,
+     "maxDeg": -0.013,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
@@ -6438,36 +6438,36 @@
      "earth": 9.57,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
+     "rmsDeg": 0.001,
      "maxDeg": -0.013,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 9.57,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
+     "rmsDeg": 0.001,
      "maxDeg": -0.013,
-     "meanDeg": -0.001
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 9.57,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.018,
-     "meanDeg": -0.003
+     "rmsDeg": 0.001,
+     "maxDeg": -0.013,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 9.57,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.024,
-     "maxDeg": 0.104,
-     "meanDeg": 0.013
+     "rmsDeg": 0.001,
+     "maxDeg": -0.013,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -6548,7 +6548,7 @@
    "kind": "random",
    "lat": -85.71,
    "lon": -104.58,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1740,
    "ref": {
     "sun": 0,
@@ -6556,22 +6556,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 0.16,
-     "earth": 43.63,
-     "dSun": 0.16,
-     "dEarth": 9.05,
-     "rmsDeg": 1.129,
-     "maxDeg": -2.19,
-     "meanDeg": -0.782
+     "sun": 0,
+     "earth": 34.58,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 0.16,
-     "earth": 43.63,
-     "dSun": 0.16,
-     "dEarth": 9.05,
-     "rmsDeg": 1.129,
-     "maxDeg": -2.19,
-     "meanDeg": -0.782
+     "sun": 0,
+     "earth": 34.58,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.033,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 0,
@@ -6602,39 +6602,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 36.83,
+     "earth": 34.58,
      "dSun": 0,
-     "dEarth": 2.25,
-     "rmsDeg": 0.287,
-     "maxDeg": -0.763,
-     "meanDeg": -0.196
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 39.07,
+     "earth": 34.58,
      "dSun": 0,
-     "dEarth": 4.49,
-     "rmsDeg": 0.64,
-     "maxDeg": -1.36,
-     "meanDeg": -0.448
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 0.15,
-     "earth": 43.37,
-     "dSun": 0.15,
-     "dEarth": 8.79,
-     "rmsDeg": 1.189,
-     "maxDeg": -2.188,
-     "meanDeg": -0.835
+     "sun": 0,
+     "earth": 34.58,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 0.64,
-     "earth": 46.01,
-     "dSun": 0.64,
-     "dEarth": 11.43,
-     "rmsDeg": 1.346,
-     "maxDeg": -2.744,
-     "meanDeg": -0.884
+     "sun": 0,
+     "earth": 34.58,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -6715,7 +6715,7 @@
    "kind": "random",
    "lat": -85.27,
    "lon": -27.96,
-   "onTile": false,
+   "onTile": true,
    "groundM": -812,
    "ref": {
     "sun": 22.19,
@@ -6723,22 +6723,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 27.83,
-     "earth": 58.48,
-     "dSun": 5.64,
-     "dEarth": 0.24,
-     "rmsDeg": 1.046,
-     "maxDeg": -2.647,
-     "meanDeg": -0.647
+     "sun": 22.21,
+     "earth": 58.25,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.02,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 27.84,
-     "earth": 58.48,
-     "dSun": 5.64,
-     "dEarth": 0.24,
-     "rmsDeg": 1.046,
-     "maxDeg": -2.647,
-     "meanDeg": -0.647
+     "sun": 22.21,
+     "earth": 58.25,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.023,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 22.21,
@@ -6768,40 +6768,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 22.63,
-     "earth": 58.27,
-     "dSun": 0.44,
-     "dEarth": 0.02,
-     "rmsDeg": 0.127,
-     "maxDeg": -0.393,
-     "meanDeg": -0.074
+     "sun": 22.2,
+     "earth": 58.25,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 24.04,
-     "earth": 58.31,
-     "dSun": 1.85,
-     "dEarth": 0.07,
-     "rmsDeg": 0.373,
-     "maxDeg": -0.949,
-     "meanDeg": -0.219
+     "sun": 22.2,
+     "earth": 58.25,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 27.98,
-     "earth": 58.55,
-     "dSun": 5.79,
-     "dEarth": 0.31,
-     "rmsDeg": 1.064,
-     "maxDeg": -2.647,
-     "meanDeg": -0.659
+     "sun": 22.21,
+     "earth": 58.25,
+     "dSun": 0.02,
+     "dEarth": 0.01,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.019,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 27.84,
-     "earth": 58.04,
-     "dSun": 5.65,
-     "dEarth": -0.21,
-     "rmsDeg": 1.065,
-     "maxDeg": -2.646,
-     "meanDeg": -0.427
+     "sun": 22.09,
+     "earth": 58.25,
+     "dSun": -0.1,
+     "dEarth": 0.01,
+     "rmsDeg": 0.013,
+     "maxDeg": 0.085,
+     "meanDeg": 0.004
     },
     "near5_m60": {
      "sun": 22.2,
@@ -6882,7 +6882,7 @@
    "kind": "random",
    "lat": -88.06,
    "lon": -119.42,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1173,
    "ref": {
     "sun": 2.51,
@@ -6891,21 +6891,21 @@
    "variants": {
     "shipped": {
      "sun": 2.51,
-     "earth": 15.89,
+     "earth": 15.82,
      "dSun": 0,
-     "dEarth": 0.07,
-     "rmsDeg": 0.316,
-     "maxDeg": -1.132,
-     "meanDeg": -0.121
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 2.51,
-     "earth": 15.89,
-     "dSun": 0,
-     "dEarth": 0.07,
-     "rmsDeg": 0.316,
-     "maxDeg": -1.132,
-     "meanDeg": -0.121
+     "sun": 2.52,
+     "earth": 15.83,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.026,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 2.54,
@@ -6935,40 +6935,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 2.53,
-     "earth": 15.91,
-     "dSun": 0.02,
-     "dEarth": 0.1,
-     "rmsDeg": 0.214,
-     "maxDeg": -0.715,
-     "meanDeg": -0.117
+     "sun": 2.51,
+     "earth": 15.82,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 2.53,
-     "earth": 15.97,
-     "dSun": 0.02,
-     "dEarth": 0.15,
-     "rmsDeg": 0.305,
-     "maxDeg": -0.9,
-     "meanDeg": -0.168
+     "sun": 2.51,
+     "earth": 15.82,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 2.56,
-     "earth": 16.22,
-     "dSun": 0.05,
-     "dEarth": 0.4,
-     "rmsDeg": 0.393,
-     "maxDeg": -1.079,
-     "meanDeg": -0.224
+     "sun": 2.51,
+     "earth": 15.82,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 2.69,
-     "earth": 17.18,
-     "dSun": 0.18,
-     "dEarth": 1.36,
-     "rmsDeg": 0.992,
-     "maxDeg": -2.3,
-     "meanDeg": -0.582
+     "sun": 2.51,
+     "earth": 15.82,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 2.52,
@@ -7049,7 +7049,7 @@
    "kind": "random",
    "lat": -85.16,
    "lon": -87.75,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2721,
    "ref": {
     "sun": 24.99,
@@ -7057,22 +7057,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 25.06,
-     "earth": 40.93,
-     "dSun": 0.07,
-     "dEarth": 0.04,
-     "rmsDeg": 0.145,
-     "maxDeg": -0.459,
-     "meanDeg": -0.066
+     "sun": 24.98,
+     "earth": 40.88,
+     "dSun": -0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.044,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 25.08,
-     "earth": 40.93,
-     "dSun": 0.09,
+     "sun": 24.99,
+     "earth": 40.92,
+     "dSun": 0.01,
      "dEarth": 0.04,
-     "rmsDeg": 0.145,
-     "maxDeg": -0.459,
-     "meanDeg": -0.067
+     "rmsDeg": 0.004,
+     "maxDeg": -0.032,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 25.01,
@@ -7106,36 +7106,36 @@
      "earth": 40.88,
      "dSun": -0.01,
      "dEarth": 0,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.07,
-     "meanDeg": -0.002
+     "rmsDeg": 0.004,
+     "maxDeg": 0.044,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 25,
-     "earth": 40.89,
-     "dSun": 0.01,
-     "dEarth": 0.01,
-     "rmsDeg": 0.027,
-     "maxDeg": -0.139,
-     "meanDeg": -0.007
+     "sun": 24.98,
+     "earth": 40.88,
+     "dSun": -0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.044,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 25.06,
-     "earth": 40.93,
-     "dSun": 0.08,
-     "dEarth": 0.05,
-     "rmsDeg": 0.095,
-     "maxDeg": -0.34,
-     "meanDeg": -0.044
+     "sun": 24.98,
+     "earth": 40.88,
+     "dSun": -0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.044,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 24.83,
-     "earth": 40.72,
-     "dSun": -0.16,
-     "dEarth": -0.16,
-     "rmsDeg": 0.06,
-     "maxDeg": 0.266,
-     "meanDeg": 0.016
+     "sun": 24.98,
+     "earth": 40.88,
+     "dSun": -0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.005,
+     "maxDeg": 0.044,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 25,
@@ -7216,7 +7216,7 @@
    "kind": "random",
    "lat": -86,
    "lon": -166.14,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1886,
    "ref": {
     "sun": 21.39,
@@ -7224,22 +7224,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 22.49,
-     "earth": 18.43,
-     "dSun": 1.1,
-     "dEarth": 0.04,
-     "rmsDeg": 0.188,
-     "maxDeg": -0.692,
-     "meanDeg": -0.066
+     "sun": 21.39,
+     "earth": 18.38,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.035,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 22.49,
-     "earth": 18.43,
-     "dSun": 1.1,
-     "dEarth": 0.04,
-     "rmsDeg": 0.188,
-     "maxDeg": -0.692,
-     "meanDeg": -0.066
+     "sun": 21.42,
+     "earth": 18.44,
+     "dSun": 0.03,
+     "dEarth": 0.06,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.043,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 21.42,
@@ -7269,40 +7269,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 21.65,
-     "earth": 18.39,
-     "dSun": 0.26,
-     "dEarth": 0.01,
-     "rmsDeg": 0.065,
-     "maxDeg": -0.236,
-     "meanDeg": -0.032
+     "sun": 21.39,
+     "earth": 18.38,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 21.75,
-     "earth": 18.41,
-     "dSun": 0.36,
-     "dEarth": 0.03,
-     "rmsDeg": 0.076,
-     "maxDeg": -0.279,
-     "meanDeg": -0.039
+     "sun": 21.39,
+     "earth": 18.38,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.032,
+     "meanDeg": -0.001
     },
     "tiles_m240": {
-     "sun": 22.2,
-     "earth": 18.44,
-     "dSun": 0.8,
-     "dEarth": 0.05,
-     "rmsDeg": 0.12,
-     "maxDeg": -0.398,
-     "meanDeg": -0.061
+     "sun": 21.39,
+     "earth": 18.38,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.036,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 21.89,
-     "earth": 18.55,
-     "dSun": 0.5,
-     "dEarth": 0.16,
-     "rmsDeg": 0.152,
-     "maxDeg": -0.51,
-     "meanDeg": -0.026
+     "sun": 21.39,
+     "earth": 18.38,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.047,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 21.4,
@@ -7383,7 +7383,7 @@
    "kind": "random",
    "lat": -85.77,
    "lon": -122.19,
-   "onTile": false,
+   "onTile": true,
    "groundM": 610,
    "ref": {
     "sun": 20.29,
@@ -7391,22 +7391,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 21.05,
-     "earth": 22.17,
-     "dSun": 0.76,
-     "dEarth": -0.04,
-     "rmsDeg": 0.081,
-     "maxDeg": -0.443,
-     "meanDeg": -0.025
+     "sun": 20.29,
+     "earth": 22.22,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 21.05,
-     "earth": 22.17,
-     "dSun": 0.76,
-     "dEarth": -0.04,
-     "rmsDeg": 0.081,
-     "maxDeg": -0.443,
-     "meanDeg": -0.026
+     "sun": 20.3,
+     "earth": 22.22,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.019,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 20.32,
@@ -7436,40 +7436,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 20.38,
-     "earth": 22.2,
-     "dSun": 0.09,
-     "dEarth": -0.01,
-     "rmsDeg": 0.01,
-     "maxDeg": -0.078,
-     "meanDeg": -0.001
+     "sun": 20.29,
+     "earth": 22.22,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 20.75,
+     "sun": 20.29,
      "earth": 22.22,
-     "dSun": 0.46,
+     "dSun": 0,
      "dEarth": 0.01,
-     "rmsDeg": 0.042,
-     "maxDeg": -0.262,
-     "meanDeg": -0.013
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 21.06,
-     "earth": 22.29,
-     "dSun": 0.77,
-     "dEarth": 0.08,
-     "rmsDeg": 0.078,
-     "maxDeg": -0.413,
-     "meanDeg": -0.03
+     "sun": 20.29,
+     "earth": 22.22,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 21.23,
-     "earth": 21.22,
-     "dSun": 0.94,
-     "dEarth": -0.99,
-     "rmsDeg": 0.173,
-     "maxDeg": -0.843,
-     "meanDeg": -0.029
+     "sun": 20.29,
+     "earth": 22.22,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.019,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 20.3,
@@ -7558,13 +7558,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 39.96,
-     "earth": 26.25,
-     "dSun": 0.27,
-     "dEarth": 24.96,
-     "rmsDeg": 1.718,
-     "maxDeg": -4.688,
-     "meanDeg": -0.908
+     "sun": 39.7,
+     "earth": 1.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.021,
+     "maxDeg": 0.556,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 39.96,
@@ -7603,40 +7603,40 @@
      "meanDeg": 0
     },
     "tiles_m60": {
-     "sun": 39.7,
-     "earth": 4.16,
+     "sun": 39.69,
+     "earth": 1.29,
      "dSun": 0,
-     "dEarth": 2.86,
-     "rmsDeg": 0.193,
-     "maxDeg": -0.626,
-     "meanDeg": -0.025
+     "dEarth": 0,
+     "rmsDeg": 0.021,
+     "maxDeg": 0.556,
+     "meanDeg": 0.001
     },
     "tiles_m120": {
-     "sun": 39.71,
-     "earth": 2.35,
-     "dSun": 0.02,
-     "dEarth": 1.06,
-     "rmsDeg": 0.169,
-     "maxDeg": 0.562,
-     "meanDeg": 0.007
+     "sun": 39.69,
+     "earth": 1.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.021,
+     "maxDeg": 0.556,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 39.93,
-     "earth": 26.22,
-     "dSun": 0.24,
-     "dEarth": 24.92,
-     "rmsDeg": 1.543,
-     "maxDeg": -4.304,
-     "meanDeg": -0.813
+     "sun": 39.7,
+     "earth": 1.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.021,
+     "maxDeg": 0.556,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 40.44,
-     "earth": 26.48,
-     "dSun": 0.75,
-     "dEarth": 25.19,
-     "rmsDeg": 1.623,
-     "maxDeg": -4.218,
-     "meanDeg": -0.925
+     "sun": 39.69,
+     "earth": 1.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.021,
+     "maxDeg": 0.556,
+     "meanDeg": 0.002
     },
     "near5_m60": {
      "sun": 39.71,
@@ -7717,7 +7717,7 @@
    "kind": "random",
    "lat": -87.25,
    "lon": -176.98,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2312,
    "ref": {
     "sun": 35.12,
@@ -7725,22 +7725,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 35.15,
+     "sun": 35.12,
      "earth": 0,
-     "dSun": 0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.062,
-     "meanDeg": -0.008
+     "rmsDeg": 0.002,
+     "maxDeg": -0.023,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 35.15,
      "earth": 0,
      "dSun": 0.03,
      "dEarth": 0,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.062,
-     "meanDeg": -0.008
+     "rmsDeg": 0.007,
+     "maxDeg": -0.028,
+     "meanDeg": -0.005
     },
     "near10": {
      "sun": 35.15,
@@ -7770,40 +7770,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 35.13,
+     "sun": 35.12,
      "earth": 0,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.016,
-     "meanDeg": -0.002
+     "rmsDeg": 0.001,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 35.14,
+     "sun": 35.12,
      "earth": 0,
-     "dSun": 0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.041,
-     "meanDeg": -0.004
+     "rmsDeg": 0.001,
+     "maxDeg": -0.022,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 35.16,
+     "sun": 35.12,
      "earth": 0,
-     "dSun": 0.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.013,
-     "maxDeg": -0.061,
-     "meanDeg": -0.01
+     "rmsDeg": 0.002,
+     "maxDeg": -0.024,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 35.05,
+     "sun": 35.12,
      "earth": 0,
-     "dSun": -0.07,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.039,
-     "maxDeg": 0.182,
-     "meanDeg": 0.026
+     "rmsDeg": 0.002,
+     "maxDeg": 0.029,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 35.13,
@@ -7884,7 +7884,7 @@
    "kind": "random",
    "lat": -85.76,
    "lon": 66.08,
-   "onTile": false,
+   "onTile": true,
    "groundM": -720,
    "ref": {
     "sun": 14.56,
@@ -7892,22 +7892,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 14.64,
-     "earth": 40.41,
-     "dSun": 0.08,
-     "dEarth": -0.01,
-     "rmsDeg": 0.208,
-     "maxDeg": -1.165,
-     "meanDeg": -0.061
+     "sun": 14.56,
+     "earth": 40.43,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 14.64,
-     "earth": 40.43,
-     "dSun": 0.08,
-     "dEarth": 0.01,
-     "rmsDeg": 0.208,
-     "maxDeg": -1.165,
-     "meanDeg": -0.062
+     "sun": 14.56,
+     "earth": 40.45,
+     "dSun": 0.01,
+     "dEarth": 0.02,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.019,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 14.56,
@@ -7937,40 +7937,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 14.57,
+     "sun": 14.56,
      "earth": 40.43,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.161,
-     "maxDeg": -0.819,
-     "meanDeg": -0.051
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 14.59,
+     "sun": 14.56,
      "earth": 40.43,
-     "dSun": 0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.208,
-     "maxDeg": -1.169,
-     "meanDeg": -0.07
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 14.6,
-     "earth": 40.42,
-     "dSun": 0.04,
-     "dEarth": -0.01,
-     "rmsDeg": 0.212,
-     "maxDeg": -1.166,
-     "meanDeg": -0.081
+     "sun": 14.56,
+     "earth": 40.43,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 13.6,
-     "earth": 40.46,
-     "dSun": -0.96,
-     "dEarth": 0.04,
-     "rmsDeg": 0.321,
-     "maxDeg": 1.071,
-     "meanDeg": 0.125
+     "sun": 14.55,
+     "earth": 40.43,
+     "dSun": -0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.039,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 14.56,
@@ -8051,7 +8051,7 @@
    "kind": "random",
    "lat": -86.12,
    "lon": 158.35,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1000,
    "ref": {
     "sun": 41.77,
@@ -8059,22 +8059,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 42.35,
-     "earth": 13.41,
-     "dSun": 0.58,
-     "dEarth": 11.12,
-     "rmsDeg": 0.354,
-     "maxDeg": -0.921,
-     "meanDeg": -0.221
+     "sun": 41.77,
+     "earth": 2.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 42.35,
-     "earth": 13.41,
-     "dSun": 0.58,
-     "dEarth": 11.12,
-     "rmsDeg": 0.354,
-     "maxDeg": -0.921,
-     "meanDeg": -0.221
+     "sun": 41.77,
+     "earth": 2.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.03,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 41.77,
@@ -8104,40 +8104,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 41.84,
-     "earth": 3.88,
-     "dSun": 0.07,
-     "dEarth": 1.6,
-     "rmsDeg": 0.059,
-     "maxDeg": -0.246,
-     "meanDeg": -0.031
+     "sun": 41.77,
+     "earth": 2.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 42.09,
-     "earth": 4.9,
-     "dSun": 0.31,
-     "dEarth": 2.61,
-     "rmsDeg": 0.158,
-     "maxDeg": -0.514,
-     "meanDeg": -0.092
+     "sun": 41.77,
+     "earth": 2.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 42.4,
-     "earth": 13.08,
-     "dSun": 0.62,
-     "dEarth": 10.79,
-     "rmsDeg": 0.359,
-     "maxDeg": -1.07,
-     "meanDeg": -0.224
+     "sun": 41.77,
+     "earth": 2.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 42.4,
-     "earth": 14.44,
-     "dSun": 0.62,
-     "dEarth": 12.15,
-     "rmsDeg": 0.507,
-     "maxDeg": -1.313,
-     "meanDeg": -0.302
+     "sun": 41.77,
+     "earth": 2.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": 0.032,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 41.77,
@@ -8230,18 +8230,18 @@
      "earth": 32.94,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.07,
-     "maxDeg": -0.399,
-     "meanDeg": -0.025
+     "rmsDeg": 0.002,
+     "maxDeg": -0.029,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
      "earth": 32.94,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.07,
-     "maxDeg": -0.399,
-     "meanDeg": -0.025
+     "rmsDeg": 0.003,
+     "maxDeg": -0.029,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 0,
@@ -8275,36 +8275,36 @@
      "earth": 32.94,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.01,
-     "maxDeg": -0.086,
-     "meanDeg": -0.004
+     "rmsDeg": 0.002,
+     "maxDeg": -0.029,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 32.94,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.032,
-     "maxDeg": -0.203,
-     "meanDeg": -0.012
+     "rmsDeg": 0.002,
+     "maxDeg": -0.029,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 32.94,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.071,
-     "maxDeg": -0.401,
-     "meanDeg": -0.026
+     "rmsDeg": 0.002,
+     "maxDeg": -0.029,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 32.94,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.189,
-     "maxDeg": 0.822,
-     "meanDeg": 0.095
+     "rmsDeg": 0.002,
+     "maxDeg": -0.029,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -8385,7 +8385,7 @@
    "kind": "random",
    "lat": -85.36,
    "lon": 100.49,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1959,
    "ref": {
     "sun": 29.12,
@@ -8394,21 +8394,21 @@
    "variants": {
     "shipped": {
      "sun": 29.12,
-     "earth": 47.04,
-     "dSun": 0,
-     "dEarth": 0.02,
-     "rmsDeg": 0.138,
-     "maxDeg": 0.571,
-     "meanDeg": 0.009
+     "earth": 47.02,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.049,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 29.12,
-     "earth": 47.04,
-     "dSun": 0,
-     "dEarth": 0.02,
-     "rmsDeg": 0.138,
-     "maxDeg": 0.571,
-     "meanDeg": 0.009
+     "sun": 29.13,
+     "earth": 47.03,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.007,
+     "maxDeg": -0.049,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 29.13,
@@ -8438,40 +8438,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
+     "sun": 29.12,
+     "earth": 47.02,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.049,
+     "meanDeg": -0.001
+    },
+    "tiles_m120": {
+     "sun": 29.12,
+     "earth": 47.02,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.049,
+     "meanDeg": -0.001
+    },
+    "tiles_m240": {
      "sun": 29.13,
      "earth": 47.02,
      "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.035,
-     "maxDeg": -0.705,
-     "meanDeg": -0.006
-    },
-    "tiles_m120": {
-     "sun": 29.15,
-     "earth": 47.02,
-     "dSun": 0.03,
-     "dEarth": 0,
-     "rmsDeg": 0.042,
-     "maxDeg": -0.708,
-     "meanDeg": -0.015
-    },
-    "tiles_m240": {
-     "sun": 29.23,
-     "earth": 47.05,
-     "dSun": 0.12,
-     "dEarth": 0.03,
-     "rmsDeg": 0.078,
-     "maxDeg": -0.835,
-     "meanDeg": -0.044
+     "rmsDeg": 0.004,
+     "maxDeg": -0.049,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 28.96,
-     "earth": 47.07,
-     "dSun": -0.16,
-     "dEarth": 0.05,
-     "rmsDeg": 0.258,
-     "maxDeg": 0.79,
-     "meanDeg": 0.142
+     "sun": 29.12,
+     "earth": 47.01,
+     "dSun": 0,
+     "dEarth": -0.01,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.046,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 29.12,
@@ -8552,7 +8552,7 @@
    "kind": "random",
    "lat": -86.59,
    "lon": -18.34,
-   "onTile": false,
+   "onTile": true,
    "groundM": 1173,
    "ref": {
     "sun": 13.73,
@@ -8560,22 +8560,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 13.71,
-     "earth": 63.56,
-     "dSun": -0.02,
-     "dEarth": 0.2,
-     "rmsDeg": 0.026,
-     "maxDeg": -0.13,
-     "meanDeg": 0.003
+     "sun": 13.73,
+     "earth": 63.36,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 13.73,
-     "earth": 63.56,
-     "dSun": 0,
-     "dEarth": 0.2,
-     "rmsDeg": 0.031,
-     "maxDeg": -0.13,
-     "meanDeg": -0.015
+     "sun": 13.75,
+     "earth": 63.38,
+     "dSun": 0.02,
+     "dEarth": 0.02,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.036,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 13.75,
@@ -8605,40 +8605,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 13.74,
-     "earth": 63.39,
-     "dSun": 0.01,
-     "dEarth": 0.03,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.028,
-     "meanDeg": -0.001
+     "sun": 13.73,
+     "earth": 63.36,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 13.75,
-     "earth": 63.47,
-     "dSun": 0.02,
-     "dEarth": 0.11,
-     "rmsDeg": 0.014,
-     "maxDeg": -0.075,
-     "meanDeg": -0.006
+     "sun": 13.73,
+     "earth": 63.36,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 13.72,
-     "earth": 63.52,
-     "dSun": -0.01,
-     "dEarth": 0.16,
-     "rmsDeg": 0.031,
-     "maxDeg": -0.116,
-     "meanDeg": 0.011
+     "sun": 13.73,
+     "earth": 63.36,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 13.59,
-     "earth": 63.43,
-     "dSun": -0.14,
-     "dEarth": 0.07,
-     "rmsDeg": 0.177,
-     "maxDeg": 0.463,
-     "meanDeg": 0.056
+     "sun": 13.73,
+     "earth": 63.36,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 13.75,
@@ -8719,7 +8719,7 @@
    "kind": "random",
    "lat": -88.27,
    "lon": -28.64,
-   "onTile": false,
+   "onTile": true,
    "groundM": -935,
    "ref": {
     "sun": 22.01,
@@ -8727,22 +8727,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 22.59,
-     "earth": 46.65,
-     "dSun": 0.58,
-     "dEarth": 0.06,
-     "rmsDeg": 0.111,
-     "maxDeg": -0.692,
-     "meanDeg": -0.036
+     "sun": 22.01,
+     "earth": 46.59,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.021,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 22.63,
-     "earth": 46.65,
-     "dSun": 0.62,
-     "dEarth": 0.06,
-     "rmsDeg": 0.111,
-     "maxDeg": -0.692,
-     "meanDeg": -0.038
+     "sun": 22.04,
+     "earth": 46.59,
+     "dSun": 0.03,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.023,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 22.09,
@@ -8772,40 +8772,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 21.98,
-     "earth": 46.57,
-     "dSun": -0.03,
-     "dEarth": -0.01,
-     "rmsDeg": 0.013,
-     "maxDeg": -0.128,
-     "meanDeg": 0.002
+     "sun": 22.01,
+     "earth": 46.59,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.021,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 22.02,
-     "earth": 46.57,
-     "dSun": 0.01,
-     "dEarth": -0.02,
-     "rmsDeg": 0.026,
-     "maxDeg": -0.175,
-     "meanDeg": 0.001
+     "sun": 22.01,
+     "earth": 46.59,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.021,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 22.58,
-     "earth": 46.66,
-     "dSun": 0.57,
-     "dEarth": 0.07,
-     "rmsDeg": 0.109,
-     "maxDeg": -0.685,
-     "meanDeg": -0.034
+     "sun": 22.01,
+     "earth": 46.59,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.021,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 22.5,
-     "earth": 46.5,
-     "dSun": 0.49,
-     "dEarth": -0.09,
-     "rmsDeg": 0.124,
-     "maxDeg": -0.68,
-     "meanDeg": 0.014
+     "sun": 22.01,
+     "earth": 46.59,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.021,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 22.03,
@@ -8894,13 +8894,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 45.16,
-     "earth": 14.49,
-     "dSun": 1.02,
-     "dEarth": 0.86,
-     "rmsDeg": 0.265,
-     "maxDeg": -0.956,
-     "meanDeg": -0.14
+     "sun": 44.13,
+     "earth": 13.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.038,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
      "sun": 45.16,
@@ -8939,40 +8939,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 44.11,
-     "earth": 13.88,
-     "dSun": -0.02,
-     "dEarth": 0.25,
-     "rmsDeg": 0.062,
-     "maxDeg": -0.322,
-     "meanDeg": -0.022
+     "sun": 44.13,
+     "earth": 13.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.03,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 44.7,
-     "earth": 14.02,
-     "dSun": 0.57,
-     "dEarth": 0.38,
-     "rmsDeg": 0.175,
-     "maxDeg": -0.633,
-     "meanDeg": -0.084
+     "sun": 44.13,
+     "earth": 13.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.031,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 45.53,
-     "earth": 14.53,
-     "dSun": 1.4,
-     "dEarth": 0.89,
-     "rmsDeg": 0.323,
-     "maxDeg": -1.127,
-     "meanDeg": -0.174
+     "sun": 44.13,
+     "earth": 13.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.038,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 45.48,
-     "earth": 12.21,
-     "dSun": 1.35,
-     "dEarth": -1.43,
-     "rmsDeg": 0.347,
-     "maxDeg": -1.389,
-     "meanDeg": -0.089
+     "sun": 44.13,
+     "earth": 13.64,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.039,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 44.13,
@@ -9061,22 +9061,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 0.99,
+     "sun": 0.98,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.027,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0.99,
      "earth": 0,
      "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.008,
-     "maxDeg": -0.038,
-     "meanDeg": -0.004
+     "rmsDeg": 0.003,
+     "maxDeg": -0.017,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 0.99,
@@ -9106,7 +9106,7 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 0.99,
+     "sun": 0.98,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
@@ -9115,31 +9115,31 @@
      "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 0.99,
+     "sun": 0.98,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.014,
-     "meanDeg": -0.001
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 0.99,
+     "sun": 0.98,
      "earth": 0,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.026,
-     "meanDeg": -0.002
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0.98,
      "earth": 0,
-     "dSun": -0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.041,
-     "maxDeg": 0.199,
-     "meanDeg": 0.014
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0.99,
@@ -9220,7 +9220,7 @@
    "kind": "random",
    "lat": -87.34,
    "lon": 1.86,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3383,
    "ref": {
     "sun": 0,
@@ -9232,9 +9232,9 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.05,
-     "meanDeg": -0.004
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
@@ -9242,7 +9242,7 @@
      "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.01,
-     "maxDeg": -0.05,
+     "maxDeg": -0.053,
      "meanDeg": -0.007
     },
     "near10": {
@@ -9277,36 +9277,36 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.019,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.011,
-     "meanDeg": 0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.041,
-     "meanDeg": -0.005
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.049,
-     "maxDeg": 0.133,
-     "meanDeg": 0.028
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -9395,13 +9395,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 13.82,
+     "sun": 13.78,
      "earth": 16.31,
-     "dSun": 0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.071,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 13.9,
@@ -9440,40 +9440,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 13.8,
+     "sun": 13.78,
      "earth": 16.31,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.071,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 13.8,
+     "sun": 13.78,
      "earth": 16.31,
-     "dSun": 0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.071,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 13.82,
+     "sun": 13.78,
      "earth": 16.31,
-     "dSun": 0.04,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.005,
-     "maxDeg": -0.071,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 12.22,
+     "sun": 13.78,
      "earth": 16.31,
-     "dSun": -1.56,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.673,
-     "maxDeg": 3.214,
-     "meanDeg": 0.196
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 13.79,
@@ -9554,7 +9554,7 @@
    "kind": "random",
    "lat": -85.69,
    "lon": -133.12,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1968,
    "ref": {
     "sun": 35.05,
@@ -9562,22 +9562,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 35.06,
-     "earth": 4.11,
-     "dSun": 0.02,
-     "dEarth": 4.11,
-     "rmsDeg": 0.431,
-     "maxDeg": -1.177,
-     "meanDeg": -0.222
+     "sun": 35.05,
+     "earth": 0,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 35.06,
-     "earth": 4.11,
-     "dSun": 0.02,
-     "dEarth": 4.11,
-     "rmsDeg": 0.431,
-     "maxDeg": -1.177,
-     "meanDeg": -0.222
+     "sun": 35.05,
+     "earth": 0,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": 0.028,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 35.06,
@@ -9608,39 +9608,39 @@
     },
     "tiles_m60": {
      "sun": 35.05,
-     "earth": 1.03,
-     "dSun": 0.01,
-     "dEarth": 1.03,
-     "rmsDeg": 0.219,
-     "maxDeg": -0.788,
-     "meanDeg": -0.109
+     "earth": 0,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 35.06,
-     "earth": 5.39,
-     "dSun": 0.02,
-     "dEarth": 5.39,
-     "rmsDeg": 0.51,
-     "maxDeg": -1.446,
-     "meanDeg": -0.252
+     "sun": 35.05,
+     "earth": 0,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 35.06,
-     "earth": 2.19,
-     "dSun": 0.02,
-     "dEarth": 2.19,
-     "rmsDeg": 0.396,
-     "maxDeg": -1.251,
-     "meanDeg": -0.2
+     "sun": 35.05,
+     "earth": 0,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 35.05,
-     "earth": 15.38,
-     "dSun": 0.01,
-     "dEarth": 15.38,
-     "rmsDeg": 0.738,
-     "maxDeg": -2.124,
-     "meanDeg": -0.325
+     "earth": 0,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.02,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 35.05,
@@ -9721,7 +9721,7 @@
    "kind": "random",
    "lat": -85.14,
    "lon": 82.06,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3822,
    "ref": {
     "sun": 22.85,
@@ -9729,22 +9729,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 23.17,
-     "earth": 22.96,
-     "dSun": 0.33,
-     "dEarth": 0.02,
-     "rmsDeg": 0.057,
-     "maxDeg": -0.451,
-     "meanDeg": -0.016
+     "sun": 22.89,
+     "earth": 22.95,
+     "dSun": 0.04,
+     "dEarth": 0,
+     "rmsDeg": 0.007,
+     "maxDeg": 0.089,
+     "meanDeg": -0.002
     },
     "shippedCustom": {
-     "sun": 23.17,
-     "earth": 22.96,
-     "dSun": 0.33,
-     "dEarth": 0.02,
-     "rmsDeg": 0.057,
-     "maxDeg": -0.451,
-     "meanDeg": -0.016
+     "sun": 22.89,
+     "earth": 22.98,
+     "dSun": 0.05,
+     "dEarth": 0.03,
+     "rmsDeg": 0.01,
+     "maxDeg": 0.089,
+     "meanDeg": -0.006
     },
     "near10": {
      "sun": 22.91,
@@ -9774,40 +9774,40 @@
      "meanDeg": -0.005
     },
     "tiles_m60": {
-     "sun": 23.15,
+     "sun": 22.86,
      "earth": 22.95,
-     "dSun": 0.3,
-     "dEarth": 0.01,
-     "rmsDeg": 0.056,
-     "maxDeg": -0.451,
-     "meanDeg": -0.012
+     "dSun": 0.02,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.045,
+     "meanDeg": -0.001
     },
     "tiles_m120": {
-     "sun": 23.15,
-     "earth": 22.96,
-     "dSun": 0.3,
-     "dEarth": 0.01,
-     "rmsDeg": 0.056,
-     "maxDeg": -0.453,
-     "meanDeg": -0.012
+     "sun": 22.87,
+     "earth": 22.95,
+     "dSun": 0.02,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.045,
+     "meanDeg": -0.001
     },
     "tiles_m240": {
-     "sun": 23.18,
-     "earth": 22.97,
-     "dSun": 0.33,
-     "dEarth": 0.03,
-     "rmsDeg": 0.056,
-     "maxDeg": -0.451,
-     "meanDeg": -0.016
+     "sun": 22.9,
+     "earth": 22.95,
+     "dSun": 0.05,
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.045,
+     "meanDeg": -0.003
     },
     "tiles_m240max": {
-     "sun": 23.02,
-     "earth": 22.73,
-     "dSun": 0.18,
-     "dEarth": -0.21,
-     "rmsDeg": 0.064,
-     "maxDeg": -0.457,
-     "meanDeg": 0.01
+     "sun": 22.73,
+     "earth": 22.95,
+     "dSun": -0.12,
+     "dEarth": 0,
+     "rmsDeg": 0.019,
+     "maxDeg": 0.114,
+     "meanDeg": 0.006
     },
     "near5_m60": {
      "sun": 22.87,
@@ -9888,7 +9888,7 @@
    "kind": "random",
    "lat": -86.8,
    "lon": 33.45,
-   "onTile": false,
+   "onTile": true,
    "groundM": -813,
    "ref": {
     "sun": 0.8,
@@ -9896,22 +9896,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 0.84,
-     "earth": 31.23,
-     "dSun": 0.04,
-     "dEarth": 0.22,
-     "rmsDeg": 0.083,
-     "maxDeg": -0.288,
-     "meanDeg": -0.051
+     "sun": 0.8,
+     "earth": 31.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 0.84,
-     "earth": 31.25,
-     "dSun": 0.04,
-     "dEarth": 0.24,
-     "rmsDeg": 0.083,
-     "maxDeg": -0.288,
-     "meanDeg": -0.053
+     "sun": 0.81,
+     "earth": 31.03,
+     "dSun": 0.01,
+     "dEarth": 0.02,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.037,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 0.81,
@@ -9942,39 +9942,39 @@
     },
     "tiles_m60": {
      "sun": 0.8,
-     "earth": 31.02,
+     "earth": 31.01,
      "dSun": 0,
-     "dEarth": 0.01,
-     "rmsDeg": 0.011,
-     "maxDeg": -0.055,
-     "meanDeg": -0.006
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 0.81,
-     "earth": 31.06,
-     "dSun": 0.01,
-     "dEarth": 0.05,
-     "rmsDeg": 0.028,
-     "maxDeg": -0.114,
-     "meanDeg": -0.016
+     "sun": 0.8,
+     "earth": 31.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 0.83,
-     "earth": 31.25,
-     "dSun": 0.03,
-     "dEarth": 0.24,
-     "rmsDeg": 0.081,
-     "maxDeg": -0.245,
-     "meanDeg": -0.051
+     "sun": 0.8,
+     "earth": 31.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 0.75,
+     "sun": 0.8,
      "earth": 31.01,
-     "dSun": -0.05,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.124,
-     "maxDeg": 0.46,
-     "meanDeg": 0.042
+     "rmsDeg": 0.001,
+     "maxDeg": -0.028,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0.8,
@@ -10055,7 +10055,7 @@
    "kind": "random",
    "lat": -86.77,
    "lon": 21.53,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1255,
    "ref": {
     "sun": 0,
@@ -10064,21 +10064,21 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 35.95,
+     "earth": 35.99,
      "dSun": 0,
-     "dEarth": -0.04,
-     "rmsDeg": 0.007,
-     "maxDeg": -0.048,
-     "meanDeg": -0.001
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
-     "earth": 35.95,
+     "earth": 35.99,
      "dSun": 0,
-     "dEarth": -0.04,
+     "dEarth": 0,
      "rmsDeg": 0.007,
-     "maxDeg": -0.048,
-     "meanDeg": -0.002
+     "maxDeg": -0.037,
+     "meanDeg": -0.004
     },
     "near10": {
      "sun": 0,
@@ -10112,36 +10112,36 @@
      "earth": 35.99,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.002,
-     "maxDeg": -0.02,
-     "meanDeg": -0.001
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 35.99,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.021,
-     "meanDeg": -0.002
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 36,
+     "earth": 35.99,
      "dSun": 0,
-     "dEarth": 0.01,
-     "rmsDeg": 0.007,
-     "maxDeg": -0.056,
-     "meanDeg": -0.003
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 35.73,
+     "earth": 35.99,
      "dSun": 0,
-     "dEarth": -0.26,
-     "rmsDeg": 0.028,
-     "maxDeg": 0.09,
-     "meanDeg": 0.013
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -10222,7 +10222,7 @@
    "kind": "random",
    "lat": -85.34,
    "lon": -130.84,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1937,
    "ref": {
     "sun": 30.01,
@@ -10230,22 +10230,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 30.39,
+     "sun": 30.01,
      "earth": 0,
-     "dSun": 0.38,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.263,
-     "maxDeg": 1.09,
-     "meanDeg": 0.039
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 30.39,
+     "sun": 30.02,
      "earth": 0,
-     "dSun": 0.38,
+     "dSun": 0.01,
      "dEarth": 0,
-     "rmsDeg": 0.263,
-     "maxDeg": 1.09,
-     "meanDeg": 0.039
+     "rmsDeg": 0.005,
+     "maxDeg": -0.036,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 30.02,
@@ -10275,40 +10275,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 30.06,
+     "sun": 30.01,
      "earth": 0,
-     "dSun": 0.05,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.027,
-     "maxDeg": -0.164,
-     "meanDeg": 0.004
+     "rmsDeg": 0.001,
+     "maxDeg": -0.012,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 30.17,
+     "sun": 30.01,
      "earth": 0,
-     "dSun": 0.16,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.049,
-     "maxDeg": -0.308,
-     "meanDeg": -0.022
+     "rmsDeg": 0.001,
+     "maxDeg": -0.013,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 30.25,
+     "sun": 30.01,
      "earth": 0,
-     "dSun": 0.25,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.08,
-     "maxDeg": -0.381,
-     "meanDeg": -0.041
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 30.33,
+     "sun": 30.01,
      "earth": 0,
-     "dSun": 0.32,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.191,
-     "maxDeg": -0.47,
-     "meanDeg": -0.038
+     "rmsDeg": 0.002,
+     "maxDeg": 0.021,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 30.01,
@@ -10389,7 +10389,7 @@
    "kind": "random",
    "lat": -85.6,
    "lon": -58.78,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3262,
    "ref": {
     "sun": 0,
@@ -10398,21 +10398,21 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 37.23,
+     "earth": 34.8,
      "dSun": 0,
-     "dEarth": 2.43,
-     "rmsDeg": 0.151,
-     "maxDeg": -0.575,
-     "meanDeg": -0.072
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
-     "earth": 37.23,
+     "earth": 34.8,
      "dSun": 0,
-     "dEarth": 2.43,
-     "rmsDeg": 0.151,
-     "maxDeg": -0.575,
-     "meanDeg": -0.072
+     "dEarth": 0,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.032,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 0,
@@ -10443,39 +10443,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 35.13,
+     "earth": 34.8,
      "dSun": 0,
-     "dEarth": 0.33,
-     "rmsDeg": 0.043,
-     "maxDeg": -0.202,
-     "meanDeg": -0.017
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 35.68,
+     "earth": 34.8,
      "dSun": 0,
-     "dEarth": 0.88,
-     "rmsDeg": 0.075,
-     "maxDeg": -0.339,
-     "meanDeg": -0.04
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 36.69,
+     "earth": 34.8,
      "dSun": 0,
-     "dEarth": 1.89,
-     "rmsDeg": 0.142,
-     "maxDeg": -0.48,
-     "meanDeg": -0.081
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 33.19,
+     "earth": 34.8,
      "dSun": 0,
-     "dEarth": -1.61,
-     "rmsDeg": 0.135,
-     "maxDeg": 0.352,
-     "meanDeg": 0.066
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.012,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -10564,13 +10564,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 20.86,
-     "earth": 25.37,
-     "dSun": 2.9,
-     "dEarth": 0.46,
-     "rmsDeg": 0.478,
-     "maxDeg": -1.871,
-     "meanDeg": -0.182
+     "sun": 17.97,
+     "earth": 24.9,
+     "dSun": 0,
+     "dEarth": -0.02,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 20.86,
@@ -10609,40 +10609,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 19.11,
-     "earth": 25.13,
-     "dSun": 1.15,
-     "dEarth": 0.21,
-     "rmsDeg": 0.134,
-     "maxDeg": -0.502,
-     "meanDeg": -0.052
+     "sun": 17.97,
+     "earth": 24.9,
+     "dSun": 0,
+     "dEarth": -0.02,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.02,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 18.13,
-     "earth": 24.75,
-     "dSun": 0.17,
-     "dEarth": -0.16,
-     "rmsDeg": 0.051,
-     "maxDeg": 0.261,
-     "meanDeg": -0.001
+     "sun": 17.97,
+     "earth": 24.9,
+     "dSun": 0,
+     "dEarth": -0.02,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.02,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 20.4,
-     "earth": 24.82,
-     "dSun": 2.43,
-     "dEarth": -0.09,
-     "rmsDeg": 0.417,
-     "maxDeg": -1.682,
-     "meanDeg": -0.138
+     "sun": 17.97,
+     "earth": 24.9,
+     "dSun": 0,
+     "dEarth": -0.02,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.021,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 19.85,
-     "earth": 20.39,
-     "dSun": 1.89,
-     "dEarth": -4.53,
-     "rmsDeg": 0.381,
-     "maxDeg": -1.056,
-     "meanDeg": 0.013
+     "sun": 17.96,
+     "earth": 24.9,
+     "dSun": -0.01,
+     "dEarth": -0.02,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.02,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 17.97,
@@ -10723,7 +10723,7 @@
    "kind": "random",
    "lat": -87.22,
    "lon": 3.32,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3102,
    "ref": {
     "sun": 0,
@@ -10735,18 +10735,18 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.019,
-     "maxDeg": -0.062,
-     "meanDeg": -0.015
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.021,
-     "maxDeg": -0.062,
-     "meanDeg": -0.017
+     "rmsDeg": 0.009,
+     "maxDeg": -0.043,
+     "meanDeg": -0.006
     },
     "near10": {
      "sun": 0,
@@ -10780,36 +10780,36 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.004,
-     "maxDeg": -0.023,
-     "meanDeg": -0.002
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.009,
-     "maxDeg": -0.029,
-     "meanDeg": -0.006
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.02,
-     "maxDeg": -0.065,
-     "meanDeg": -0.016
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.082,
-     "maxDeg": 0.348,
-     "meanDeg": 0.034
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -10890,7 +10890,7 @@
    "kind": "random",
    "lat": -88.96,
    "lon": -7.77,
-   "onTile": false,
+   "onTile": true,
    "groundM": -402,
    "ref": {
     "sun": 19.06,
@@ -10898,22 +10898,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 19.58,
-     "earth": 50.16,
-     "dSun": 0.53,
-     "dEarth": -0.01,
-     "rmsDeg": 0.254,
-     "maxDeg": -1.053,
-     "meanDeg": -0.096
+     "sun": 19.06,
+     "earth": 50.17,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 19.61,
-     "earth": 50.17,
-     "dSun": 0.55,
-     "dEarth": 0,
-     "rmsDeg": 0.254,
-     "maxDeg": -1.053,
-     "meanDeg": -0.099
+     "sun": 19.11,
+     "earth": 50.18,
+     "dSun": 0.05,
+     "dEarth": 0.01,
+     "rmsDeg": 0.008,
+     "maxDeg": -0.055,
+     "meanDeg": -0.005
     },
     "near10": {
      "sun": 19.13,
@@ -10943,40 +10943,40 @@
      "meanDeg": -0.003
     },
     "tiles_m60": {
-     "sun": 19.59,
+     "sun": 19.06,
      "earth": 50.17,
-     "dSun": 0.54,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.279,
-     "maxDeg": -1.183,
-     "meanDeg": -0.126
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 18.94,
+     "sun": 19.06,
      "earth": 50.17,
-     "dSun": -0.11,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.207,
-     "maxDeg": -1.061,
-     "meanDeg": -0.06
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 19.4,
-     "earth": 50.16,
-     "dSun": 0.34,
-     "dEarth": -0.01,
-     "rmsDeg": 0.206,
-     "maxDeg": -1.055,
-     "meanDeg": -0.069
+     "sun": 19.06,
+     "earth": 50.17,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 19.67,
-     "earth": 50.2,
-     "dSun": 0.61,
-     "dEarth": 0.03,
-     "rmsDeg": 0.281,
-     "maxDeg": -0.943,
-     "meanDeg": -0.106
+     "sun": 19.06,
+     "earth": 50.17,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.017,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 19.07,
@@ -11057,7 +11057,7 @@
    "kind": "random",
    "lat": -85.25,
    "lon": 96.11,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3730,
    "ref": {
     "sun": 27.32,
@@ -11065,22 +11065,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 27.3,
-     "earth": 40.02,
-     "dSun": -0.02,
-     "dEarth": -0.01,
-     "rmsDeg": 0.023,
-     "maxDeg": 0.125,
-     "meanDeg": 0.011
+     "sun": 27.34,
+     "earth": 40.03,
+     "dSun": 0.02,
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.066,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 27.3,
-     "earth": 40.02,
-     "dSun": -0.02,
-     "dEarth": -0.01,
-     "rmsDeg": 0.023,
-     "maxDeg": 0.125,
-     "meanDeg": 0.011
+     "sun": 27.34,
+     "earth": 40.04,
+     "dSun": 0.02,
+     "dEarth": 0.01,
+     "rmsDeg": 0.009,
+     "maxDeg": -0.066,
+     "meanDeg": -0.005
     },
     "near10": {
      "sun": 27.34,
@@ -11110,40 +11110,40 @@
      "meanDeg": -0.003
     },
     "tiles_m60": {
-     "sun": 27.32,
-     "earth": 40.02,
-     "dSun": 0,
-     "dEarth": -0.01,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.063,
-     "meanDeg": 0.002
+     "sun": 27.33,
+     "earth": 40.03,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.06,
+     "meanDeg": -0.001
     },
     "tiles_m120": {
-     "sun": 27.31,
-     "earth": 40.01,
-     "dSun": -0.01,
-     "dEarth": -0.01,
-     "rmsDeg": 0.016,
-     "maxDeg": 0.078,
-     "meanDeg": 0.008
+     "sun": 27.33,
+     "earth": 40.03,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.06,
+     "meanDeg": -0.001
     },
     "tiles_m240": {
-     "sun": 27.31,
-     "earth": 40.02,
-     "dSun": -0.02,
-     "dEarth": -0.01,
-     "rmsDeg": 0.017,
-     "maxDeg": -0.098,
-     "meanDeg": 0.008
+     "sun": 27.35,
+     "earth": 40.03,
+     "dSun": 0.02,
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.066,
+     "meanDeg": -0.002
     },
     "tiles_m240max": {
      "sun": 27.26,
-     "earth": 39.97,
+     "earth": 40.03,
      "dSun": -0.06,
-     "dEarth": -0.06,
-     "rmsDeg": 0.103,
-     "maxDeg": 0.478,
-     "meanDeg": 0.058
+     "dEarth": 0,
+     "rmsDeg": 0.011,
+     "maxDeg": 0.086,
+     "meanDeg": 0.002
     },
     "near5_m60": {
      "sun": 27.33,
@@ -11224,7 +11224,7 @@
    "kind": "random",
    "lat": -85.33,
    "lon": 125.95,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3250,
    "ref": {
     "sun": 32.44,
@@ -11232,22 +11232,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 44.91,
-     "earth": 32.83,
-     "dSun": 12.47,
-     "dEarth": 2.65,
-     "rmsDeg": 1.309,
-     "maxDeg": -3.705,
-     "meanDeg": -0.679
+     "sun": 32.44,
+     "earth": 30.19,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.056,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 44.91,
-     "earth": 32.83,
-     "dSun": 12.47,
-     "dEarth": 2.65,
-     "rmsDeg": 1.309,
-     "maxDeg": -3.705,
-     "meanDeg": -0.679
+     "sun": 32.45,
+     "earth": 30.19,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.056,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 32.45,
@@ -11277,40 +11277,40 @@
      "meanDeg": -0.003
     },
     "tiles_m60": {
-     "sun": 35.66,
-     "earth": 31.48,
-     "dSun": 3.23,
-     "dEarth": 1.29,
-     "rmsDeg": 0.442,
-     "maxDeg": -1.606,
-     "meanDeg": -0.223
+     "sun": 32.44,
+     "earth": 30.19,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.056,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 39.61,
-     "earth": 32.83,
-     "dSun": 7.18,
-     "dEarth": 2.64,
-     "rmsDeg": 0.872,
-     "maxDeg": -2.862,
-     "meanDeg": -0.457
+     "sun": 32.44,
+     "earth": 30.19,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.056,
+     "meanDeg": -0.001
     },
     "tiles_m240": {
-     "sun": 44.9,
-     "earth": 32.83,
-     "dSun": 12.46,
-     "dEarth": 2.65,
-     "rmsDeg": 1.309,
-     "maxDeg": -3.708,
-     "meanDeg": -0.678
+     "sun": 32.44,
+     "earth": 30.19,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.056,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 44.89,
-     "earth": 32.79,
-     "dSun": 12.45,
-     "dEarth": 2.6,
-     "rmsDeg": 1.304,
-     "maxDeg": -3.701,
-     "meanDeg": -0.672
+     "sun": 32.44,
+     "earth": 30.19,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.007,
+     "maxDeg": -0.056,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 32.45,
@@ -11391,7 +11391,7 @@
    "kind": "random",
    "lat": -87.33,
    "lon": -91.74,
-   "onTile": false,
+   "onTile": true,
    "groundM": -228,
    "ref": {
     "sun": 40.45,
@@ -11399,22 +11399,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 40.49,
-     "earth": 60.21,
-     "dSun": 0.05,
-     "dEarth": 0.01,
-     "rmsDeg": 0.312,
-     "maxDeg": -1.257,
-     "meanDeg": -0.106
+     "sun": 40.45,
+     "earth": 60.2,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.066,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 40.5,
-     "earth": 60.21,
-     "dSun": 0.05,
+     "sun": 40.46,
+     "earth": 60.22,
+     "dSun": 0.01,
      "dEarth": 0.01,
-     "rmsDeg": 0.312,
-     "maxDeg": -1.257,
-     "meanDeg": -0.107
+     "rmsDeg": 0.005,
+     "maxDeg": -0.069,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 40.46,
@@ -11444,40 +11444,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 40.43,
+     "sun": 40.45,
      "earth": 60.2,
-     "dSun": -0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.084,
-     "maxDeg": 0.36,
-     "meanDeg": 0.036
+     "rmsDeg": 0.004,
+     "maxDeg": -0.066,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 40.51,
-     "earth": 60.21,
-     "dSun": 0.07,
-     "dEarth": 0.01,
-     "rmsDeg": 0.063,
-     "maxDeg": -0.241,
-     "meanDeg": -0.031
+     "sun": 40.45,
+     "earth": 60.2,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.066,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 40.6,
-     "earth": 60.21,
-     "dSun": 0.15,
-     "dEarth": 0.01,
-     "rmsDeg": 0.269,
-     "maxDeg": -1.032,
-     "meanDeg": -0.113
+     "sun": 40.45,
+     "earth": 60.2,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.066,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 39.28,
-     "earth": 60.24,
-     "dSun": -1.16,
-     "dEarth": 0.04,
-     "rmsDeg": 0.731,
-     "maxDeg": -2.116,
-     "meanDeg": -0.09
+     "sun": 40.44,
+     "earth": 60.19,
+     "dSun": -0.01,
+     "dEarth": -0.01,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.025,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 40.45,
@@ -11558,7 +11558,7 @@
    "kind": "random",
    "lat": -87.81,
    "lon": -127.07,
-   "onTile": false,
+   "onTile": true,
    "groundM": -854,
    "ref": {
     "sun": 30.5,
@@ -11566,22 +11566,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 30.56,
-     "earth": 38.72,
-     "dSun": 0.06,
-     "dEarth": 0.03,
-     "rmsDeg": 0.714,
-     "maxDeg": -1.804,
-     "meanDeg": -0.369
+     "sun": 30.51,
+     "earth": 38.7,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 30.56,
-     "earth": 38.72,
-     "dSun": 0.06,
-     "dEarth": 0.03,
-     "rmsDeg": 0.714,
-     "maxDeg": -1.804,
-     "meanDeg": -0.369
+     "sun": 30.53,
+     "earth": 38.74,
+     "dSun": 0.02,
+     "dEarth": 0.04,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.026,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 30.53,
@@ -11611,40 +11611,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 30.53,
+     "sun": 30.51,
      "earth": 38.7,
-     "dSun": 0.02,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.344,
-     "maxDeg": -0.844,
-     "meanDeg": -0.19
+     "rmsDeg": 0.001,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 30.53,
-     "earth": 38.71,
-     "dSun": 0.02,
-     "dEarth": 0.01,
-     "rmsDeg": 0.449,
-     "maxDeg": -1.101,
-     "meanDeg": -0.232
+     "sun": 30.51,
+     "earth": 38.7,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 30.52,
+     "sun": 30.51,
      "earth": 38.7,
-     "dSun": 0.02,
-     "dEarth": 0.01,
-     "rmsDeg": 0.527,
-     "maxDeg": -1.333,
-     "meanDeg": -0.253
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 30.42,
-     "earth": 38.89,
-     "dSun": -0.09,
-     "dEarth": 0.19,
-     "rmsDeg": 1,
-     "maxDeg": -2.496,
-     "meanDeg": -0.511
+     "sun": 30.51,
+     "earth": 38.7,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 30.51,
@@ -11725,7 +11725,7 @@
    "kind": "random",
    "lat": -86.41,
    "lon": -102,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2344,
    "ref": {
     "sun": 29.14,
@@ -11733,22 +11733,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 29.32,
-     "earth": 40.24,
-     "dSun": 0.18,
-     "dEarth": 0.17,
-     "rmsDeg": 0.041,
-     "maxDeg": -0.202,
-     "meanDeg": -0.024
+     "sun": 29.14,
+     "earth": 40.07,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.02,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 29.32,
-     "earth": 40.24,
-     "dSun": 0.19,
-     "dEarth": 0.17,
-     "rmsDeg": 0.041,
-     "maxDeg": -0.202,
-     "meanDeg": -0.024
+     "sun": 29.15,
+     "earth": 40.07,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.03,
+     "meanDeg": -0.003
     },
     "near10": {
      "sun": 29.16,
@@ -11778,40 +11778,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 29.17,
-     "earth": 40.09,
-     "dSun": 0.04,
-     "dEarth": 0.02,
-     "rmsDeg": 0.01,
-     "maxDeg": -0.096,
-     "meanDeg": -0.004
+     "sun": 29.14,
+     "earth": 40.07,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.02,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 29.26,
-     "earth": 40.14,
-     "dSun": 0.12,
-     "dEarth": 0.08,
-     "rmsDeg": 0.027,
-     "maxDeg": -0.18,
-     "meanDeg": -0.015
+     "sun": 29.14,
+     "earth": 40.07,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.02,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 29.33,
-     "earth": 40.23,
-     "dSun": 0.19,
-     "dEarth": 0.16,
-     "rmsDeg": 0.042,
-     "maxDeg": -0.199,
-     "meanDeg": -0.026
+     "sun": 29.14,
+     "earth": 40.07,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.02,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 29.14,
-     "earth": 39.51,
-     "dSun": 0,
-     "dEarth": -0.55,
-     "rmsDeg": 0.063,
-     "maxDeg": -0.215,
-     "meanDeg": 0.034
+     "sun": 29.12,
+     "earth": 40.07,
+     "dSun": -0.02,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": 0.032,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 29.14,
@@ -11892,7 +11892,7 @@
    "kind": "random",
    "lat": -86.93,
    "lon": 27.42,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1393,
    "ref": {
     "sun": 0,
@@ -11901,21 +11901,21 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 39.99,
+     "earth": 39.72,
      "dSun": 0,
-     "dEarth": 0.26,
-     "rmsDeg": 0.104,
-     "maxDeg": -0.562,
-     "meanDeg": -0.042
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
-     "earth": 39.99,
+     "earth": 39.72,
      "dSun": 0,
-     "dEarth": 0.26,
-     "rmsDeg": 0.104,
-     "maxDeg": -0.562,
-     "meanDeg": -0.043
+     "dEarth": 0,
+     "rmsDeg": 0.006,
+     "maxDeg": -0.026,
+     "meanDeg": -0.004
     },
     "near10": {
      "sun": 0,
@@ -11946,39 +11946,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 39.82,
+     "earth": 39.72,
      "dSun": 0,
-     "dEarth": 0.1,
-     "rmsDeg": 0.051,
-     "maxDeg": -0.294,
-     "meanDeg": -0.016
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 39.91,
+     "earth": 39.72,
      "dSun": 0,
-     "dEarth": 0.19,
-     "rmsDeg": 0.094,
-     "maxDeg": -0.472,
-     "meanDeg": -0.032
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 40.01,
+     "earth": 39.72,
      "dSun": 0,
-     "dEarth": 0.29,
-     "rmsDeg": 0.105,
-     "maxDeg": -0.561,
-     "meanDeg": -0.043
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 38.06,
+     "earth": 39.72,
      "dSun": 0,
-     "dEarth": -1.66,
-     "rmsDeg": 0.156,
-     "maxDeg": 0.612,
-     "meanDeg": 0.026
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -12059,7 +12059,7 @@
    "kind": "random",
    "lat": -85.89,
    "lon": 147.51,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1900,
    "ref": {
     "sun": 13.87,
@@ -12067,22 +12067,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 26.32,
+     "sun": 13.87,
      "earth": 0,
-     "dSun": 12.45,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 2.914,
-     "maxDeg": -6.875,
-     "meanDeg": -2.012
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 26.32,
+     "sun": 13.87,
      "earth": 0,
-     "dSun": 12.45,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 2.914,
-     "maxDeg": -6.875,
-     "meanDeg": -2.012
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 13.87,
@@ -12112,40 +12112,40 @@
      "meanDeg": 0
     },
     "tiles_m60": {
-     "sun": 16.05,
+     "sun": 13.87,
      "earth": 0,
-     "dSun": 2.18,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.716,
-     "maxDeg": -1.654,
-     "meanDeg": -0.485
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 21.02,
+     "sun": 13.87,
      "earth": 0,
-     "dSun": 7.15,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 2.209,
-     "maxDeg": -5.036,
-     "meanDeg": -1.483
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 25.13,
+     "sun": 13.87,
      "earth": 0,
-     "dSun": 11.26,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 2.793,
-     "maxDeg": -6.537,
-     "meanDeg": -1.917
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 30.09,
+     "sun": 13.87,
      "earth": 0,
-     "dSun": 16.22,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 3.332,
-     "maxDeg": -6.889,
-     "meanDeg": -2.338
+     "rmsDeg": 0.001,
+     "maxDeg": -0.01,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 13.87,
@@ -12226,7 +12226,7 @@
    "kind": "random",
    "lat": -85.53,
    "lon": 171.68,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2385,
    "ref": {
     "sun": 18.23,
@@ -12234,22 +12234,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 19.55,
-     "earth": 25.93,
-     "dSun": 1.32,
-     "dEarth": 0.03,
-     "rmsDeg": 0.273,
-     "maxDeg": -0.721,
-     "meanDeg": -0.172
+     "sun": 18.24,
+     "earth": 25.9,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.026,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 19.55,
-     "earth": 25.93,
-     "dSun": 1.32,
-     "dEarth": 0.03,
-     "rmsDeg": 0.273,
-     "maxDeg": -0.721,
-     "meanDeg": -0.172
+     "sun": 18.24,
+     "earth": 25.92,
+     "dSun": 0.01,
+     "dEarth": 0.02,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.034,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 18.24,
@@ -12279,40 +12279,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 18.5,
-     "earth": 25.91,
-     "dSun": 0.26,
+     "sun": 18.24,
+     "earth": 25.9,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.047,
-     "maxDeg": -0.183,
-     "meanDeg": -0.025
+     "rmsDeg": 0.001,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 19.18,
-     "earth": 25.91,
-     "dSun": 0.94,
-     "dEarth": 0.01,
-     "rmsDeg": 0.154,
-     "maxDeg": -0.474,
-     "meanDeg": -0.09
+     "sun": 18.24,
+     "earth": 25.9,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 20.52,
-     "earth": 25.93,
-     "dSun": 2.29,
-     "dEarth": 0.03,
-     "rmsDeg": 0.401,
-     "maxDeg": -1.015,
-     "meanDeg": -0.242
+     "sun": 18.24,
+     "earth": 25.9,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.016,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 20.13,
+     "sun": 18.19,
      "earth": 25.9,
-     "dSun": 1.89,
+     "dSun": -0.04,
      "dEarth": 0,
-     "rmsDeg": 0.37,
-     "maxDeg": -0.918,
-     "meanDeg": -0.207
+     "rmsDeg": 0.009,
+     "maxDeg": 0.062,
+     "meanDeg": 0.002
     },
     "near5_m60": {
      "sun": 18.25,
@@ -12393,7 +12393,7 @@
    "kind": "random",
    "lat": -86.27,
    "lon": -56.6,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2648,
    "ref": {
     "sun": 28.26,
@@ -12401,22 +12401,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 27.86,
-     "earth": 54.76,
-     "dSun": -0.41,
-     "dEarth": -0.01,
-     "rmsDeg": 0.686,
-     "maxDeg": 1.775,
-     "meanDeg": 0.416
+     "sun": 28.27,
+     "earth": 54.77,
+     "dSun": 0.01,
+     "dEarth": 0.01,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 27.86,
-     "earth": 54.76,
-     "dSun": -0.4,
-     "dEarth": -0.01,
-     "rmsDeg": 0.686,
-     "maxDeg": 1.775,
-     "meanDeg": 0.416
+     "sun": 28.29,
+     "earth": 54.77,
+     "dSun": 0.02,
+     "dEarth": 0.01,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.022,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 28.29,
@@ -12450,36 +12450,36 @@
      "earth": 54.77,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.088,
-     "maxDeg": 0.278,
-     "meanDeg": 0.04
+     "rmsDeg": 0.003,
+     "maxDeg": -0.043,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 28.26,
-     "earth": 54.76,
-     "dSun": -0.01,
-     "dEarth": 0,
-     "rmsDeg": 0.057,
-     "maxDeg": -0.263,
-     "meanDeg": -0.02
+     "sun": 28.27,
+     "earth": 54.77,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.043,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 28.31,
-     "earth": 54.77,
-     "dSun": 0.04,
+     "sun": 28.27,
+     "earth": 54.78,
+     "dSun": 0.01,
      "dEarth": 0.01,
-     "rmsDeg": 0.12,
-     "maxDeg": -0.44,
-     "meanDeg": -0.062
+     "rmsDeg": 0.003,
+     "maxDeg": -0.044,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 28.25,
-     "earth": 54.77,
-     "dSun": -0.02,
-     "dEarth": 0.01,
-     "rmsDeg": 0.201,
-     "maxDeg": -0.562,
-     "meanDeg": -0.112
+     "sun": 28.23,
+     "earth": 54.68,
+     "dSun": -0.03,
+     "dEarth": -0.08,
+     "rmsDeg": 0.007,
+     "maxDeg": 0.041,
+     "meanDeg": 0.002
     },
     "near5_m60": {
      "sun": 28.27,
@@ -12560,7 +12560,7 @@
    "kind": "random",
    "lat": -85.11,
    "lon": 106.55,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1456,
    "ref": {
     "sun": 34.69,
@@ -12568,22 +12568,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 37.63,
+     "sun": 34.69,
      "earth": 0,
-     "dSun": 2.94,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.644,
-     "maxDeg": -1.606,
-     "meanDeg": -0.358
+     "rmsDeg": 0.003,
+     "maxDeg": -0.03,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
-     "sun": 37.63,
+     "sun": 34.69,
      "earth": 0,
-     "dSun": 2.94,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.644,
-     "maxDeg": -1.606,
-     "meanDeg": -0.358
+     "rmsDeg": 0.003,
+     "maxDeg": -0.027,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 34.69,
@@ -12613,40 +12613,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 34.64,
+     "sun": 34.69,
      "earth": 0,
-     "dSun": -0.05,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.065,
-     "maxDeg": 0.244,
-     "meanDeg": 0.012
+     "rmsDeg": 0.002,
+     "maxDeg": -0.03,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 36.04,
+     "sun": 34.69,
      "earth": 0,
-     "dSun": 1.35,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.326,
-     "maxDeg": -0.799,
-     "meanDeg": -0.219
+     "rmsDeg": 0.002,
+     "maxDeg": -0.03,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 37.8,
+     "sun": 34.69,
      "earth": 0,
-     "dSun": 3.11,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.733,
-     "maxDeg": -1.618,
-     "meanDeg": -0.493
+     "rmsDeg": 0.003,
+     "maxDeg": -0.03,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 41.68,
-     "earth": 14.39,
-     "dSun": 6.99,
-     "dEarth": 14.39,
-     "rmsDeg": 1.551,
-     "maxDeg": -3.312,
-     "meanDeg": -1.039
+     "sun": 34.69,
+     "earth": 0,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.004,
+     "maxDeg": 0.037,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 34.7,
@@ -12727,7 +12727,7 @@
    "kind": "random",
    "lat": -86.81,
    "lon": -66.27,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1506,
    "ref": {
     "sun": 14.25,
@@ -12735,22 +12735,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 14.41,
-     "earth": 28.86,
-     "dSun": 0.16,
-     "dEarth": 3.85,
-     "rmsDeg": 0.256,
-     "maxDeg": -0.978,
-     "meanDeg": -0.106
+     "sun": 14.25,
+     "earth": 25.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 14.41,
-     "earth": 28.86,
-     "dSun": 0.16,
-     "dEarth": 3.85,
-     "rmsDeg": 0.256,
-     "maxDeg": -0.978,
-     "meanDeg": -0.106
+     "sun": 14.26,
+     "earth": 25.01,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.022,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 14.26,
@@ -12780,40 +12780,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 14.32,
-     "earth": 25.16,
-     "dSun": 0.07,
-     "dEarth": 0.15,
-     "rmsDeg": 0.029,
-     "maxDeg": -0.139,
-     "meanDeg": -0.007
+     "sun": 14.25,
+     "earth": 25.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 14.36,
-     "earth": 23.96,
-     "dSun": 0.11,
-     "dEarth": -1.05,
-     "rmsDeg": 0.059,
-     "maxDeg": 0.205,
-     "meanDeg": -0.002
+     "sun": 14.25,
+     "earth": 25.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 14.23,
-     "earth": 22.91,
-     "dSun": -0.03,
-     "dEarth": -2.1,
-     "rmsDeg": 0.119,
-     "maxDeg": 0.378,
-     "meanDeg": 0.064
+     "sun": 14.25,
+     "earth": 25.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 14.03,
-     "earth": 25.23,
-     "dSun": -0.22,
-     "dEarth": 0.22,
-     "rmsDeg": 0.194,
-     "maxDeg": 0.702,
-     "meanDeg": -0.072
+     "sun": 14.25,
+     "earth": 25.01,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": 0.016,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 14.25,
@@ -12894,7 +12894,7 @@
    "kind": "random",
    "lat": -87.79,
    "lon": 47.59,
-   "onTile": false,
+   "onTile": true,
    "groundM": -3825,
    "ref": {
     "sun": 0,
@@ -12903,21 +12903,21 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 0.11,
+     "earth": 0.08,
      "dSun": 0,
-     "dEarth": 0.03,
-     "rmsDeg": 0.014,
-     "maxDeg": -0.05,
-     "meanDeg": -0.012
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
-     "earth": 0.11,
+     "earth": 0.1,
      "dSun": 0,
-     "dEarth": 0.03,
-     "rmsDeg": 0.014,
-     "maxDeg": -0.05,
-     "meanDeg": -0.012
+     "dEarth": 0.01,
+     "rmsDeg": 0.007,
+     "maxDeg": -0.047,
+     "meanDeg": -0.005
     },
     "near10": {
      "sun": 0,
@@ -12951,36 +12951,36 @@
      "earth": 0.08,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.049,
-     "meanDeg": -0.002
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 0.1,
+     "earth": 0.08,
      "dSun": 0,
-     "dEarth": 0.02,
-     "rmsDeg": 0.007,
-     "maxDeg": -0.02,
-     "meanDeg": -0.006
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 0.11,
+     "earth": 0.08,
      "dSun": 0,
-     "dEarth": 0.03,
-     "rmsDeg": 0.013,
-     "maxDeg": -0.046,
-     "meanDeg": -0.012
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 0,
+     "earth": 0.08,
      "dSun": 0,
-     "dEarth": -0.08,
-     "rmsDeg": 0.051,
-     "maxDeg": 0.143,
-     "meanDeg": 0.039
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.009,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -13061,7 +13061,7 @@
    "kind": "random",
    "lat": -86.02,
    "lon": 162.28,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1946,
    "ref": {
     "sun": 25.16,
@@ -13069,22 +13069,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 25.22,
-     "earth": 17.95,
-     "dSun": 0.07,
-     "dEarth": 0.03,
-     "rmsDeg": 0.033,
-     "maxDeg": -0.122,
-     "meanDeg": -0.011
+     "sun": 25.16,
+     "earth": 17.92,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 25.22,
-     "earth": 17.95,
-     "dSun": 0.07,
-     "dEarth": 0.03,
-     "rmsDeg": 0.033,
-     "maxDeg": -0.122,
-     "meanDeg": -0.011
+     "sun": 25.21,
+     "earth": 17.94,
+     "dSun": 0.05,
+     "dEarth": 0.02,
+     "rmsDeg": 0.009,
+     "maxDeg": -0.059,
+     "meanDeg": -0.004
     },
     "near10": {
      "sun": 25.23,
@@ -13114,40 +13114,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 25.18,
+     "sun": 25.16,
      "earth": 17.92,
-     "dSun": 0.03,
-     "dEarth": 0.01,
-     "rmsDeg": 0.012,
-     "maxDeg": -0.068,
-     "meanDeg": -0.006
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 25.22,
-     "earth": 17.94,
-     "dSun": 0.07,
-     "dEarth": 0.02,
-     "rmsDeg": 0.023,
-     "maxDeg": -0.116,
-     "meanDeg": -0.011
+     "sun": 25.16,
+     "earth": 17.92,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 25.25,
-     "earth": 17.95,
-     "dSun": 0.09,
-     "dEarth": 0.03,
-     "rmsDeg": 0.027,
-     "maxDeg": -0.109,
-     "meanDeg": -0.012
+     "sun": 25.16,
+     "earth": 17.92,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.036,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 25.03,
-     "earth": 17.89,
-     "dSun": -0.13,
-     "dEarth": -0.03,
-     "rmsDeg": 0.089,
-     "maxDeg": 0.284,
-     "meanDeg": 0.046
+     "sun": 25.16,
+     "earth": 17.92,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.015,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 25.17,
@@ -13228,7 +13228,7 @@
    "kind": "random",
    "lat": -89.04,
    "lon": -47.4,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1421,
    "ref": {
     "sun": 0,
@@ -13237,21 +13237,21 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 26.65,
+     "earth": 26.47,
      "dSun": 0,
-     "dEarth": 0.19,
-     "rmsDeg": 0.017,
-     "maxDeg": -0.107,
-     "meanDeg": -0.004
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
-     "earth": 26.65,
+     "earth": 26.47,
      "dSun": 0,
-     "dEarth": 0.19,
-     "rmsDeg": 0.018,
-     "maxDeg": -0.107,
-     "meanDeg": -0.009
+     "dEarth": 0.01,
+     "rmsDeg": 0.008,
+     "maxDeg": -0.036,
+     "meanDeg": -0.004
     },
     "near10": {
      "sun": 0,
@@ -13282,39 +13282,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 26.46,
+     "earth": 26.47,
      "dSun": 0,
-     "dEarth": 0,
-     "rmsDeg": 0.003,
-     "maxDeg": -0.011,
-     "meanDeg": 0.002
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 26.52,
+     "earth": 26.47,
      "dSun": 0,
-     "dEarth": 0.06,
-     "rmsDeg": 0.006,
-     "maxDeg": -0.034,
-     "meanDeg": -0.001
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 26.7,
+     "earth": 26.47,
      "dSun": 0,
-     "dEarth": 0.24,
-     "rmsDeg": 0.017,
-     "maxDeg": -0.105,
-     "meanDeg": -0.006
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 26.62,
+     "earth": 26.47,
      "dSun": 0,
-     "dEarth": 0.17,
-     "rmsDeg": 0.052,
-     "maxDeg": -0.156,
-     "meanDeg": -0.02
+     "dEarth": 0.01,
+     "rmsDeg": 0.002,
+     "maxDeg": -0.014,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -13403,13 +13403,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 29.99,
+     "sun": 29.98,
      "earth": 20.11,
-     "dSun": 0.02,
+     "dSun": 0.01,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.034,
-     "meanDeg": -0.001
+     "maxDeg": -0.03,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 29.99,
@@ -13453,35 +13453,35 @@
      "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.002,
-     "maxDeg": -0.031,
+     "maxDeg": -0.03,
      "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 29.98,
+     "sun": 29.97,
      "earth": 20.11,
      "dSun": 0,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.032,
+     "maxDeg": -0.03,
      "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 29.99,
+     "sun": 29.98,
      "earth": 20.11,
-     "dSun": 0.02,
+     "dSun": 0.01,
      "dEarth": 0,
      "rmsDeg": 0.003,
-     "maxDeg": -0.034,
-     "meanDeg": -0.001
+     "maxDeg": -0.03,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 29.9,
+     "sun": 29.93,
      "earth": 20.11,
-     "dSun": -0.08,
+     "dSun": -0.04,
      "dEarth": 0,
-     "rmsDeg": 0.011,
+     "rmsDeg": 0.009,
      "maxDeg": 0.055,
-     "meanDeg": 0.005
+     "meanDeg": 0.003
     },
     "near5_m60": {
      "sun": 29.98,
@@ -13562,7 +13562,7 @@
    "kind": "random",
    "lat": -86.27,
    "lon": -123.99,
-   "onTile": false,
+   "onTile": true,
    "groundM": -2308,
    "ref": {
     "sun": 0,
@@ -13574,18 +13574,18 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.179,
-     "maxDeg": -0.547,
-     "meanDeg": -0.146
+     "rmsDeg": 0.002,
+     "maxDeg": 0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.179,
-     "maxDeg": -0.547,
-     "meanDeg": -0.146
+     "rmsDeg": 0.002,
+     "maxDeg": 0.011,
+     "meanDeg": 0
     },
     "near10": {
      "sun": 0,
@@ -13619,36 +13619,36 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.026,
-     "maxDeg": -0.084,
-     "meanDeg": -0.02
+     "rmsDeg": 0.002,
+     "maxDeg": 0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.066,
-     "maxDeg": -0.173,
-     "meanDeg": -0.057
+     "rmsDeg": 0.002,
+     "maxDeg": 0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.197,
-     "maxDeg": -0.401,
-     "meanDeg": -0.18
+     "rmsDeg": 0.002,
+     "maxDeg": 0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.296,
-     "maxDeg": 0.876,
-     "meanDeg": 0.11
+     "rmsDeg": 0.002,
+     "maxDeg": 0.011,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -13729,7 +13729,7 @@
    "kind": "random",
    "lat": -88.24,
    "lon": 88.78,
-   "onTile": false,
+   "onTile": true,
    "groundM": -684,
    "ref": {
     "sun": 5.57,
@@ -13737,22 +13737,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 5.55,
-     "earth": 39.41,
-     "dSun": -0.02,
-     "dEarth": 0.27,
-     "rmsDeg": 0.304,
-     "maxDeg": -1.367,
-     "meanDeg": -0.093
+     "sun": 5.58,
+     "earth": 39.14,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 5.55,
-     "earth": 39.41,
-     "dSun": -0.02,
-     "dEarth": 0.27,
-     "rmsDeg": 0.304,
-     "maxDeg": -1.367,
-     "meanDeg": -0.093
+     "sun": 5.59,
+     "earth": 39.14,
+     "dSun": 0.01,
+     "dEarth": 0,
+     "rmsDeg": 0.005,
+     "maxDeg": -0.043,
+     "meanDeg": -0.002
     },
     "near10": {
      "sun": 5.6,
@@ -13782,40 +13782,40 @@
      "meanDeg": -0.002
     },
     "tiles_m60": {
-     "sun": 5.63,
-     "earth": 39.42,
-     "dSun": 0.05,
-     "dEarth": 0.28,
-     "rmsDeg": 0.101,
-     "maxDeg": -0.644,
-     "meanDeg": -0.035
+     "sun": 5.58,
+     "earth": 39.14,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 5.69,
-     "earth": 39.64,
-     "dSun": 0.12,
-     "dEarth": 0.5,
-     "rmsDeg": 0.279,
-     "maxDeg": -1.24,
-     "meanDeg": -0.095
+     "sun": 5.58,
+     "earth": 39.14,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 5.7,
-     "earth": 39.64,
-     "dSun": 0.13,
-     "dEarth": 0.51,
-     "rmsDeg": 0.308,
-     "maxDeg": -1.375,
-     "meanDeg": -0.11
+     "sun": 5.58,
+     "earth": 39.14,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 5.38,
-     "earth": 40.81,
-     "dSun": -0.2,
-     "dEarth": 1.67,
-     "rmsDeg": 0.31,
-     "maxDeg": -1.361,
-     "meanDeg": -0.073
+     "sun": 5.58,
+     "earth": 39.14,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": -0.011,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 5.58,
@@ -13896,7 +13896,7 @@
    "kind": "random",
    "lat": -87.63,
    "lon": 95.79,
-   "onTile": false,
+   "onTile": true,
    "groundM": 74,
    "ref": {
     "sun": 37.25,
@@ -13904,22 +13904,22 @@
    },
    "variants": {
     "shipped": {
-     "sun": 37.33,
-     "earth": 49.28,
-     "dSun": 0.09,
-     "dEarth": -0.01,
-     "rmsDeg": 0.427,
-     "maxDeg": -1.348,
-     "meanDeg": -0.208
+     "sun": 37.25,
+     "earth": 49.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": 0.041,
+     "meanDeg": 0
     },
     "shippedCustom": {
-     "sun": 37.33,
+     "sun": 37.28,
      "earth": 49.3,
-     "dSun": 0.09,
+     "dSun": 0.04,
      "dEarth": 0.01,
-     "rmsDeg": 0.427,
-     "maxDeg": -1.348,
-     "meanDeg": -0.208
+     "rmsDeg": 0.005,
+     "maxDeg": 0.041,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 37.3,
@@ -13949,40 +13949,40 @@
      "meanDeg": -0.001
     },
     "tiles_m60": {
-     "sun": 37.28,
+     "sun": 37.25,
      "earth": 49.29,
-     "dSun": 0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.269,
-     "maxDeg": -0.98,
-     "meanDeg": -0.122
+     "rmsDeg": 0.003,
+     "maxDeg": 0.041,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 37.32,
+     "sun": 37.25,
      "earth": 49.29,
-     "dSun": 0.07,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.563,
-     "maxDeg": -1.62,
-     "meanDeg": -0.264
+     "rmsDeg": 0.003,
+     "maxDeg": 0.041,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 37.41,
+     "sun": 37.25,
      "earth": 49.29,
-     "dSun": 0.16,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.725,
-     "maxDeg": -2.195,
-     "meanDeg": -0.358
+     "rmsDeg": 0.003,
+     "maxDeg": 0.041,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 37.93,
-     "earth": 49.37,
-     "dSun": 0.68,
-     "dEarth": 0.08,
-     "rmsDeg": 0.981,
-     "maxDeg": -2.834,
-     "meanDeg": -0.455
+     "sun": 37.25,
+     "earth": 49.29,
+     "dSun": 0,
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": 0.041,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 37.26,
@@ -14071,13 +14071,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 38.73,
-     "earth": 32.58,
-     "dSun": 0.69,
-     "dEarth": 0.03,
-     "rmsDeg": 0.093,
-     "maxDeg": -0.331,
-     "meanDeg": -0.043
+     "sun": 38.04,
+     "earth": 32.56,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.033,
+     "meanDeg": -0.001
     },
     "shippedCustom": {
      "sun": 38.73,
@@ -14116,40 +14116,40 @@
      "meanDeg": -0.003
     },
     "tiles_m60": {
-     "sun": 37.92,
+     "sun": 38.04,
      "earth": 32.56,
-     "dSun": -0.12,
+     "dSun": 0,
      "dEarth": 0.01,
-     "rmsDeg": 0.034,
-     "maxDeg": 0.206,
-     "meanDeg": 0.009
+     "rmsDeg": 0.003,
+     "maxDeg": -0.033,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 37.73,
-     "earth": 32.54,
-     "dSun": -0.31,
-     "dEarth": -0.01,
-     "rmsDeg": 0.075,
-     "maxDeg": 0.353,
-     "meanDeg": 0.018
+     "sun": 38.04,
+     "earth": 32.56,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.033,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 38.95,
-     "earth": 32.59,
-     "dSun": 0.91,
-     "dEarth": 0.04,
-     "rmsDeg": 0.119,
-     "maxDeg": -0.4,
-     "meanDeg": -0.055
+     "sun": 38.04,
+     "earth": 32.56,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.004,
+     "maxDeg": -0.033,
+     "meanDeg": -0.001
     },
     "tiles_m240max": {
-     "sun": 38.51,
-     "earth": 32.53,
-     "dSun": 0.47,
-     "dEarth": -0.02,
-     "rmsDeg": 0.067,
-     "maxDeg": -0.275,
-     "meanDeg": -0.021
+     "sun": 38.04,
+     "earth": 32.56,
+     "dSun": 0,
+     "dEarth": 0.01,
+     "rmsDeg": 0.007,
+     "maxDeg": 0.05,
+     "meanDeg": 0.001
     },
     "near5_m60": {
      "sun": 38.05,
@@ -14397,7 +14397,7 @@
    "kind": "random",
    "lat": -86.24,
    "lon": -125.59,
-   "onTile": false,
+   "onTile": true,
    "groundM": -1993,
    "ref": {
     "sun": 0,
@@ -14406,21 +14406,21 @@
    "variants": {
     "shipped": {
      "sun": 0,
-     "earth": 32.77,
+     "earth": 32.91,
      "dSun": 0,
-     "dEarth": -0.14,
-     "rmsDeg": 0.302,
-     "maxDeg": 1.17,
-     "meanDeg": 0.132
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.008,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0,
-     "earth": 32.77,
+     "earth": 32.91,
      "dSun": 0,
-     "dEarth": -0.14,
-     "rmsDeg": 0.302,
-     "maxDeg": 1.17,
-     "meanDeg": 0.132
+     "dEarth": 0,
+     "rmsDeg": 0.003,
+     "maxDeg": -0.031,
+     "meanDeg": -0.001
     },
     "near10": {
      "sun": 0,
@@ -14451,39 +14451,39 @@
     },
     "tiles_m60": {
      "sun": 0,
-     "earth": 32.88,
+     "earth": 32.91,
      "dSun": 0,
-     "dEarth": -0.03,
-     "rmsDeg": 0.135,
-     "maxDeg": 0.411,
-     "meanDeg": 0.061
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.008,
+     "meanDeg": 0
     },
     "tiles_m120": {
      "sun": 0,
-     "earth": 32.85,
+     "earth": 32.91,
      "dSun": 0,
-     "dEarth": -0.05,
-     "rmsDeg": 0.222,
-     "maxDeg": 0.571,
-     "meanDeg": 0.111
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.008,
+     "meanDeg": 0
     },
     "tiles_m240": {
      "sun": 0,
-     "earth": 32.94,
+     "earth": 32.91,
      "dSun": 0,
-     "dEarth": 0.03,
-     "rmsDeg": 0.233,
-     "maxDeg": -0.775,
-     "meanDeg": -0.057
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.008,
+     "meanDeg": 0
     },
     "tiles_m240max": {
      "sun": 0,
-     "earth": 34.45,
+     "earth": 32.91,
      "dSun": 0,
-     "dEarth": 1.54,
-     "rmsDeg": 1.266,
-     "maxDeg": -3.028,
-     "meanDeg": -0.815
+     "dEarth": 0,
+     "rmsDeg": 0.001,
+     "maxDeg": 0.008,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0,
@@ -14572,13 +14572,13 @@
    },
    "variants": {
     "shipped": {
-     "sun": 0.06,
+     "sun": 0.05,
      "earth": 0,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.153,
-     "maxDeg": 0.47,
-     "meanDeg": -0.055
+     "rmsDeg": 0.002,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "shippedCustom": {
      "sun": 0.06,
@@ -14621,36 +14621,36 @@
      "earth": 0,
      "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.072,
-     "maxDeg": -0.344,
-     "meanDeg": -0.042
+     "rmsDeg": 0.002,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "tiles_m120": {
-     "sun": 0.06,
+     "sun": 0.05,
      "earth": 0,
-     "dSun": 0.01,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.134,
-     "maxDeg": -0.583,
-     "meanDeg": -0.08
+     "rmsDeg": 0.002,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "tiles_m240": {
-     "sun": 0.08,
+     "sun": 0.05,
      "earth": 0,
-     "dSun": 0.03,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.244,
-     "maxDeg": -0.803,
-     "meanDeg": -0.191
+     "rmsDeg": 0.002,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "tiles_m240max": {
-     "sun": 0.5,
+     "sun": 0.05,
      "earth": 0,
-     "dSun": 0.45,
+     "dSun": 0,
      "dEarth": 0,
-     "rmsDeg": 0.579,
-     "maxDeg": -1.342,
-     "meanDeg": -0.536
+     "rmsDeg": 0.002,
+     "maxDeg": -0.018,
+     "meanDeg": 0
     },
     "near5_m60": {
      "sun": 0.05,
