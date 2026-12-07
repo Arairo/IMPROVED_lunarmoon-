@@ -38,7 +38,8 @@ submitted: 21 of the 24 non-merge commits in the submitted repository (Pratyush 
 Tift County High School · GitHub [27coder](https://github.com/27coder) · ORCID [0009-0008-9553-7201](https://orcid.org/0009-0008-9553-7201)
 
 Team co-lead at the event, where he made bug fixes to the submitted app. In this
-repository (15 commits, about 8,100 lines added):
+repository (15 commits, about 8,100 lines added on `main`, plus ~10,000 additional lines
+developed across other forks):
 
 - **Classroom Labs**, which he created (`labs.html` and `src/labs/`):
   - The suite of 12 interactive lunar science labs in the style of PhET simulations
