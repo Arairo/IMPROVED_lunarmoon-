@@ -150,6 +150,41 @@ async function finishExplain(page) {
     return `phone ${sw[0]}/${sw[1]}`;
   });
 
+  await check('Classroom Phases 1-4: Pre-Lab sync, Protocol, College Linearization, Practical Seed, and Batch Grader tab', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}#lab=gravity&track=college&mode=practical&seed=SEC-A&lockTrack=1`, { waitUntil: 'load' });
+    assert(await page.$eval('[data-track="hs"]', (e) => e.disabled), 'lockTrack disables track switch');
+    // Practical mode unlocks controls immediately without 3-level mission gate
+    assert(!(await page.$('.lb-controls.lb-locked')), 'practical mode unlocks controls immediately');
+    await page.fill('[data-right-tab="investigate"] [data-n="student"]', 'Ada');
+    await page.fill('[data-right-tab="investigate"] [data-n="hypothesis"]', 'Range scales with v0^2');
+    await page.click('[data-a="log-trial"]');
+    await page.click('[data-a="log-trial"]');
+    await page.click('[data-tab="analyze"]');
+    await page.selectOption('[data-pfit]', 'exponential');
+    await page.selectOption('[data-ty]', 'ln');
+    await page.waitForSelector('.lb-plot-svg');
+    await page.click('[data-tab="check"]');
+    await page.waitForSelector('[data-prac-in]');
+    await page.click('[data-tab="report"]');
+    const syncedName = await page.$eval('[data-right-tab="report"] [data-n="student"]', (e) => e.value);
+    assert(syncedName === 'Ada', `Pre-Lab synced student name: ${syncedName}`);
+    await page.waitForSelector('.lb-ready-pill.is-ok');
+    // Verify newly-added practical lab (solar) also unlocks controls and masks efficiency
+    await page.goto(`${BASE}#lab=solar&track=college&mode=practical&seed=SEC-A`, { waitUntil: 'load' });
+    assert(await page.$eval('#l1Eff', (e) => e.disabled), 'solar practical masks efficiency slider');
+    assert(!(await page.$('.lb-controls.lb-locked')), 'solar practical unlocks controls');
+    await page.click('[data-teacher-btn]');
+    await page.fill('[data-tm-pass]', 'apollo');
+    await page.click('[data-tm-form] button[type="submit"]');
+    await page.waitForSelector('[data-tm-tab="grade"]');
+    await page.click('[data-tm-tab="grade"]');
+    await page.waitForSelector('[data-tm-drop]');
+    await ctx.close();
+    return 'Phases 1-4 E2E verified';
+  });
+
   await browser.close();
   const pass = results.filter((r) => r[0] === 'PASS').length;
   for (const [s, n, d, ms] of results) console.log(`${s} ${n} (${(ms / 1000).toFixed(1)}s)${d ? ` — ${d}` : ''}`);

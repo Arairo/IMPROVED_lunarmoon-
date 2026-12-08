@@ -59,19 +59,20 @@ export function rateScore(level, value) {
  * holds the lab's controls (blocks tagged data-ctl). `relaunch(partialState)` re-opens the
  * lab with some state preset (used at the start of a level). Returns { setMetrics, destroy }.
  */
-export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch, sandboxMode = false, onProgress = null }) {
+export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch, sandboxMode = false, practicalMode = false, noHints = false, onProgress = null }) {
   const m = lab.mission;
   let prog = missionProgress(lab.id);
   let metrics = null;
   let passedNow = false;
   let sandbox = !!sandboxMode;
+  const practical = !!practicalMode;
 
   const commit = () => { store(lab.id, prog); onProgress?.(prog); };
   const level = () => m.levels[prog.level];
 
   function gateControls() {
-    const open = sandbox || (prog.phase !== 'brief' && prog.phase !== 'predict');
-    const shown = sandbox || prog.phase === 'debrief' ? null : revealedAt(m, prog.level);
+    const open = sandbox || practical || (prog.phase !== 'brief' && prog.phase !== 'predict');
+    const shown = sandbox || practical || prog.phase === 'debrief' ? null : revealedAt(m, prog.level);
     ctrlEl.classList.toggle('lb-locked', !open);
     // Controls (and any read-out that would give the answer away) tagged data-ctl are
     // shown only once their level reveals them; everything shows in the debrief or sandbox.
@@ -90,6 +91,11 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch, sand
 
   function render() {
     gateControls();
+    if (practical) {
+      host.innerHTML = `<div class="lm-sandbox-note">Lab Practical Mode — All instruments unlocked · Hints disabled</div>
+        <div class="lm-card"><small>Lab Practical</small><h3 class="lm-q">${esc(m.question)}</h3><p class="lm-note">Design controlled trials with <b>+ Log Trial</b>, analyze your curve fit in <b>3. Analyze</b>, and submit your unknown parameter in <b>2. Check</b>.</p></div>`;
+      return;
+    }
     const L = level();
     const head = `<div class="lm-head"><span class="lm-kicker">${icon('rocket', 13)} Mission</span><span class="lm-step">${progressDots()}</span></div>`;
     const sandboxBanner = sandbox ? '<div class="lm-sandbox-note">Sandbox / Demo Mode — all controls unlocked</div>' : '';
@@ -106,7 +112,7 @@ export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch, sand
       host.innerHTML = `${sandboxBanner}${head}
         <div class="lm-card lm-level"><small>Level ${prog.level + 1} of ${m.levels.length}</small><h4>${esc(L.title)}</h4><p>${esc(L.goal)}</p>
           <div class="lm-live" data-live aria-live="polite"></div>
-          ${prog.phase === 'level' ? `<div class="lm-hint-row"><button type="button" class="lm-linkbtn" data-m="hint">Stuck? A hint</button></div><p class="lm-hint" data-hint hidden>${esc(L.hint || '')}</p>` : ''}
+          ${prog.phase === 'level' && !noHints ? `<div class="lm-hint-row"><button type="button" class="lm-linkbtn" data-m="hint">Stuck? A hint</button></div><p class="lm-hint" data-hint hidden>${esc(L.hint || '')}</p>` : ''}
         </div>
         ${prog.phase === 'explain' ? explainHtml(L) : ''}
         ${prior ? `<details class="lm-recap"><summary>What you found so far</summary><ul>${prior}</ul></details>` : ''}`;

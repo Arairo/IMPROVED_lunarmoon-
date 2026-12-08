@@ -6,10 +6,16 @@ import { SOLAR_MISSION, HORIZON_MISSION, MONTHS } from './missions.js';
 import { COMMS_MISSION, BATTERY_MISSION, ROCKET_MISSION } from './extraMissions.js';
 import {
   buildClassroomUrl,
+  buildGradebookCsv,
+  buildLmsPromptText,
+  buildPrintableWorksheetHtml,
   buildStudentReportHtml,
+  checkPracticalGuess,
   downloadTextFile,
+  getPracticalSpec,
   isTeacherUnlocked,
   lockTeacher,
+  parseStudentReportHtml,
   setTeacherCode,
   unlockTeacher,
 } from './report.js';
@@ -30,7 +36,7 @@ import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES
 import { flightTimeline } from '../experience/flightPacing.js';
 import { createSpotlight } from '../experience/spotlight.js';
 import { labGravity, labThermal, labEclipse, labRover, labCrater, labTides, labIsru } from './extraLabs.js';
-import { LAB_ACADEMIC, LAB_TEACHER_META, renderScatterPlot } from './academic.js';
+import { LAB_ACADEMIC, LAB_TEACHER_META, computeReplicateStats, getAcademicForTrack, renderScatterPlot, rowsToTsv } from './academic.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 
 const DAY = 86400000;
@@ -161,9 +167,11 @@ function labSolar() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
+        const isPracEff = !!ctx.practicalSpec;
+        const effPct = isPracEff ? ctx.practicalSpec.value : s.effPct;
         const sunEl = sunElForLat(s.latDeg, s.sunAzDeg);
         const lit = sunEl > -0.25;
-        const cfg = (m) => ({ ...DEFAULT_POWER_CONFIG, mode: m, areaM2: s.areaM2, efficiency: s.effPct / 100, fixedAzDeg: 0 });
+        const cfg = (m) => ({ ...DEFAULT_POWER_CONFIG, mode: m, areaM2: s.areaM2, efficiency: effPct / 100, fixedAzDeg: 0 });
         const cos = lit ? incidenceCos(s.mode, Math.max(0, sunEl), s.sunAzDeg, 0) : 0;
         const p = lit ? solarPower({ sunElDeg: Math.max(0, sunEl), sunAzDeg: s.sunAzDeg, horizonElDeg: -2, sunDistM: 149597870700 }, cfg(s.mode)) : { watts: 0 };
         const pVert = lit ? solarPower({ sunElDeg: Math.max(0, sunEl), sunAzDeg: s.sunAzDeg, horizonElDeg: -2, sunDistM: 149597870700 }, cfg('vertical_tracking')).watts : 0;
@@ -171,7 +179,9 @@ function labSolar() {
 
         ctrl.querySelector('[data-o="lat"]').textContent = `${Math.abs(s.latDeg)}° ${s.latDeg === 0 ? 'Eq' : 'S'}`;
         ctrl.querySelector('[data-o="area"]').textContent = `${s.areaM2.toFixed(1)} m²`;
-        ctrl.querySelector('[data-o="eff"]').textContent = `${s.effPct}%`;
+        ctrl.querySelector('[data-o="eff"]').textContent = isPracEff ? '? (Practical)' : `${s.effPct}%`;
+        const effSlider = ctrl.querySelector('#l1Eff');
+        if (effSlider) effSlider.disabled = isPracEff;
         stage.querySelector('[data-az-lbl]').textContent = `Az ${Math.round(s.sunAzDeg)}°`;
         scrub.value = s.sunAzDeg;
 
@@ -283,7 +293,7 @@ function labSolar() {
           sum += e > -0.25 ? solarPower({ sunElDeg: Math.max(0, e), sunAzDeg: a, horizonElDeg: -2, sunDistM: 149597870700 }, cfg(s.mode)).watts : 0; n++;
         }
         const avgW = sum / n;
-        ctx.setEquation?.(lit ? `P = 1361 × ${cos.toFixed(2)} × ${s.areaM2.toFixed(1)} m² × ${(s.effPct / 100).toFixed(2)} = ${Math.round(p.watts)} W | Day avg: ${Math.round(avgW)} W` : `Sun below horizon → P = 0 W | Day avg: ${Math.round(avgW)} W`);
+        ctx.setEquation?.(lit ? `P = 1361 × ${cos.toFixed(2)} × ${s.areaM2.toFixed(1)} m² × ${isPracEff ? 'η' : (effPct / 100).toFixed(2)} = ${Math.round(p.watts)} W | Day avg: ${Math.round(avgW)} W` : `Sun below horizon → P = 0 W | Day avg: ${Math.round(avgW)} W`);
         ctx.setPrediction?.({ label: 'Array output', value: p.watts, unit: 'W' });
         ctx.setMetrics?.({ watts: p.watts, avgW, mode: s.mode, latDeg: s.latDeg, areaM2: s.areaM2 });
       };
@@ -407,10 +417,12 @@ function labHorizon() {
       let cachedKey = '', cachedCtx = null, cachedScan = null, baseCtx = null, baseId = '';
 
       const update = () => {
+        const isPracMast = !!ctx.practicalSpec;
+        const effMast = isPracMast ? ctx.practicalSpec.value : s.mastM;
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
-        const cfg = { ...DEFAULT_CONFIG, mastHeightM: s.mastM };
+        const cfg = { ...DEFAULT_CONFIG, mastHeightM: effMast };
         if (site.id !== baseId) { baseId = site.id; baseCtx = prepareSite(site, null, { ...DEFAULT_CONFIG, mastHeightM: 2 }); }
-        const key = `${site.id}|${s.mastM}|${s.month}`;
+        const key = `${site.id}|${effMast}|${s.month}`;
         if (key !== cachedKey) {
           cachedKey = key;
           cachedCtx = prepareSite(site, null, cfg);
@@ -419,7 +431,9 @@ function labHorizon() {
         const ms = startMs() + s.dayOffset * DAY;
         const ev = evaluate(ms, cachedCtx, cfg, { withDsn: false });
 
-        ctrl.querySelector('[data-o="mast"]').textContent = `${s.mastM.toFixed(1)} m`;
+        ctrl.querySelector('[data-o="mast"]').textContent = isPracMast ? '? (Practical)' : `${s.mastM.toFixed(1)} m`;
+        const mastSlider = ctrl.querySelector('#l2Mast');
+        if (mastSlider) mastSlider.disabled = isPracMast;
         stage.querySelector('[data-day-lbl]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
         scrub.value = s.dayOffset;
 
@@ -491,10 +505,10 @@ function labHorizon() {
           { done: s.siteId === 'ridge' && cachedScan.stats.litFraction >= 0.65, title: '2. Minimum Mast for ≥ 65% Duty Cycle', text: 'At Connecting Ridge, find the minimum mast height that achieves ≥ 65% 30-day sunlight.' },
           { done: s.siteId === 'shackleton' && cachedScan.stats.litFraction === 0, title: '3. Permanent Shadow Cold Trap', text: 'Inspect Shackleton crater floor to verify 0% sunlight (cold trap for water ice).' },
         ]);
-        ctx.setSnap([site.short || site.name, `${s.mastM} m`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(ev.sun.fraction * 100)}%`, `${Math.round(cachedScan.stats.litFraction * 100)}%`]);
+        ctx.setSnap([site.short || site.name, isPracMast ? '?' : `${s.mastM} m`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(ev.sun.fraction * 100)}%`, `${Math.round(cachedScan.stats.litFraction * 100)}%`]);
         ctx.setEquation?.(`(el_sun − el_hor) / 0.266° = (${ev.sun.el.toFixed(2)}° − (${ev.sun.horizon.toFixed(2)}°)) / 0.266° = ${((ev.sun.el - ev.sun.horizon) / 0.266).toFixed(2)} → ${Math.round(ev.sun.fraction * 100)}% disk visible`);
         ctx.setPrediction?.({ label: 'Solar disk visible', value: ev.sun.fraction * 100, unit: '%' });
-        ctx.setMetrics?.({ siteId: site.id, mastM: s.mastM, month: s.month, litFraction: cachedScan.stats.litFraction, longestDarkH: cachedScan.stats.longestDarkH });
+        ctx.setMetrics?.({ siteId: site.id, mastM: effMast, month: s.month, litFraction: cachedScan.stats.litFraction, longestDarkH: cachedScan.stats.longestDarkH });
       };
 
       let last = 0;
@@ -615,8 +629,10 @@ function labComms() {
       };
 
       const update = () => {
+        const isPracGain = !!ctx.practicalSpec;
+        const activePreset = isPracGain ? 's_mga' : s.preset;
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
-        const cfg = { ...DEFAULT_CONFIG, comms: { ...DEFAULT_COMMS_CONFIG, preset: s.preset, dataRateBps: s.kbps * 1000 } };
+        const cfg = { ...DEFAULT_CONFIG, comms: { ...DEFAULT_COMMS_CONFIG, preset: activePreset, dataRateBps: s.kbps * 1000 } };
         if (site.id !== cachedSiteId) {
           cachedSiteId = site.id;
           sctx = prepareSite(site, null, cfg);
@@ -629,6 +645,12 @@ function labComms() {
         }
         const ms = BASE_MS + s.dayOffset * DAY;
         const ev = evaluate(ms, sctx, cfg, { withDsn: true });
+        const radio = RADIO_PRESETS[activePreset];
+        const gainDelta = isPracGain ? (ctx.practicalSpec.value - radio.txGainDbi) : 0;
+        const effMargin = ev.link.margin + gainDelta;
+        const effEirp = ev.link.eirpDbw + gainDelta;
+        const effMaxRate = ev.link.maxRateBps * Math.pow(10, gainDelta / 10);
+        ctrl.querySelectorAll('[data-seg="preset"] button').forEach((b) => { b.disabled = isPracGain; });
 
         ctrl.querySelector('[data-o="kbps"]').textContent = `${s.kbps} kbps`;
         stage.querySelector('[data-day-lbl]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
@@ -637,9 +659,9 @@ function labComms() {
         stage.querySelector('[data-v="los"]').textContent = ev.earth.los ? `${ev.earth.clearance.toFixed(1)}° up` : 'Blocked';
         stage.querySelector('[data-v="dist"]').textContent = `${Math.round(ev.earth.distM / 1000).toLocaleString('en-GB')} km`;
         stage.querySelector('[data-v="lt"]').textContent = `${ev.earth.lightTimeS.toFixed(2)} s`;
-        stage.querySelector('[data-v="margin"]').textContent = ev.earth.los ? `${ev.link.margin.toFixed(1)} dB` : 'No link';
+        stage.querySelector('[data-v="margin"]').textContent = ev.earth.los ? `${effMargin.toFixed(1)} dB` : 'No link';
         stage.querySelector('[data-st="los"]').className = `lb-stat ${ev.earth.los ? 'is-ok' : 'is-bad'}`;
-        stage.querySelector('[data-st="margin"]').className = `lb-stat ${!ev.earth.los || ev.link.margin < 0 ? 'is-bad' : ev.link.margin < 3 ? 'is-warn' : 'is-ok'}`;
+        stage.querySelector('[data-st="margin"]').className = `lb-stat ${!ev.earth.los || effMargin < 0 ? 'is-bad' : effMargin < 3 ? 'is-warn' : 'is-ok'}`;
 
         const minAz = Math.min(...pts.map((p) => p.az)) - 4, maxAz = Math.max(...pts.map((p) => p.az)) + 4;
         const minEl = Math.min(-6, ...pts.map((p) => p.el)) - 2, maxEl = Math.max(8, ...pts.map((p) => p.el)) + 3;
@@ -683,24 +705,23 @@ function labComms() {
           </g>`;
 
         const wf = stage.querySelector('[data-waterfall]');
-        const radio = RADIO_PRESETS[s.preset];
-        wf.innerHTML = `<h4>Link Budget Terms (${radio.label})</h4>
+        wf.innerHTML = `<h4>Link Budget Terms (${isPracGain ? 'S-band · ? dBi (Practical)' : radio.label})</h4>
           <div class="lb-stack-leg">
-            <span>EIRP: <b>${ev.link.eirpDbw.toFixed(1)} dBW</b></span>
+            <span>EIRP: <b>${isPracGain ? '? dBW' : `${effEirp.toFixed(1)} dBW`}</b></span>
             <span>FSPL: <b>−${ev.link.fspl.toFixed(1)} dB</b></span>
             <span>Grazing loss: <b>−${ev.link.grazing.toFixed(1)} dB</b></span>
-            <span>Max clean rate: <b>${(ev.link.maxRateBps / 1000).toFixed(0)} kbps</b></span>
+            <span>Max clean rate: <b>${(effMaxRate / 1000).toFixed(0)} kbps</b></span>
           </div>`;
 
         ctx.setChallenges([
-          { done: ev.earth.los && ev.link.margin >= 3 && s.kbps >= 2000 && ev.earth.distM >= 395e6, title: '1. Constrained Apogee Downlink', text: 'Near apogee (≥ 395,000 km), achieve ≥ 2,000 kbps with ≥ +3.0 dB margin.' },
+          { done: ev.earth.los && effMargin >= 3 && s.kbps >= 2000 && ev.earth.distM >= 395e6, title: '1. Constrained Apogee Downlink', text: 'Near apogee (≥ 395,000 km), achieve ≥ 2,000 kbps with ≥ +3.0 dB margin.' },
           { done: s.siteId === 'ce4' && !ev.earth.los, title: '2. Far-Side Blackout', text: 'Switch to Chang’e 4 to verify why far-side missions require a relay satellite.' },
           { done: s.siteId === 'ridge' && ev.earth.los && ev.link.grazing > 0, title: '3. Grazing Diffraction', text: 'At Connecting Ridge, scrub until Earth sits < 2° above the horizon (grazing loss > 0 dB).' },
         ]);
-        ctx.setSnap([site.short || site.name, `${radio.band}-band`, `${s.kbps}`, `${Math.round(ev.earth.distM / 1000)}`, ev.earth.los ? `${ev.link.margin.toFixed(1)}` : 'Blocked']);
-        ctx.setEquation?.(ev.earth.los ? `Margin = ${ev.link.eirpDbw.toFixed(1)} dBW − FSPL(${ev.link.fspl.toFixed(1)}) − Graz(${ev.link.grazing.toFixed(1)}) + G/T − rate = ${ev.link.margin.toFixed(1)} dB` : 'Line of sight blocked → No RF link');
-        ctx.setPrediction?.({ label: 'Link margin', value: ev.earth.los ? ev.link.margin : 0, unit: 'dB' });
-        ctx.setMetrics?.({ siteId: site.id, los: ev.earth.los, margin: ev.link.margin, kbps: s.kbps });
+        ctx.setSnap([site.short || site.name, `${radio.band}-band`, `${s.kbps}`, `${Math.round(ev.earth.distM / 1000)}`, ev.earth.los ? `${effMargin.toFixed(1)}` : 'Blocked']);
+        ctx.setEquation?.(ev.earth.los ? `Margin = ${isPracGain ? 'EIRP(?)' : `${effEirp.toFixed(1)} dBW`} − FSPL(${ev.link.fspl.toFixed(1)}) − Graz(${ev.link.grazing.toFixed(1)}) + G/T − rate = ${effMargin.toFixed(1)} dB` : 'Line of sight blocked → No RF link');
+        ctx.setPrediction?.({ label: 'Link margin', value: ev.earth.los ? effMargin : 0, unit: 'dB' });
+        ctx.setMetrics?.({ siteId: site.id, los: ev.earth.los, margin: effMargin, kbps: s.kbps });
       };
 
       let last = 0;
@@ -827,18 +848,20 @@ function labBattery() {
       let N = 100, cachedSiteId = '', cachedSc = null, cachedSimKey = '', cachedSim = null;
 
       const update = () => {
+        const isPracLoad = !!ctx.practicalSpec;
+        const effLoad = isPracLoad ? ctx.practicalSpec.value : s.loadW;
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
-        const cfg = { ...DEFAULT_CONFIG, power: { ...DEFAULT_POWER_CONFIG, loadW: s.loadW, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 } };
+        const cfg = { ...DEFAULT_CONFIG, power: { ...DEFAULT_POWER_CONFIG, loadW: effLoad, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 } };
         if (site.id !== cachedSiteId) {
           cachedSiteId = site.id;
           cachedSc = scanWindow(prepareSite(site, null, cfg), JAN_MS, 30, cfg);
         }
         const sc = cachedSc;
         const capWh = s.capKwh * 1000;
-        const simKey = `${site.id}|${s.loadW}|${s.capKwh}|${s.effPct}`;
+        const simKey = `${site.id}|${effLoad}|${s.capKwh}|${s.effPct}`;
         if (simKey !== cachedSimKey) {
           cachedSimKey = simKey;
-          cachedSim = simulateBattery(sc.series.watts, sc.series.dtH, { loadW: s.loadW, capacityWh: capWh, initialFrac: 1, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 });
+          cachedSim = simulateBattery(sc.series.watts, sc.series.dtH, { loadW: effLoad, capacityWh: capWh, initialFrac: 1, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 });
         }
         const sim = cachedSim;
         N = sim.socWh.length;
@@ -846,12 +869,14 @@ function labBattery() {
         s.cursorIdx = clamp(s.cursorIdx, 0, N - 1);
         scrub.value = s.cursorIdx;
 
-        ctrl.querySelector('[data-o="load"]').textContent = `${s.loadW} W`;
+        ctrl.querySelector('[data-o="load"]').textContent = isPracLoad ? '? (Practical)' : `${s.loadW} W`;
+        const loadSlider = ctrl.querySelector('#l4Load');
+        if (loadSlider) loadSlider.disabled = isPracLoad;
         ctrl.querySelector('[data-o="cap"]').textContent = `${s.capKwh} kWh`;
         ctrl.querySelector('[data-o="eff"]').textContent = `${s.effPct}%`;
 
         const minPct = Math.round(sim.minSocFrac * 100);
-        const netNow = Math.round(sc.series.watts[s.cursorIdx] - s.loadW);
+        const netNow = Math.round(sc.series.watts[s.cursorIdx] - effLoad);
         const dayNow = Math.floor((sc.series.times[s.cursorIdx] - JAN_MS) / DAY) + 1;
         stage.querySelector('[data-flow-lbl]').textContent = `Day ${dayNow} · ${netNow >= 0 ? `+${netNow} W chg` : `${netNow} W dis`}`;
         stage.querySelector('[data-v="min"]').textContent = `${minPct}%`;
@@ -864,8 +889,8 @@ function labBattery() {
         // Dual track SVG: top = Solar vs Load, bottom = Battery SOC
         const W = 700, padL = 44, padR = 680;
         const pT = 36, pB = 136, sT = 192, sB = 296;
-        const maxW = Math.max(s.loadW * 1.4, ...sc.series.watts, 100);
-        const loadY = pB - (s.loadW / maxW) * (pB - pT);
+        const maxW = Math.max(effLoad * 1.4, ...sc.series.watts, 100);
+        const loadY = pB - (effLoad / maxW) * (pB - pT);
         let pLine = '', pArea = `M${padL} ${pB} `, sLine = '', sArea = `M${padL} ${sB} `;
         for (let i = 0; i < N; i += 2) {
           const px = padL + (i / (N - 1)) * (padR - padL);
@@ -890,7 +915,7 @@ function labBattery() {
             <linearGradient id="lbSocFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${socColor}" stop-opacity="0.32"/><stop offset="100%" stop-color="${socColor}" stop-opacity="0.02"/></linearGradient>
           </defs>
           <rect width="${W}" height="340" fill="#070a12"/>
-          <text x="${padL}" y="19" fill="#cbd5e1" font-size="11.5" font-weight="600">Solar power (gold) vs. Load (${s.loadW} W dashed)</text>
+          <text x="${padL}" y="19" fill="#cbd5e1" font-size="11.5" font-weight="600">Solar power (gold) vs. Load (${isPracLoad ? '? W' : `${effLoad} W`} dashed)</text>
           <rect x="${padL}" y="28" width="${padR - padL}" height="114" rx="8" fill="#0c1220" stroke="rgba(255,255,255,0.1)"/>
           <path d="${pArea}" fill="url(#lbGoldFill)"/>
           <path d="${pLine}" fill="none" stroke="#ffb300" stroke-width="2"/>
@@ -919,8 +944,8 @@ function labBattery() {
           { done: s.siteId === 'a11' && sim.hoursEmpty === 0 && minPct >= 20, title: '2. Survive a 14-Day Night', text: 'Switch to Apollo 11 and size a battery that keeps ≥ 20% reserve through the two-week night.' },
           { done: s.effPct < 80 && sim.hoursEmpty > 0, title: '3. Round-Trip Losses (η²)', text: 'Lower battery efficiency below 80% to observe how round-trip heat losses accelerate depletion.' },
         ]);
-        ctx.setSnap([site.short || site.name, `${s.loadW} W`, `${s.capKwh} kWh`, `${s.effPct}%`, `${minPct}%`]);
-        ctx.setEquation?.(`P_net = ${Math.round(sc.series.watts[s.cursorIdx])} W − ${s.loadW} W = ${netNow >= 0 ? '+' : ''}${netNow} W | Ideal battery needed = ${sc.stats.batteryKWh.toFixed(1)} kWh`);
+        ctx.setSnap([site.short || site.name, isPracLoad ? '?' : `${effLoad} W`, `${s.capKwh} kWh`, `${s.effPct}%`, `${minPct}%`]);
+        ctx.setEquation?.(`P_net = ${Math.round(sc.series.watts[s.cursorIdx])} W − ${isPracLoad ? '?' : effLoad} W = ${netNow >= 0 ? '+' : ''}${netNow} W | Ideal battery needed = ${sc.stats.batteryKWh.toFixed(1)} kWh`);
         ctx.setPrediction?.({ label: 'Ideal battery needed', value: sc.stats.batteryKWh, unit: 'kWh' });
         ctx.setMetrics?.({ siteId: site.id, hoursEmpty: sim.hoursEmpty, minPct, capKwh: s.capKwh, effPct: s.effPct });
       };
@@ -1068,12 +1093,16 @@ function labRocket() {
           scene3d.setPlan(plan, path);
           showPos(s.u);
         }
-        const ve = (9.80665 * s.isp) / 1000;
+        const isPracIsp = !!ctx.practicalSpec;
+        const effIsp = isPracIsp ? ctx.practicalSpec.value : s.isp;
+        const ve = (9.80665 * effIsp) / 1000;
         const propKg = s.dryKg * (Math.exp(plan.landerDv / ve) - 1) * 1.05;
         const wetKg = s.dryKg + propKg;
 
         ctrl.querySelector('[data-o="dry"]').textContent = `${s.dryKg.toLocaleString('en-GB')} kg`;
-        ctrl.querySelector('[data-o="isp"]').textContent = `${s.isp} s`;
+        ctrl.querySelector('[data-o="isp"]').textContent = isPracIsp ? '? (Practical)' : `${s.isp} s`;
+        const ispSlider = ctrl.querySelector('#l5Isp');
+        if (ispSlider) ispSlider.disabled = isPracIsp;
         stage.querySelector('[data-v="days"]').textContent = `${plan.doorToDoorDays < 20 ? plan.doorToDoorDays.toFixed(1) : Math.round(plan.doorToDoorDays)} d`;
         stage.querySelector('[data-v="dv"]').textContent = `${plan.landerDv.toFixed(2)} km/s`;
         stage.querySelector('[data-v="prop"]').textContent = `${Math.round(propKg).toLocaleString('en-GB')} kg`;
@@ -1095,8 +1124,8 @@ function labRocket() {
           { done: s.launchSite === 'shar' && plan.launchGeom.spinBoostKms > 0.4, title: '2. Equatorial Spin Boost', text: 'Switch to Sriharikota (13.7° N) to see how launching closer to the equator adds free velocity.' },
           { done: s.route === 'lowenergy' && plan.doorToDoorDays > 80, title: '3. Maximize Payload Fraction λ', text: 'Compare Direct vs. Phasing vs. Low-Energy to maximize λ = m_dry / m_wet (trades 100+ d flight time).' },
         ]);
-        ctx.setSnap([ROUTES[s.route].label, plan.launchSite.short, `${s.isp}`, `${plan.landerDv.toFixed(2)}`, `${Math.round(propKg)}`]);
-        ctx.setEquation?.(`m_prop = ${s.dryKg} × (exp(${plan.landerDv.toFixed(2)} / ${ve.toFixed(2)}) − 1) × 1.05 = ${Math.round(propKg)} kg | λ = ${lambda.toFixed(3)}`);
+        ctx.setSnap([ROUTES[s.route].label, plan.launchSite.short, isPracIsp ? '?' : `${effIsp}`, `${plan.landerDv.toFixed(2)}`, `${Math.round(propKg)}`]);
+        ctx.setEquation?.(`m_prop = ${s.dryKg} × (exp(${plan.landerDv.toFixed(2)} / ${isPracIsp ? 'v_e' : ve.toFixed(2)}) − 1) × 1.05 = ${Math.round(propKg)} kg | λ = ${lambda.toFixed(3)}`);
         ctx.setPrediction?.({ label: 'Propellant mass', value: propKg, unit: 'kg' });
         ctx.setMetrics?.({ dryKg: s.dryKg, wetKg, spinBoostKms: plan.launchGeom.spinBoostKms, lambda, days: plan.doorToDoorDays });
       };
@@ -1235,6 +1264,8 @@ root.querySelector('[data-tour-btn]').addEventListener('click', () => {
 });
 
 const teacherModal = root.querySelector('[data-teacher-modal]');
+const batchSubs = [];
+let expandedSubIdx = null;
 let closeTeacherModal = () => { teacherModal.hidden = true; };
 function openTeacherModal(preselectLabId = null) {
   const prevFocus = document.activeElement;
@@ -1242,6 +1273,11 @@ function openTeacherModal(preselectLabId = null) {
   let selectedId = targetLab.id;
   let linkTrack = 'hs';
   let linkMode = 'guided';
+  let linkLockTrack = false;
+  let linkNoHints = false;
+  let linkCourse = '';
+  let linkSeed = 'PHYS-101-A';
+  let modalTab = 'setup';
 
   const onKey = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeTeacherModal(); }
@@ -1282,10 +1318,74 @@ function openTeacherModal(preselectLabId = null) {
     }
 
     const lab = LABS.find((l) => l.id === selectedId) || LABS[0];
-    const acad = LAB_ACADEMIC[lab.id];
+    const acad = getAcademicForTrack(lab.id, linkTrack);
     const tMeta = LAB_TEACHER_META[lab.id];
     const m = lab.mission;
-    const shareUrl = buildClassroomUrl(location.href, { labId: lab.id, track: linkTrack, mode: linkMode });
+    const practicalSpec = linkMode === 'practical' ? getPracticalSpec(lab.id, linkSeed) : null;
+    const shareUrl = buildClassroomUrl(location.href, {
+      labId: lab.id,
+      track: linkTrack,
+      mode: linkMode,
+      lockTrack: linkLockTrack,
+      noHints: linkNoHints,
+      course: linkCourse,
+      seed: linkMode === 'practical' ? linkSeed : '',
+    });
+
+    const renderBatchBody = () => {
+      const okCount = batchSubs.filter((s) => s.ok).length;
+      const warnCount = batchSubs.filter((s) => s.ok && !s.checksumValid).length;
+      return `
+        <div class="lb-modal-sec" style="margin-top:0;padding-top:0;border-top:0">
+          <h4>Offline Batch Grader (Canvas / Google Classroom)</h4>
+          <p style="margin:0 0 8px">Drop downloaded student <code>.html</code> lab reports here to grade them locally in your browser. Nothing is uploaded.</p>
+          <label class="lb-dropzone" data-tm-drop>
+            <input type="file" multiple accept=".html,text/html" data-tm-files hidden>
+            <b>Choose or drop student <code>.html</code> reports</b>
+            <span>Supports multiple files from any Lunar Science Lab</span>
+          </label>
+          ${batchSubs.length ? `
+            <div class="lb-batch-bar">
+              <span><b>${okCount}</b> valid report${okCount === 1 ? '' : 's'}${warnCount ? ` · <span style="color:var(--lb-warn-ink)">${warnCount} modified checksum</span>` : ''}</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="lb-btn is-primary" data-tm-gb-csv>${icon('download', 13)} Export Gradebook CSV</button>
+                <button type="button" class="lb-btn" data-tm-gb-clear>Clear</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="lb-nb-table lb-grade-table">
+                <thead><tr><th>Student</th><th>Lab</th><th>Track</th><th>Stars</th><th>Concept</th><th>Trials</th><th>Written</th><th>Score</th><th></th></tr></thead>
+                <tbody>
+                  ${batchSubs.map((sub, idx) => {
+                    if (!sub.ok) return `<tr><td colspan="9" style="color:var(--lb-bad-ink)">${esc(sub.fileName)}: ${esc(sub.error)}</td></tr>`;
+                    const d = sub.data;
+                    const ccTxt = d.conceptCheck ? (d.conceptCheck.correct ? (d.conceptCheck.firstTry ? '✓ 1st' : '✓ retry') : '✗') : '—';
+                    const written = [d.hypothesis, ...(d.postAnswers || []), d.conclusion].filter((x) => String(x || '').trim()).length;
+                    const totW = 2 + (d.postQuestions?.length || 0);
+                    return `<tr>
+                      <td><b>${esc(d.student || 'Unnamed')}</b>${sub.checksumValid ? '' : ' <span title="Report edited after export" style="color:var(--lb-warn-ink)">⚠</span>'}<br><small style="color:var(--lb-ink-3)">${esc(d.course || '—')}</small></td>
+                      <td>${esc(d.labId)}</td>
+                      <td>${esc(d.track === 'college' ? 'AP/Col' : 'HS')}${d.mode === 'practical' ? '·Prac' : ''}</td>
+                      <td>${d.mission ? `${d.mission.stars}/${d.mission.maxStars}` : '—'}</td>
+                      <td>${ccTxt}</td>
+                      <td>${d.trialsCount}${d.protocol?.total ? ` (${d.protocol.done}/${d.protocol.total})` : ''}</td>
+                      <td>${written}/${totW}</td>
+                      <td><input type="text" class="lb-modal-input" data-tm-score="${idx}" value="${esc(sub.rubricScore || '')}" placeholder="/100" style="width:62px;padding:4px 6px;font-size:12px"></td>
+                      <td><button type="button" class="lb-btn" data-tm-exp="${idx}" style="padding:4px 8px;font-size:11px">${expandedSubIdx === idx ? 'Hide' : 'Read'}</button></td>
+                    </tr>
+                    ${expandedSubIdx === idx ? `<tr><td colspan="9" class="lb-grade-detail">
+                      <p><b>Hypothesis:</b> ${esc(d.hypothesis || '—')}</p>
+                      ${(d.postQuestions || []).map((q, qi) => `<p><b>Q${qi + 1}:</b> ${esc(q)}<br><i>Ans:</i> ${esc(d.postAnswers?.[qi] || '—')}</p>`).join('')}
+                      <p><b>Conclusion:</b> ${esc(d.conclusion || '—')}</p>
+                      ${d.practical ? `<p><b>Practical:</b> ${d.practical.pass ? 'PASS' : 'MISS'} — Guessed ${esc(d.practical.guess)} vs Actual ${esc(d.practical.actual)} ${esc(d.practical.unit)}</p>` : ''}
+                      <label style="display:block;margin-top:6px;font-size:11.5px">Teacher Notes: <input type="text" class="lb-modal-input" data-tm-note="${idx}" value="${esc(sub.teacherNotes || '')}" placeholder="Feedback for gradebook CSV..." style="width:100%;margin-top:3px;padding:5px 8px;font-size:12px"></label>
+                    </td></tr>` : ''}`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>` : ''}
+        </div>`;
+    };
 
     teacherModal.innerHTML = `
       <div class="lb-modal" role="dialog" aria-modal="true" aria-label="Teacher Guide">
@@ -1296,6 +1396,11 @@ function openTeacherModal(preselectLabId = null) {
             <button type="button" class="lb-btn" data-tm-close>Close</button>
           </div>
         </div>
+        <div class="lb-tabs" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+          <button type="button" data-tm-tab="setup" class="${modalTab === 'setup' ? 'is-on' : ''}">1. Curriculum &amp; Links</button>
+          <button type="button" data-tm-tab="grade" class="${modalTab === 'grade' ? 'is-on' : ''}">2. Grade Submissions (${batchSubs.length})</button>
+        </div>
+        ${modalTab === 'grade' ? renderBatchBody() : `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <label style="font-size:12.5px;font-weight:600">Lab:</label>
           <select class="lb-modal-input" data-tm-lab style="flex:1;min-width:200px">
@@ -1312,8 +1417,22 @@ function openTeacherModal(preselectLabId = null) {
             <select class="lb-modal-input" data-tm-mode>
               <option value="guided" ${linkMode === 'guided' ? 'selected' : ''}>Guided Inquiry</option>
               <option value="sandbox" ${linkMode === 'sandbox' ? 'selected' : ''}>Sandbox / Demo</option>
+              <option value="practical" ${linkMode === 'practical' ? 'selected' : ''}>Lab Practical (Unknown)</option>
             </select>
+            <input type="text" class="lb-modal-input" data-tm-course value="${esc(linkCourse)}" placeholder="Course (e.g. AP Physics 1)" style="flex:1;min-width:140px">
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12.5px">
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" data-tm-locktrack ${linkLockTrack ? 'checked' : ''}> Lock track</label>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" data-tm-nohints ${linkNoHints ? 'checked' : ''}> Disable hints</label>
+            ${linkMode === 'practical' ? `<label style="display:inline-flex;align-items:center;gap:6px">Section Seed: <input type="text" class="lb-modal-input" data-tm-seed value="${esc(linkSeed)}" style="width:120px;padding:4px 8px;font-size:12px"></label>` : ''}
+          </div>
+          ${linkMode === 'practical' ? (practicalSpec
+            ? `<p style="margin:0 0 8px;font-size:12.5px;color:var(--lb-gold-ink)"><b>Seed Key (${esc(linkSeed)}):</b> ${esc(practicalSpec.label)} = <b>${practicalSpec.value} ${esc(practicalSpec.unit)}</b></p>`
+            : `<p style="margin:0 0 8px;font-size:12.5px;color:var(--lb-ink-3)">All 12 labs support seeded Lab Practical unknowns.</p>`) : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <button type="button" class="lb-btn is-primary" data-tm-copy>Copy Link</button>
+            <button type="button" class="lb-btn" data-tm-lms>Copy LMS Prompt</button>
+            <button type="button" class="lb-btn" data-tm-ws>Print Worksheet</button>
           </div>
           <code style="display:block;font-size:11.5px;word-break:break-all;padding:6px 8px;border-radius:8px;background:var(--lb-surface-2)">${shareUrl}</code>
         </div>
@@ -1344,25 +1463,75 @@ function openTeacherModal(preselectLabId = null) {
             <input type="text" class="lb-modal-input" data-tm-newpass placeholder="New passcode..." style="flex:1;min-width:160px">
             <button type="submit" class="lb-btn">Save Passcode</button>
           </form>
-        </div>
+        </div>`}
       </div>`;
 
     teacherModal.querySelector('[data-tm-close]').addEventListener('click', closeTeacherModal);
     teacherModal.querySelector('[data-tm-lock]').addEventListener('click', () => { lockTeacher(); renderModal(); });
-    teacherModal.querySelector('[data-tm-lab]').focus();
-    teacherModal.querySelector('[data-tm-lab]').addEventListener('change', (e) => { selectedId = e.target.value; renderModal(); });
-    teacherModal.querySelector('[data-tm-track]').addEventListener('change', (e) => { linkTrack = e.target.value; renderModal(); });
-    teacherModal.querySelector('[data-tm-mode]').addEventListener('change', (e) => { linkMode = e.target.value; renderModal(); });
-    teacherModal.querySelector('[data-tm-copy]').addEventListener('click', (e) => {
-      navigator.clipboard?.writeText(shareUrl).catch(() => {});
-      e.target.textContent = 'Copied!';
-      setTimeout(() => { e.target.textContent = 'Copy Link'; }, 1400);
-    });
-    teacherModal.querySelector('[data-tm-chpass]').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const inp = teacherModal.querySelector('[data-tm-newpass]');
-      if (setTeacherCode(inp.value)) { inp.value = ''; inp.placeholder = 'Saved!'; }
-    });
+    teacherModal.querySelectorAll('[data-tm-tab]').forEach((b) => b.addEventListener('click', () => { modalTab = b.dataset.tmTab; renderModal(); }));
+    if (modalTab === 'setup') {
+      teacherModal.querySelector('[data-tm-lab]').focus();
+      teacherModal.querySelector('[data-tm-lab]').addEventListener('change', (e) => { selectedId = e.target.value; renderModal(); });
+      teacherModal.querySelector('[data-tm-track]').addEventListener('change', (e) => { linkTrack = e.target.value; renderModal(); });
+      teacherModal.querySelector('[data-tm-mode]').addEventListener('change', (e) => { linkMode = e.target.value; renderModal(); });
+      teacherModal.querySelector('[data-tm-course]').addEventListener('input', (e) => { linkCourse = e.target.value; });
+      teacherModal.querySelector('[data-tm-course]').addEventListener('change', () => renderModal());
+      teacherModal.querySelector('[data-tm-locktrack]').addEventListener('change', (e) => { linkLockTrack = e.target.checked; renderModal(); });
+      teacherModal.querySelector('[data-tm-nohints]').addEventListener('change', (e) => { linkNoHints = e.target.checked; renderModal(); });
+      teacherModal.querySelector('[data-tm-seed]')?.addEventListener('change', (e) => { linkSeed = e.target.value || 'PHYS-101-A'; renderModal(); });
+      teacherModal.querySelector('[data-tm-copy]').addEventListener('click', (e) => {
+        navigator.clipboard?.writeText(shareUrl).catch(() => {});
+        e.target.textContent = 'Copied!';
+        setTimeout(() => { e.target.textContent = 'Copy Link'; }, 1400);
+      });
+      teacherModal.querySelector('[data-tm-lms]').addEventListener('click', (e) => {
+        const txt = buildLmsPromptText({ lab, acad, track: linkTrack, shareUrl, practicalSpec });
+        navigator.clipboard?.writeText(txt).catch(() => {});
+        e.target.textContent = 'Prompt Copied!';
+        setTimeout(() => { e.target.textContent = 'Copy LMS Prompt'; }, 1400);
+      });
+      teacherModal.querySelector('[data-tm-ws]').addEventListener('click', () => {
+        const html = buildPrintableWorksheetHtml({ lab, acad, track: linkTrack });
+        const w = window.open('', '_blank', 'noopener');
+        if (w) { w.document.write(html); w.document.close(); w.focus(); setTimeout(() => w.print(), 250); }
+        else downloadTextFile(`lunar-lab-${lab.id}-worksheet.html`, html);
+      });
+      teacherModal.querySelector('[data-tm-chpass]').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = teacherModal.querySelector('[data-tm-newpass]');
+        if (setTeacherCode(inp.value)) { inp.value = ''; inp.placeholder = 'Saved!'; }
+      });
+    } else {
+      const ingestFiles = async (fileList) => {
+        for (const f of [...fileList]) {
+          const text = await f.text();
+          const res = parseStudentReportHtml(text);
+          batchSubs.push({ ...res, fileName: f.name, rubricScore: '', teacherNotes: '' });
+        }
+        renderModal();
+      };
+      const dropEl = teacherModal.querySelector('[data-tm-drop]');
+      const fileIn = teacherModal.querySelector('[data-tm-files]');
+      fileIn?.addEventListener('change', (e) => { if (e.target.files?.length) ingestFiles(e.target.files); });
+      dropEl?.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.classList.add('is-over'); });
+      dropEl?.addEventListener('dragleave', () => dropEl.classList.remove('is-over'));
+      dropEl?.addEventListener('drop', (e) => { e.preventDefault(); dropEl.classList.remove('is-over'); if (e.dataTransfer?.files?.length) ingestFiles(e.dataTransfer.files); });
+      teacherModal.querySelector('[data-tm-gb-clear]')?.addEventListener('click', () => { batchSubs.length = 0; expandedSubIdx = null; renderModal(); });
+      teacherModal.querySelector('[data-tm-gb-csv]')?.addEventListener('click', () => {
+        downloadTextFile('lunar-labs-gradebook.csv', buildGradebookCsv(batchSubs.filter((s) => s.ok)), 'text/csv;charset=utf-8');
+      });
+      teacherModal.querySelectorAll('[data-tm-exp]').forEach((b) => b.addEventListener('click', () => {
+        const idx = Number(b.dataset.tmExp);
+        expandedSubIdx = expandedSubIdx === idx ? null : idx;
+        renderModal();
+      }));
+      teacherModal.querySelectorAll('[data-tm-score]').forEach((inp) => inp.addEventListener('input', () => {
+        batchSubs[Number(inp.dataset.tmScore)].rubricScore = inp.value;
+      }));
+      teacherModal.querySelectorAll('[data-tm-note]').forEach((inp) => inp.addEventListener('input', () => {
+        batchSubs[Number(inp.dataset.tmNote)].teacherNotes = inp.value;
+      }));
+    }
   };
 
   teacherModal.hidden = false;
@@ -1393,9 +1562,11 @@ function openCatalog() {
           <button type="button" data-f="orbital" class="${catFilter === 'orbital' ? 'is-on' : ''}">Orbital &amp; Gravity</button>
           <button type="button" data-f="surface" class="${catFilter === 'surface' ? 'is-on' : ''}">Surface &amp; ISRU</button>
         </div>
+        <label class="lb-chip" style="cursor:pointer" title="Load a previously downloaded .html report to resume your work"><input type="file" accept=".html,text/html" data-load-draft hidden>Load Saved .html</label>
         <button type="button" class="lb-chip" data-clear-all title="Clear all student progress and notebooks on this device">New Class Reset</button>
       </div>
     </div>
+    <div class="lb-predict-res is-bad" data-cat-draft-err hidden style="margin:0 0 12px"></div>
     <div class="lb-grid">${list.map((l) => `
       <button type="button" class="lb-card" data-lab="${l.id}">
         <div class="lb-card-thumb">${l.thumb}<span class="lb-card-lvl">${l.level}</span></div>
@@ -1409,6 +1580,27 @@ function openCatalog() {
     </div>`;
   catalogEl.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { catFilter = b.dataset.f; openCatalog(); }));
   catalogEl.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', () => { location.hash = `lab=${b.dataset.lab}`; }));
+  catalogEl.querySelector('[data-load-draft]')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const res = parseStudentReportHtml(await file.text());
+    const errEl = catalogEl.querySelector('[data-cat-draft-err]');
+    const restored = res.ok ? restoreSubmissionDraft(res) : { ok: false, error: res.error };
+    if (!restored.ok) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = restored.error; }
+      return;
+    }
+    const d = restored.data;
+    const warn = restored.checksumValid ? '' : ' (note: report checksum did not match — file was edited after export)';
+    openLab(d.labId, {
+      track: d.track,
+      mode: d.mode,
+      seed: d.seed || '',
+      activeTab: 'report',
+      draftBanner: `Loaded saved report for ${d.student || 'Student'} (${d.trialsCount ?? 0} trials)${warn}.`,
+    });
+  });
   catalogEl.querySelector('[data-clear-all]')?.addEventListener('click', () => {
     const hasWork = Object.keys(notebookByLab).some((k) => notebookByLab[k]?.length) || Object.keys(notesByLab).length > 0;
     if (hasWork && !window.confirm('Clear all student progress, notebooks, and reports across all 12 labs on this device?')) return;
@@ -1433,7 +1625,38 @@ function parseHash() {
     labId: parts.lab || '',
     track: parts.track === 'college' ? 'college' : parts.track === 'hs' ? 'hs' : '',
     sandbox: parts.mode === 'sandbox',
+    mode: parts.mode === 'sandbox' ? 'sandbox' : parts.mode === 'practical' ? 'practical' : 'guided',
+    lockTrack: parts.lockTrack === '1',
+    noHints: parts.noHints === '1',
+    course: parts.course || '',
+    seed: parts.seed || '',
   };
+}
+
+function restoreSubmissionDraft(parsed, { expectedLabId = null } = {}) {
+  const d = parsed?.data;
+  if (!parsed?.ok || !d?.labId) return { ok: false, error: parsed?.error || 'Invalid report file.' };
+  if (!LABS.some((l) => l.id === d.labId)) return { ok: false, error: `Unknown lab "${d.labId}" in saved report.` };
+  if (expectedLabId && d.labId !== expectedLabId) {
+    return { ok: false, error: `This report is for "${d.labTitle || d.labId}", not the current lab. Load it from All Labs instead.` };
+  }
+  notesByLab[d.labId] = {
+    student: d.student || '',
+    course: d.course || '',
+    hypothesis: d.hypothesis || '',
+    conclusion: d.conclusion || '',
+    postAnswers: Array.isArray(d.postAnswers) ? [...d.postAnswers] : [],
+    predResultText: d.predResult || '',
+    predAttempts: 0,
+    ccPick: Number.isInteger(d.conceptCheck?.picked) ? d.conceptCheck.picked : null,
+    ccFirstTry: d.conceptCheck?.firstTry ?? null,
+    practicalResult: d.practical || null,
+    plot: d.plot || null,
+  };
+  notebookByLab[d.labId] = Array.isArray(d.recorded) ? d.recorded.map((r) => [...r]) : [];
+  saveStore('lsp.labs.notes', notesByLab);
+  saveStore('lsp.labs.notebook', notebookByLab);
+  return { ok: true, data: d, checksumValid: parsed.checksumValid };
 }
 
 function openLab(id, opts = {}) {
@@ -1443,10 +1666,30 @@ function openLab(id, opts = {}) {
   activeLab = lab;
 
   let track = opts.track || (lab.level?.includes('College') ? 'college' : 'hs');
-  let sandboxMode = !!opts.sandbox;
+  let sandboxMode = !!opts.sandbox || opts.mode === 'sandbox';
+  const mode = opts.mode || (sandboxMode ? 'sandbox' : 'guided');
+  const lockTrack = !!opts.lockTrack;
+  const noHints = !!opts.noHints || mode === 'practical';
+  const seed = opts.seed || '';
+  const practicalSpec = mode === 'practical' ? getPracticalSpec(lab.id, seed || 'default') : null;
+
+  if (practicalSpec) {
+    if (lab.id === 'gravity') lab.state.body = 'mystery';
+    if (lab.id === 'rover') lab.state.soil = 'unknown';
+    if (lab.id === 'isru') lab.state.unknownIce = true;
+  }
+
   const syncHash = () => {
-    const next = `#lab=${lab.id}&track=${track}${sandboxMode ? '&mode=sandbox' : ''}`;
-    if (location.hash !== next) history.replaceState(null, '', next);
+    const next = buildClassroomUrl(location.href, {
+      labId: lab.id,
+      track,
+      mode: sandboxMode ? 'sandbox' : mode,
+      lockTrack,
+      noHints,
+      course: opts.course || '',
+      seed: mode === 'practical' ? seed : '',
+    }).split('#')[1];
+    if (location.hash !== `#${next}`) history.replaceState(null, '', `#${next}`);
   };
   syncHash();
 
@@ -1457,20 +1700,22 @@ function openLab(id, opts = {}) {
   const stageCard = root.querySelector('[data-stage-card]');
   const ctrlCard = root.querySelector('[data-ctrl-card]');
 
-  const acad = LAB_ACADEMIC[lab.id];
+  let acad = getAcademicForTrack(lab.id, track);
   const note = notesByLab[lab.id] || { student: '', course: '', hypothesis: '', conclusion: '', postAnswers: [] };
   if (!Array.isArray(note.postAnswers)) note.postAnswers = [];
+  if (opts.course && !note.course) note.course = opts.course;
   notesByLab[lab.id] = note;
   const saveNote = () => saveStore('lsp.labs.notes', notesByLab);
 
-  let activeTab = 'investigate';
+  let activeTab = opts.activeTab || 'investigate';
   let blindMode = false;
-  let sensorNoise = track === 'college';
+  let sensorNoise = track === 'college' || mode === 'practical';
   let noiseFactor = 1;
   let predResultText = note.predResultText || '';
   let predAttempts = Number(note.predAttempts) || 0;
   let ccPick = Number.isInteger(note.ccPick) ? note.ccPick : null;
   let ccFirstTry = note.ccFirstTry ?? null;
+  let practicalResult = note.practicalResult || null;
 
   const rollNoise = () => { noiseFactor = sensorNoise ? 1 + (Math.random() * 0.04 - 0.02) : 1; };
   rollNoise();
@@ -1478,13 +1723,13 @@ function openLab(id, opts = {}) {
   stageCard.innerHTML = `
     <div class="lb-head">
       <div>
-        <h2>${lab.title}</h2>
+        <h2>${lab.title}${practicalSpec ? ' <span class="lb-prac-pill">Lab Practical</span>' : ''}</h2>
         <div class="lb-track-bar">
           <div class="lb-pill-seg" role="group" aria-label="Classroom track">
-            <button type="button" data-track="hs" class="${track === 'hs' ? 'is-on' : ''}">High School</button>
-            <button type="button" data-track="college" class="${track === 'college' ? 'is-on' : ''}">AP / College</button>
+            <button type="button" data-track="hs" class="${track === 'hs' ? 'is-on' : ''}" ${lockTrack ? 'disabled title="Track locked by teacher link"' : ''}>High School</button>
+            <button type="button" data-track="college" class="${track === 'college' ? 'is-on' : ''}" ${lockTrack ? 'disabled title="Track locked by teacher link"' : ''}>AP / College</button>
           </div>
-          <button type="button" class="lb-chip ${sandboxMode ? 'is-active' : ''}" data-sandbox-btn title="Unlock all controls for live classroom demo">${sandboxMode ? 'Sandbox ON' : 'Sandbox / Demo'}</button>
+          ${mode !== 'practical' ? `<button type="button" class="lb-chip ${sandboxMode ? 'is-active' : ''}" data-sandbox-btn title="Unlock all controls for live classroom demo">${sandboxMode ? 'Sandbox ON' : 'Sandbox / Demo'}</button>` : `<span class="lb-chip is-active">Seed: ${esc(seed || 'default')}</span>`}
         </div>
       </div>
       <div class="lb-head-acts">
@@ -1494,7 +1739,7 @@ function openLab(id, opts = {}) {
     </div>
     <div class="lb-sensor-bar">
       <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-        <input type="checkbox" data-noise ${sensorNoise ? 'checked' : ''}> Lab Sensors (±2% noise)
+        <input type="checkbox" data-noise ${sensorNoise ? 'checked' : ''} ${mode === 'practical' ? 'disabled title="Sensor noise required in Lab Practical mode"' : ''}> Lab Sensors (±2% noise)
       </label>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span class="lb-blind-badge" data-blind-badge hidden>Blind Mode ON — readouts masked</span>
@@ -1518,11 +1763,31 @@ function openLab(id, opts = {}) {
       <button type="button" role="tab" data-tab="report" aria-selected="false">4. Report</button>
     </div>
     <div data-right-tab="investigate">
+      <details class="lb-prelab" ${!note.hypothesis ? 'open' : ''}>
+        <summary>Pre-Lab: Name &amp; Hypothesis <span data-prelab-badge></span></summary>
+        <div class="lb-nb-fields" style="margin-top:8px">
+          <div class="lb-nb-meta">
+            <div><label>Student Name</label><input type="text" data-n="student" placeholder="Name" value="${esc(note.student || '')}"></div>
+            <div><label>Course / Period</label><input type="text" data-n="course" placeholder="Physics / Astro 101" value="${esc(note.course || '')}"></div>
+          </div>
+          <div><label>Hypothesis (Write before collecting data)</label><textarea rows="2" data-n="hypothesis" placeholder="If [independent variable] increases, then [dependent variable] will... because...">${esc(note.hypothesis || '')}</textarea></div>
+        </div>
+      </details>
       ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
       <div class="lb-controls" data-ctrls></div>
+      <div class="lb-proto" data-proto></div>
       ${lab.mission ? '' : '<div class="lb-challenges" data-challenges></div>'}
     </div>
     <div data-right-tab="check" hidden>
+      ${practicalSpec ? `<div class="lb-exp-part lb-prac-box">
+        <h4>Lab Practical · Unknown Parameter</h4>
+        <p>${esc(practicalSpec.hint)}</p>
+        <div class="lb-predict-row">
+          <input type="number" step="any" placeholder="Enter deduced ${esc(practicalSpec.label)} (${esc(practicalSpec.unit)})" data-prac-in value="${practicalResult?.guess ?? ''}">
+          <button type="button" class="lb-btn is-primary" data-prac-btn>Submit Practical</button>
+        </div>
+        <div class="lb-predict-res" data-prac-res aria-live="polite" ${practicalResult ? '' : 'hidden'}>${practicalResult ? `Submitted <b>${practicalResult.guess} ${esc(practicalSpec.unit)}</b> — <b>${practicalResult.pass ? 'PASS' : 'Outside tolerance'}</b>` : ''}</div>
+      </div>` : ''}
       <div class="lb-exp-part">
         <h4>Quantitative Prediction Gate</h4>
         <p data-track-check-tip></p>
@@ -1551,6 +1816,10 @@ function openLab(id, opts = {}) {
     </div>
     <div data-right-tab="report" hidden>
       <div class="lb-exp-part">
+        <h4>Report Readiness</h4>
+        <div class="lb-ready" data-ready></div>
+      </div>
+      <div class="lb-exp-part">
         <h4>Student Lab Report</h4>
         <div class="lb-nb-fields" style="margin-top:0">
           <div class="lb-nb-meta">
@@ -1561,8 +1830,9 @@ function openLab(id, opts = {}) {
         </div>
       </div>
       ${acad?.postLab?.length ? `<div class="lb-exp-part">
-        <h4>Post-Lab Analysis Questions</h4>
-        <div class="lb-postlab-list">${acad.postLab.map((q, i) => `
+        <h4>Post-Lab Analysis Questions (${track === 'college' ? 'AP / College' : 'High School'})</h4>
+        <p class="lb-cer-tip" data-cer-tip>${esc(acad.cerTip)}</p>
+        <div class="lb-postlab-list" data-postlab-list>${acad.postLab.map((q, i) => `
           <div class="lb-postlab-q">
             <label for="pl-${lab.id}-${i}">${i + 1}. ${q}</label>
             <textarea id="pl-${lab.id}-${i}" rows="2" data-pl="${i}" placeholder="Write your explanation using evidence from your trials...">${esc(note.postAnswers[i] || '')}</textarea>
@@ -1576,9 +1846,11 @@ function openLab(id, opts = {}) {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button type="button" class="lb-btn is-primary" data-a="html">${icon('download', 14)} Download .html Report</button>
+          <label class="lb-btn" style="cursor:pointer" title="Resume from a previously downloaded .html report"><input type="file" accept=".html,text/html" data-a="load-html" hidden>Load Saved .html</label>
           <button type="button" class="lb-btn" data-a="print">${icon('print', 14)} Print / Save PDF</button>
           <button type="button" class="lb-btn" data-a="csv">${icon('download', 14)} Model Sweep CSV</button>
         </div>
+        <div class="lb-predict-res ${opts.draftBanner ? 'is-ok' : ''}" data-draft-res aria-live="polite" ${opts.draftBanner ? '' : 'hidden'}>${esc(opts.draftBanner || '')}</div>
       </div>
     </div>`;
 
@@ -1625,17 +1897,56 @@ function openLab(id, opts = {}) {
       p.hidden = p.dataset.rightTab !== next;
     });
   };
+  if (activeTab !== 'investigate') switchTab(activeTab);
+
+  ctrlCard.querySelector('[data-prac-btn]')?.addEventListener('click', () => {
+    const inp = ctrlCard.querySelector('[data-prac-in]');
+    const resEl = ctrlCard.querySelector('[data-prac-res]');
+    if (recorded.length < 3) {
+      if (resEl) {
+        resEl.hidden = false;
+        resEl.className = 'lb-predict-res is-warn';
+        resEl.textContent = `Log at least 3 trials in your Lab Notebook (${recorded.length}/3 logged) before submitting your practical deduction.`;
+      }
+      return;
+    }
+    const guess = Number(inp?.value);
+    if (!Number.isFinite(guess) || inp.value.trim() === '' || !practicalSpec) return;
+    const r = checkPracticalGuess(practicalSpec, guess);
+    practicalResult = { ...r, unit: practicalSpec.unit, label: practicalSpec.label };
+    note.practicalResult = practicalResult;
+    saveNote();
+    if (resEl) {
+      resEl.hidden = false;
+      resEl.className = `lb-predict-res ${r.pass ? 'is-ok' : 'is-bad'}`;
+      resEl.innerHTML = `Submitted <b>${r.guess} ${esc(practicalSpec.unit)}</b> — <b>${r.pass ? 'PASS (within tolerance!)' : 'Outside tolerance — re-check your measurements and fit.'}</b>`;
+    }
+    renderReady();
+  });
 
   ctrlCard.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   stageCard.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', () => {
+    if (lockTrack) return;
     track = b.dataset.track;
+    acad = getAcademicForTrack(lab.id, track);
     stageCard.querySelectorAll('[data-track]').forEach((x) => x.classList.toggle('is-on', x === b));
-    sensorNoise = track === 'college';
+    sensorNoise = track === 'college' || mode === 'practical';
     const noiseCb = stageCard.querySelector('[data-noise]');
     if (noiseCb) noiseCb.checked = sensorNoise;
+    const cerEl = ctrlCard.querySelector('[data-cer-tip]');
+    if (cerEl && acad) cerEl.textContent = acad.cerTip;
+    const postHeading = ctrlCard.querySelector('[data-right-tab="report"] h4 + .lb-cer-tip')?.previousElementSibling;
+    if (postHeading) postHeading.textContent = `Post-Lab Analysis Questions (${track === 'college' ? 'AP / College' : 'High School'})`;
+    const plList = ctrlCard.querySelector('[data-postlab-list]');
+    if (plList && acad?.postLab) {
+      plList.querySelectorAll('label').forEach((lbl, i) => {
+        if (acad.postLab[i]) lbl.textContent = `${i + 1}. ${acad.postLab[i]}`;
+      });
+    }
     rollNoise();
     rebindLab();
     syncTrackTips();
+    renderNb();
     syncHash();
   }));
 
@@ -1669,6 +1980,7 @@ function openLab(id, opts = {}) {
   };
 
   stageCard.querySelector('[data-noise]').addEventListener('change', (e) => {
+    if (mode === 'practical') { e.target.checked = true; return; }
     sensorNoise = e.target.checked;
     rollNoise();
     rebindLab();
@@ -1724,27 +2036,90 @@ function openLab(id, opts = {}) {
     predRes.innerHTML = `Predicted <b>${guess} ${predTarget.unit}</b> vs. Actual <b>${actual.toFixed(2)} ${predTarget.unit}</b> — <b>${pctErr.toFixed(1)}% error</b> (${ok ? 'Within 5% tolerance!' : 'Check your equation substitution and try again.'})`;
   });
 
-  ctrlCard.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('input', () => { note[inp.dataset.n] = inp.value; saveNote(); }));
+  const syncPreLabBadge = () => {
+    const b = ctrlCard.querySelector('[data-prelab-badge]');
+    if (b) b.textContent = note.hypothesis?.trim() ? '✓ Saved' : 'Write before testing';
+  };
+  syncPreLabBadge();
+
+  ctrlCard.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('input', () => {
+    const k = inp.dataset.n;
+    note[k] = inp.value;
+    ctrlCard.querySelectorAll(`[data-n="${k}"]`).forEach((other) => { if (other !== inp) other.value = inp.value; });
+    saveNote();
+    syncPreLabBadge();
+    renderReady();
+  }));
   ctrlCard.querySelectorAll('[data-pl]').forEach((inp) => inp.addEventListener('input', () => {
     note.postAnswers[Number(inp.dataset.pl)] = inp.value;
     saveNote();
+    renderReady();
   }));
 
   let currentSnap = [];
   let [plotX, plotY] = Array.isArray(lab.defaultPlot) ? lab.defaultPlot : [0, Math.max(1, lab.notebookCols.length - 1)];
   let fitType = 'linear';
+  let xTransform = 'raw';
+  let yTransform = 'raw';
+  if (note.plot) {
+    if (Number.isInteger(note.plot.xCol)) plotX = note.plot.xCol;
+    if (Number.isInteger(note.plot.yCol)) plotY = note.plot.yCol;
+    if (note.plot.fitType) fitType = note.plot.fitType;
+    if (note.plot.xTransform) xTransform = note.plot.xTransform;
+    if (note.plot.yTransform) yTransform = note.plot.yTransform;
+  }
   const recorded = Array.isArray(notebookByLab[lab.id]) ? notebookByLab[lab.id] : [];
   notebookByLab[lab.id] = recorded;
+
+  const protoEl = ctrlCard.querySelector('[data-proto]');
+  const getProtoStatus = () => {
+    const list = acad?.protocol || [];
+    const results = list.map((p) => ({ ...p, done: p.check(recorded) }));
+    return { results, done: results.filter((r) => r.done).length, total: results.length };
+  };
+  const renderProto = () => {
+    if (!protoEl) return;
+    const { results, done, total } = getProtoStatus();
+    if (!total) { protoEl.innerHTML = ''; return; }
+    protoEl.innerHTML = `
+      <div class="lb-challenges-hd"><span>Investigation Protocol</span><span>${done} / ${total} logged</span></div>
+      ${results.map((r) => `<div class="lb-proto-item ${r.done ? 'is-done' : ''}">${icon(r.done ? 'check' : 'plus', 13)} <span>${esc(r.label)}</span></div>`).join('')}`;
+  };
+
+  function renderReady() {
+    const readyEl = ctrlCard.querySelector('[data-ready]');
+    if (!readyEl) return;
+    const proto = getProtoStatus();
+    const mDone = !!practicalSpec || !lab.mission || missionDone(lab.id);
+    const plNeed = acad?.postLab?.length || 0;
+    const plHave = (note.postAnswers || []).filter((x) => String(x || '').trim()).length;
+    const items = [
+      { ok: !!note.student?.trim(), label: 'Student name' },
+      { ok: !!note.hypothesis?.trim(), label: 'Pre-lab hypothesis' },
+      { ok: mDone, label: lab.mission ? 'Mission completed' : 'Challenges' },
+      { ok: recorded.length >= 3 && (!proto.total || proto.done === proto.total), label: `Trials (${recorded.length}${proto.total ? ` · ${proto.done}/${proto.total} protocol` : ''})` },
+      { ok: !acad?.conceptCheck || ccPick != null, label: 'Concept Check' },
+      { ok: plHave >= plNeed, label: `Post-Lab (${plHave}/${plNeed})` },
+      { ok: !!note.conclusion?.trim(), label: 'Conclusion' },
+    ];
+    if (practicalSpec) items.push({ ok: !!practicalResult, label: 'Practical submitted' });
+    const doneN = items.filter((x) => x.ok).length;
+    readyEl.innerHTML = `
+      <div class="lb-ready-hd"><span>${doneN} / ${items.length} sections ready</span></div>
+      <div class="lb-ready-grid">${items.map((x) => `<span class="lb-ready-pill ${x.ok ? 'is-ok' : ''}">${x.ok ? '✓' : '○'} ${esc(x.label)}</span>`).join('')}</div>`;
+  }
 
   const renderNb = () => {
     const tc = ctrlCard.querySelector('[data-trial-count]');
     if (tc) tc.textContent = String(recorded.length);
+    const repStats = track === 'college' ? computeReplicateStats(lab.notebookCols, recorded, plotX, plotY) : [];
+    const txOpts = [['raw', 'Raw'], ['sq', 'x²'], ['ln', 'ln(x)'], ['inv3', '1/x³'], ['pow4', 'x⁴']];
     nbEl.innerHTML = `
       <div class="lb-nb-head">
         <h3>Lab Notebook · ${recorded.length} ${recorded.length === 1 ? 'trial' : 'trials'}</h3>
         <div class="lb-nb-acts">
           <button type="button" class="lb-btn is-ok" data-a="record">${icon('plus', 14)} Log Trial</button>
-          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-csv">CSV</button><button type="button" class="lb-btn" data-a="nb-clear">Clear</button>' : ''}
+          ${recorded.length ? '<button type="button" class="lb-btn" data-a="nb-tsv">Copy TSV</button><button type="button" class="lb-btn" data-a="nb-csv">CSV</button><button type="button" class="lb-btn" data-a="nb-clear">Clear</button>' : ''}
         </div>
       </div>
       ${recorded.length ? `<table class="lb-nb-table"><thead><tr>${lab.notebookCols.map((c) => `<th>${esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>${recorded.map((r, ri) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}<td><button type="button" class="lb-nb-del" data-del-row="${ri}" aria-label="Delete trial ${ri + 1}">×</button></td></tr>`).join('')}</tbody></table>
@@ -1756,14 +2131,22 @@ function openLab(id, opts = {}) {
               <option value="linear" ${fitType === 'linear' ? 'selected' : ''}>Linear (y = mx + b)</option>
               <option value="quadratic" ${fitType === 'quadratic' ? 'selected' : ''}>Quadratic (y = ax² + bx + c)</option>
               <option value="power" ${fitType === 'power' ? 'selected' : ''}>Power Law (y = a·x^k)</option>
+              <option value="exponential" ${fitType === 'exponential' ? 'selected' : ''}>Exponential (y = a·e^(bx))</option>
             </select>
           </div>
-          ${renderScatterPlot(lab.notebookCols, recorded, plotX, plotY, fitType)}
+          ${track === 'college' ? `<div class="lb-plot-ctrl">
+            <span>Linearize X:</span><select data-tx>${txOpts.map(([k, lbl]) => `<option value="${k}" ${xTransform === k ? 'selected' : ''}>${lbl}</option>`).join('')}</select>
+            <span>Y:</span><select data-ty>${txOpts.map(([k, lbl]) => `<option value="${k}" ${yTransform === k ? 'selected' : ''}>${lbl.replace(/x/g, 'y')}</option>`).join('')}</select>
+          </div>` : ''}
+          ${renderScatterPlot(lab.notebookCols, recorded, plotX, plotY, fitType, { xTransform: track === 'college' ? xTransform : 'raw', yTransform: track === 'college' ? yTransform : 'raw' })}
+          ${repStats.length ? `<div class="lb-rep-stats"><b>Replicate Mean ± SD (${esc(lab.notebookCols[plotX])} → ${esc(lab.notebookCols[plotY])}):</b> ${repStats.map((r) => `<span>${esc(r.xLabel)} (n=${r.n}): ${r.mean.toFixed(2)} ± ${r.sd.toFixed(2)}</span>`).join(' · ')}</div>` : ''}
         </div>` : '<p style="margin:8px 0 0;font-size:12.5px;color:var(--lb-ink-3)">Use <b>+ Log Trial</b> above the simulation to capture measurements as you vary an independent parameter.</p>'}`;
 
     nbEl.querySelector('[data-px]')?.addEventListener('change', (e) => { plotX = Number(e.target.value); renderNb(); });
     nbEl.querySelector('[data-py]')?.addEventListener('change', (e) => { plotY = Number(e.target.value); renderNb(); });
     nbEl.querySelector('[data-pfit]')?.addEventListener('change', (e) => { fitType = e.target.value; renderNb(); });
+    nbEl.querySelector('[data-tx]')?.addEventListener('change', (e) => { xTransform = e.target.value; renderNb(); });
+    nbEl.querySelector('[data-ty]')?.addEventListener('change', (e) => { yTransform = e.target.value; renderNb(); });
     nbEl.querySelector('[data-a="record"]')?.addEventListener('click', recordCurrentRun);
     nbEl.querySelectorAll('[data-del-row]').forEach((b) => b.addEventListener('click', () => {
       recorded.splice(Number(b.dataset.delRow), 1);
@@ -1775,7 +2158,14 @@ function openLab(id, opts = {}) {
       saveStore('lsp.labs.notebook', notebookByLab);
       renderNb();
     });
+    nbEl.querySelector('[data-a="nb-tsv"]')?.addEventListener('click', (e) => {
+      navigator.clipboard?.writeText(rowsToTsv(lab.notebookCols, recorded)).catch(() => {});
+      e.target.textContent = 'Copied TSV!';
+      setTimeout(() => { e.target.textContent = 'Copy TSV'; }, 1400);
+    });
     nbEl.querySelector('[data-a="nb-csv"]')?.addEventListener('click', () => downloadCsv(`lunar-lab-${lab.id}-notebook.csv`, [lab.notebookCols, ...recorded]));
+    renderProto();
+    renderReady();
   };
 
   const noiseSet = new Set(Array.isArray(lab.noiseCols) ? lab.noiseCols : [lab.notebookCols.length - 1]);
@@ -1818,6 +2208,7 @@ function openLab(id, opts = {}) {
 
   let mission = null;
   const labCtx = {
+    practicalSpec,
     setChallenges,
     setSnap: (row) => { currentSnap = row; jitterLiveReadouts(); },
     setEquation: (txt) => { if (liveEqEl) liveEqEl.textContent = txt; },
@@ -1844,6 +2235,9 @@ function openLab(id, opts = {}) {
     ctrlEl,
     stageEl,
     sandboxMode,
+    practicalMode: !!practicalSpec,
+    noHints,
+    onProgress: () => renderReady(),
     relaunch: (partial) => { Object.assign(lab.state, partial); rebindLab(); },
   }) : null;
 
@@ -1852,7 +2246,7 @@ function openLab(id, opts = {}) {
   mission?.refreshGates();
   lab.bind(stageEl, ctrlEl, labCtx);
 
-  sandboxBtn.addEventListener('click', () => {
+  sandboxBtn?.addEventListener('click', () => {
     sandboxMode = !sandboxMode;
     sandboxBtn.classList.toggle('is-active', sandboxMode);
     sandboxBtn.textContent = sandboxMode ? 'Sandbox ON' : 'Sandbox / Demo';
@@ -1862,6 +2256,11 @@ function openLab(id, opts = {}) {
 
   stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => {
     lab.reset();
+    if (practicalSpec) {
+      if (lab.id === 'gravity') lab.state.body = 'mystery';
+      if (lab.id === 'rover') lab.state.soil = 'unknown';
+      if (lab.id === 'isru') lab.state.unknownIce = true;
+    }
     rebindLab();
   });
 
@@ -1876,10 +2275,11 @@ function openLab(id, opts = {}) {
     solved.clear();
     saveStore('lsp.labs.solved', Object.fromEntries([...solvedByLab.entries()].map(([k, v]) => [k, [...v]])));
     lab.reset();
-    openLab(lab.id, { track, sandbox: sandboxMode });
+    openLab(lab.id, { ...opts, track, sandbox: sandboxMode });
   });
 
   ctrlCard.querySelector('[data-a="html"]').addEventListener('click', () => {
+    const proto = getProtoStatus();
     const html = buildStudentReportHtml({
       lab,
       acad,
@@ -1889,13 +2289,53 @@ function openLab(id, opts = {}) {
       plotX,
       plotY,
       fitType,
+      xTransform: track === 'college' ? xTransform : 'raw',
+      yTransform: track === 'college' ? yTransform : 'raw',
       missionProg: lab.mission ? missionProgress(lab.id) : null,
       predResult: predResultText,
       ccPick,
       ccFirstTry,
+      protocolDone: proto.done,
+      protocolTotal: proto.total,
+      practicalResult,
+      mode,
+      seed,
     });
     const slug = (note.student || 'student').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'student';
     downloadTextFile(`lunar-lab-${lab.id}-${slug}.html`, html);
+  });
+
+  ctrlCard.querySelector('[data-a="load-html"]')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const resEl = ctrlCard.querySelector('[data-draft-res]');
+    const parsed = parseStudentReportHtml(await file.text());
+    if (!parsed.ok) {
+      if (resEl) { resEl.hidden = false; resEl.className = 'lb-predict-res is-bad'; resEl.textContent = parsed.error; }
+      return;
+    }
+    if (parsed.data.labId !== lab.id) {
+      if (resEl) { resEl.hidden = false; resEl.className = 'lb-predict-res is-bad'; resEl.textContent = `This report is for "${parsed.data.labTitle || parsed.data.labId}", not "${lab.title}". Load it from All Labs instead.`; }
+      return;
+    }
+    const hasWork = recorded.length > 0 || note.student || note.hypothesis || note.conclusion || note.postAnswers?.some(Boolean);
+    if (hasWork && !window.confirm('Replace current lab notes and trials with the saved .html report?')) return;
+    const restored = restoreSubmissionDraft(parsed, { expectedLabId: lab.id });
+    if (!restored.ok) {
+      if (resEl) { resEl.hidden = false; resEl.className = 'lb-predict-res is-bad'; resEl.textContent = restored.error; }
+      return;
+    }
+    const d = restored.data;
+    const warn = restored.checksumValid ? '' : ' (note: report checksum did not match — file was edited after export)';
+    openLab(lab.id, {
+      ...opts,
+      track: lockTrack ? track : (d.track || track),
+      mode: opts.mode || d.mode || mode,
+      seed: opts.seed || d.seed || seed,
+      activeTab: 'report',
+      draftBanner: `Loaded saved report for ${d.student || 'Student'} (${d.trialsCount ?? 0} trials)${warn}.`,
+    });
   });
 
   ctrlCard.querySelector('[data-a="print"]').addEventListener('click', () => {
@@ -1908,8 +2348,8 @@ function openLab(id, opts = {}) {
 
 allLabsBtn.addEventListener('click', openCatalog);
 function route() {
-  const { labId, track, sandbox } = parseHash();
-  if (labId && LABS.some((l) => l.id === labId)) openLab(labId, { track, sandbox });
+  const parsed = parseHash();
+  if (parsed.labId && LABS.some((l) => l.id === parsed.labId)) openLab(parsed.labId, parsed);
   else openCatalog();
 }
 window.addEventListener('hashchange', route);

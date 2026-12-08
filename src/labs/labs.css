@@ -545,3 +545,69 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .lb-controls.lb-locked { display: none; }
 .lb-card-mission { color: var(--lb-gold-ink); }
 .lb-stars { color: var(--lb-gold-ink); letter-spacing: 1px; }
+
+/* ---- Classroom Workflow, Pre-Lab, Protocol, Readiness & Batch Grader ---- */
+.lb-prelab {
+  margin-bottom: 14px; padding: 10px 12px; border-radius: 14px;
+  background: var(--lb-surface-2); border: 1px solid var(--lb-line);
+}
+.lb-prelab summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+  font: 700 12px var(--lb-font); text-transform: uppercase; letter-spacing: .04em; color: var(--lb-accent);
+}
+.lb-prelab summary::-webkit-details-marker { display: none; }
+.lb-prelab summary span { font: 600 11px var(--lb-font); text-transform: none; letter-spacing: 0; color: var(--lb-ink-3); }
+
+.lb-proto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--lb-line); display: grid; gap: 6px; }
+.lb-proto-item {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 10px;
+  background: var(--lb-surface-2); border: 1px solid var(--lb-line);
+  font: 500 12px/1.35 var(--lb-font); color: var(--lb-ink-2);
+}
+.lb-proto-item.is-done {
+  background: rgba(48, 209, 88, 0.12); border-color: rgba(48, 209, 88, 0.4); color: var(--lb-ok-ink);
+}
+
+.lb-ready-hd { font: 650 12px var(--lb-font); color: var(--lb-ink-2); margin-bottom: 7px; }
+.lb-ready-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.lb-ready-pill {
+  padding: 4px 9px; border-radius: 999px; font: 600 11px var(--lb-font);
+  background: var(--lb-surface); border: 1px solid var(--lb-line-strong); color: var(--lb-ink-3);
+}
+.lb-ready-pill.is-ok {
+  background: rgba(48, 209, 88, 0.14); border-color: rgba(48, 209, 88, 0.45); color: var(--lb-ok-ink);
+}
+
+.lb-cer-tip { font: 500 12px/1.4 var(--lb-font) !important; color: var(--lb-ink-3) !important; margin-bottom: 6px !important; }
+.lb-rep-stats {
+  margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+  background: var(--lb-surface); border: 1px solid var(--lb-line);
+  font: 500 11.5px/1.45 var(--lb-mono); color: var(--lb-ink-2);
+}
+
+.lb-prac-pill {
+  display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
+  font: 700 11px var(--lb-font); letter-spacing: .04em; text-transform: uppercase;
+  background: rgba(255, 179, 0, 0.18); border: 1px solid rgba(255, 179, 0, 0.45); color: var(--lb-gold-ink);
+}
+.lb-prac-box { border-color: rgba(255, 179, 0, 0.45); }
+
+.lb-dropzone {
+  display: grid; place-items: center; gap: 4px; text-align: center; padding: 18px 14px;
+  border-radius: 14px; border: 2px dashed var(--lb-line-strong); background: var(--lb-surface-2);
+  cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.lb-dropzone:hover, .lb-dropzone.is-over { border-color: var(--lb-accent); background: var(--lb-accent-soft); }
+.lb-dropzone b { font: 700 13px var(--lb-font); color: var(--lb-ink); }
+.lb-dropzone span { font: 500 12px var(--lb-font); color: var(--lb-ink-3); }
+
+.lb-batch-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin: 12px 0 8px; font: 500 12.5px var(--lb-font); color: var(--lb-ink-2);
+}
+.lb-grade-table td { vertical-align: middle; }
+.lb-grade-detail {
+  background: var(--lb-surface-2); padding: 10px 12px !important; font-family: var(--lb-font) !important;
+  font-size: 12.5px !important; line-height: 1.45;
+}
+.lb-grade-detail p { margin: 0 0 6px; }

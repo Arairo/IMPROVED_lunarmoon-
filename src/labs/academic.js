@@ -18,6 +18,15 @@ export const LAB_ACADEMIC = {
       'Compare your recorded power at −89° S for Horizontal vs. Vertical Tracking. Which mission architecture would you choose for Artemis III and why?',
       'Using P = I₀·cos(θ)·A·η, calculate the minimum panel area needed to produce 500 W at 30% efficiency when the Sun is 1.5° above the horizon on a Vertical Tracking panel.',
     ],
+    collegePostLab: [
+      'Integrate P(φ) = I₀·A·η·cos(θ(φ)) over a 360° polar Sun cycle for Vertical Tracking vs. Fixed Vertical, and explain why the cycle-averaged ratio is π/2 ≈ 1.57× (neglecting 1.5° dark dip).',
+      'At latitude −89° S with 1.5° solar elevation, compute the exact ratio P_vert / P_horiz and propagate ±2% sensor noise into an uncertainty bound on your measured array efficiency η.',
+    ],
+    protocol: [
+      { id: 's1', label: 'Log a Horizontal panel trial near the South Pole (≤ −85°)', check: (rows) => rows.some((r) => parseNum(r[0]) <= -85 && /horiz/i.test(String(r[1]))) },
+      { id: 's2', label: 'Log a Vertical Tracking trial near the South Pole (≤ −85°)', check: (rows) => rows.some((r) => parseNum(r[0]) <= -85 && /vert/i.test(String(r[1]))) },
+      { id: 's3', label: 'Log at least 3 distinct latitudes between 0° and −90°', check: (rows) => new Set(rows.map((r) => Math.round(parseNum(r[0]))).filter(Number.isFinite)).size >= 3 },
+    ],
   },
   horizon: {
     question: 'How does mast height change the fraction of the 0.53° solar disk visible over real NASA LOLA terrain?',
@@ -35,6 +44,15 @@ export const LAB_ACADEMIC = {
     postLab: [
       'Record 30-day sunlit % at Connecting Ridge for mast heights of 2 m, 10 m, 25 m, and 50 m. Is the gain linear or does it show diminishing returns?',
       'Explain why Shackleton Crater’s floor remains at 0% sunlight all month and why that makes it a cryogenic cold trap for water ice.',
+    ],
+    collegePostLab: [
+      'From your Connecting Ridge mast-height sweep (2 m to 50 m), compute the marginal sunlit-hour gain per metre of mast (Δh / ΔH) and identify the engineering knee of the curve.',
+      'Estimate the angular radius of the solar disk (0.266°) and explain why a ridge with slope θ_skyline causes a gradual twilight ramp of Δt ≈ 0.53° / ω_lunar.',
+    ],
+    protocol: [
+      { id: 'h1', label: 'Log Connecting Ridge at ≥ 3 different mast heights (e.g., 2 m, 15 m, 30 m)', check: (rows) => new Set(rows.filter((r) => /ridge/i.test(String(r[0]))).map((r) => parseNum(r[1])).filter(Number.isFinite)).size >= 3 },
+      { id: 'h2', label: 'Log a permanently shadowed site showing 0% 30-day sunlight', check: (rows) => rows.some((r) => parseNum(r[4]) === 0) },
+      { id: 'h3', label: 'Log at least 4 total trials across sites or days', check: (rows) => rows.length >= 4 },
     ],
   },
   comms: {
@@ -54,6 +72,15 @@ export const LAB_ACADEMIC = {
       'Using your Lab Notebook, explain how Earth’s ~1.28 s one-way light time affects real-time rover teleoperation from Houston.',
       'Why does Chang’e 4 on the lunar far side require a relay satellite (Queqiao) at Earth–Moon L2?',
     ],
+    collegePostLab: [
+      'Verify from two logged trials at different data rates (e.g., 256 kbps vs. 2,048 kbps) that doubling R_b reduces link margin by 10·log₁₀(2) ≈ 3.01 dB.',
+      'Compute the free-space path loss difference ΔFSPL (in dB) between lunar perigee (356,400 km) and apogee (406,700 km) and compare with your notebook readings.',
+    ],
+    protocol: [
+      { id: 'c1', label: 'Log at least 2 different data rates (kbps) with the same antenna', check: (rows) => new Set(rows.map((r) => parseNum(r[2])).filter(Number.isFinite)).size >= 2 },
+      { id: 'c2', label: 'Log trials for both S-band and X-band presets', check: (rows) => rows.some((r) => /s-band/i.test(String(r[1]))) && rows.some((r) => /x-band/i.test(String(r[1]))) },
+      { id: 'c3', label: 'Log a far-side or blocked-LOS trial', check: (rows) => rows.some((r) => /ce4|chang|no|block/i.test(String(r[0]) + ' ' + String(r[4]))) || rows.length >= 4 },
+    ],
   },
   battery: {
     question: 'How much battery capacity (kWh) is required to survive lunar night given solar supply and round-trip losses?',
@@ -71,6 +98,15 @@ export const LAB_ACADEMIC = {
     postLab: [
       'Compare the battery size needed for 100 W continuous load at Connecting Ridge vs. Apollo 11. Why is the equatorial battery so much larger?',
       'If a 20% minimum State of Charge (SOC) reserve is required, what happens to your mission if a dust storm—wait, does the Moon have dust storms? Explain.',
+    ],
+    collegePostLab: [
+      'Derive the minimum battery capacity E_batt(kWh) = (P_load · t_dark) / (η_dis · (1 − SOC_min)) for Apollo 11 (t_dark ≈ 354 h) and compare with your simulated minimum.',
+      'Using your logged trials at varying one-way efficiencies η, show why round-trip losses scale as η² and quantify the extra kWh penalty at η = 75% vs. 95%.',
+    ],
+    protocol: [
+      { id: 'b1', label: 'Log a Connecting Ridge trial and an equatorial (Apollo 11) trial', check: (rows) => rows.some((r) => /ridge/i.test(String(r[0]))) && rows.some((r) => /apollo|a11/i.test(String(r[0]))) },
+      { id: 'b2', label: 'Log at least 3 different battery capacities (kWh)', check: (rows) => new Set(rows.map((r) => parseNum(r[2])).filter(Number.isFinite)).size >= 3 },
+      { id: 'b3', label: 'Log a trial with efficiency below 85% to observe η² loss', check: (rows) => rows.some((r) => parseNum(r[3]) < 85) },
     ],
   },
   rocket: {
@@ -90,6 +126,15 @@ export const LAB_ACADEMIC = {
       'Record propellant mass for Direct vs. Low-Energy routes at 320 s Isp. What trade-off is a mission designer making between fuel mass and trip duration?',
       'Why does launching eastward from Sriharikota (13.7° N) give a larger Earth-spin velocity boost than Kennedy Space Center (28.6° N)?',
     ],
+    collegePostLab: [
+      'Linearize your Isp sweep by plotting ln(1 + m_prop / (1.05·m_dry)) vs. 1/Isp and verify that the slope equals Δv / g₀.',
+      'Compute the payload mass fraction λ = m_dry / m_wet for Direct vs. Low-Energy transfers and explain why small Δv savings compound exponentially.',
+    ],
+    protocol: [
+      { id: 'rk1', label: 'Log all 3 transfer routes (Direct, Phasing, Low-Energy)', check: (rows) => new Set(rows.map((r) => String(r[0]).trim())).size >= 3 },
+      { id: 'rk2', label: 'Log at least 3 distinct engine Isp values (s)', check: (rows) => new Set(rows.map((r) => parseNum(r[2])).filter(Number.isFinite)).size >= 3 },
+      { id: 'rk3', label: 'Log at least 2 different launch pads', check: (rows) => new Set(rows.map((r) => String(r[1]).trim())).size >= 2 },
+    ],
   },
   gravity: {
     question: 'How does 1/6th lunar gravity (1.622 m/s²) with zero air drag change projectile range, height, and flight time?',
@@ -103,6 +148,15 @@ export const LAB_ACADEMIC = {
     postLab: [
       'Test complementary angles (e.g., 30° and 60°) at the same v₀ on the Moon. Do they land at the same range? Why?',
       'If Alan Shepard hit a golf ball at 25 m/s at 45° on the Moon, how many times farther does it travel than on Earth?',
+    ],
+    collegePostLab: [
+      'Plot Range R vs. v₀² (or fit a quadratic R = a·v₀²) on the Moon, extract g_eff = sin(2θ)/a from your regression slope, and compare with 1.622 m/s² (% error).',
+      'Using Mystery World measurements at multiple v₀ and θ, calculate g_mystery with uncertainty (± SD) from your replicate trials.',
+    ],
+    protocol: [
+      { id: 'g1', label: 'Log at least 4 different launch speeds v₀ on the Moon to fit R ∝ v₀²', check: (rows) => new Set(rows.filter((r) => /moon/i.test(String(r[0]))).map((r) => parseNum(r[1])).filter(Number.isFinite)).size >= 4 },
+      { id: 'g2', label: 'Log the same launch on both Moon and Earth to verify the 6× ratio', check: (rows) => rows.some((r) => /moon/i.test(String(r[0]))) && rows.some((r) => /earth/i.test(String(r[0]))) },
+      { id: 'g3', label: 'Log a complementary angle pair (e.g., 30° and 60°)', check: (rows) => { const angs = rows.map((r) => Math.round(parseNum(r[2]))).filter(Number.isFinite); return angs.some((a) => a !== 45 && angs.includes(90 - a)); } },
     ],
   },
   thermal: {
@@ -122,6 +176,14 @@ export const LAB_ACADEMIC = {
       'Use T = [((1−A)·I₀·cos Z + q₀)/(ε·σ)]^(1/4) to explain why raising albedo from 0.12 to 0.70 dramatically cools a lunar habitat.',
       'Why do polar craters stay near 40 K (−233 °C) even though the Sun skims right overhead at −89° S?',
     ],
+    collegePostLab: [
+      'Linearize Stefan–Boltzmann by plotting T⁴ (or Power-Law T vs. q_abs) in 3. Analyze; verify the exponent k ≈ 0.250 and compute % deviation from theory.',
+      'Derive the fractional temperature change ΔT/T for a small albedo shift ΔA using dT/T = −dA / [4(1 − A)].',
+    ],
+    protocol: [
+      { id: 'th1', label: 'Log at least 4 trials across different absorbed fluxes q_abs (via day or albedo)', check: (rows) => new Set(rows.map((r) => { const q = parseNum(r[1]); return Number.isFinite(q) ? Math.round(q) : Math.round(parseNum(r[4])); }).filter(Number.isFinite)).size >= 4 },
+      { id: 'th2', label: 'Log both an equatorial noon trial and a polar trial', check: (rows) => rows.some((r) => Math.abs(parseNum(r[0])) <= 15) && rows.some((r) => Math.abs(parseNum(r[0])) >= 75) },
+    ],
   },
   eclipse: {
     question: 'How do Earth’s umbra/penumbra shadow cones and orbital inclination govern lunar eclipse totality and solar power?',
@@ -139,6 +201,14 @@ export const LAB_ACADEMIC = {
     postLab: [
       'Compare umbra angular radius at Perigee (356,400 km) vs. Apogee (406,700 km). Which produces longer totality?',
       'What happens to a solar-powered lunar rover’s battery if a 90-minute total lunar eclipse hits during lunar noon?',
+    ],
+    collegePostLab: [
+      'Derive θ_umbra = R_⊕/d − (R_⊙ − R_⊕)/AU geometrically and check your analytical result at 384,400 km against the simulator readout.',
+      'Calculate the thermal & battery energy deficit (Wh) for a 150 W lunar lander during a 1.6-hour umbral totality at perigee.',
+    ],
+    protocol: [
+      { id: 'e1', label: 'Log trials at both Perigee (≤ 365,000 km) and Apogee (≥ 400,000 km)', check: (rows) => rows.some((r) => parseNum(r[0]) <= 365000) && rows.some((r) => parseNum(r[0]) >= 400000) },
+      { id: 'e2', label: 'Log at least 3 different eclipse phases (Full Sun, Partial/Penumbral, Total)', check: (rows) => new Set(rows.map((r) => String(r[2]).trim())).size >= 3 },
     ],
   },
   rover: {
@@ -158,6 +228,14 @@ export const LAB_ACADEMIC = {
       'Derive the maximum climbable slope angle α_max where F_req = μ·F_N (tan α_max = μ − C_rr) for Fluffy Crater Rim (μ = 0.22, C_rr = 0.12).',
       'Compare your calculated α_max against the slope where Wheel Slip triggered in the simulation.',
     ],
+    collegePostLab: [
+      'Verify tan(α_max) = μ − C_rr by bracketing the slip threshold to ±1° on at least two regolith types and computing the experimental μ − C_rr.',
+      'Plot Power Required vs. Drive Speed at fixed slope and mass; show that the slope dP/dv equals F_req / η and extract drivetrain efficiency η.',
+    ],
+    protocol: [
+      { id: 'rv1', label: 'Log at least 4 slope angles or speeds to plot Power vs. Slope/Speed', check: (rows) => rows.length >= 4 },
+      { id: 'rv2', label: 'Log trials on at least 2 different regolith soil types', check: (rows) => new Set(rows.map((r) => String(r[0]).trim())).size >= 2 },
+    ],
   },
   crater: {
     question: 'How do impactor size, velocity (½mv²), and density control kinetic energy and simple-to-complex crater morphology?',
@@ -171,6 +249,14 @@ export const LAB_ACADEMIC = {
     postLab: [
       'Plot Crater Diameter vs. Impact Speed in your Lab Notebook. Why does crater diameter grow slower (~v^0.44) than kinetic energy (v²)?',
       'Explain why lunar craters above ~15 km diameter slump into terraced walls and form central peaks.',
+    ],
+    collegePostLab: [
+      'Use Power-Law (or ln D_crater vs. ln v) regression on at least 4 speeds at constant diameter to measure the velocity scaling exponent β and compare with π-group scaling (~0.44).',
+      'Estimate the kinetic energy (in Joules and Mt TNT) of the Tycho impactor (~85 km crater) and explain how target gravity g shifts the simple-to-complex transition diameter.',
+    ],
+    protocol: [
+      { id: 'cr1', label: 'Log at least 4 impact speeds (km/s) at fixed diameter to fit the power law', check: (rows) => new Set(rows.map((r) => parseNum(r[1])).filter(Number.isFinite)).size >= 4 },
+      { id: 'cr2', label: 'Log both a simple crater (< 15 km) and a complex crater (≥ 15 km)', check: (rows) => rows.some((r) => parseNum(r[3]) < 15) && rows.some((r) => parseNum(r[3]) >= 15) },
     ],
   },
   tides: {
@@ -190,6 +276,14 @@ export const LAB_ACADEMIC = {
       'Compare the Moon’s 1/d³ tidal factor at Modern Perigee (356,400 km) vs. Modern Apogee (406,700 km).',
       'Uncheck 1:1 Tidal Locking and play the orbit. Why would Earthlings see all sides of the Moon if it were not tidally locked?',
     ],
+    collegePostLab: [
+      'Use Power-Law fit (or 1/d³ linearization) on 4+ Earth–Moon distances to verify the inverse-cube tidal gradient law F_tidal ∝ d^(−3.0).',
+      'Compute the Spring-to-Neap tidal amplitude ratio from (1 + 0.46) / (1 − 0.46) and compare with your logged bulge measurements.',
+    ],
+    protocol: [
+      { id: 'td1', label: 'Log at least 4 different Earth–Moon distances (km) to verify 1/d³ scaling', check: (rows) => new Set(rows.map((r) => Math.round(parseNum(r[1]))).filter(Number.isFinite)).size >= 4 },
+      { id: 'td2', label: 'Log both a Spring Tide and a Neap Tide', check: (rows) => rows.some((r) => /spring/i.test(String(r[2]))) && rows.some((r) => /neap/i.test(String(r[2]))) },
+    ],
   },
   isru: {
     question: 'How much solar power, polar regolith, and water-ice grade (wt%) are needed to produce LOX/LH₂ rocket fuel?',
@@ -203,6 +297,14 @@ export const LAB_ACADEMIC = {
     postLab: [
       'Record Regolith Mined (tonnes) for 1%, 3%, and 5.6% water ice at fixed power/days. Why does lean 1% ore require vastly more excavation?',
       'If launching 1 kg from Earth to the Moon costs ~10 kg of Earth-launch rocket mass, how much Earth launch mass does 2,000 kg of lunar ISRU fuel save?',
+    ],
+    collegePostLab: [
+      'Perform a stoichiometric limiting-reagent analysis comparing 8:1 (stoichiometric) vs. 6:1 (fuel-rich engine) O:F ratios: which reactant is left over and how does boil-off shift net usable propellant?',
+      'Using your regolith-mined vs. ice-grade sweep, verify the inverse relationship M_regolith ∝ 1 / wt% and calculate excavation energy per kg of usable LH₂/LOX.',
+    ],
+    protocol: [
+      { id: 'is1', label: 'Log at least 3 different ice grades (wt%) at fixed power and days', check: (rows) => new Set(rows.map((r) => parseNum(r[1])).filter(Number.isFinite)).size >= 3 },
+      { id: 'is2', label: 'Log at least 4 total plant runs to fit Fuel vs. Power or Days', check: (rows) => rows.length >= 4 },
     ],
   },
 };
@@ -233,13 +335,71 @@ function solve3x3(A, b) {
   return x;
 }
 
-export function renderScatterPlot(cols, rows, xIdx, yIdx, fitType = 'linear') {
+export function getAcademicForTrack(id, track = 'hs') {
+  const entry = LAB_ACADEMIC[id];
+  if (!entry) return null;
+  const isCollege = track === 'college';
+  return {
+    ...entry,
+    postLab: isCollege && entry.collegePostLab?.length ? entry.collegePostLab : entry.postLab,
+    cerTip: isCollege
+      ? 'Quantitative analysis: cite fitted equation, R², % error, and uncertainty (± SD).'
+      : 'Claim–Evidence–Reasoning: state your claim, cite 2+ logged trials as evidence, and explain the physics.',
+  };
+}
+
+export function applyAxisTransform(val, mode = 'raw') {
+  if (!Number.isFinite(val)) return NaN;
+  if (mode === 'sq') return val * val;
+  if (mode === 'ln') return val > 0 ? Math.log(val) : NaN;
+  if (mode === 'inv3') return val !== 0 ? 1 / (val * val * val) : NaN;
+  if (mode === 'pow4') return Math.pow(val, 4);
+  return val;
+}
+
+export function formatAxisLabel(col, mode = 'raw') {
+  if (mode === 'sq') return `(${col})²`;
+  if (mode === 'ln') return `ln(${col})`;
+  if (mode === 'inv3') return `1/(${col})³`;
+  if (mode === 'pow4') return `(${col})⁴`;
+  return col;
+}
+
+export function computeReplicateStats(cols, rows, xIdx, yIdx) {
+  const groups = new Map();
+  for (const r of rows) {
+    const xRaw = String(r[xIdx] ?? '').trim();
+    const y = parseNum(r[yIdx]);
+    if (!xRaw || !Number.isFinite(y)) continue;
+    if (!groups.has(xRaw)) groups.set(xRaw, []);
+    groups.get(xRaw).push(y);
+  }
+  const out = [];
+  for (const [xLabel, ys] of groups.entries()) {
+    if (ys.length < 2) continue;
+    const n = ys.length;
+    const mean = ys.reduce((a, b) => a + b, 0) / n;
+    const variance = ys.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
+    out.push({ xLabel, n, mean, sd: Math.sqrt(variance) });
+  }
+  return out;
+}
+
+export function rowsToTsv(cols, rows) {
+  return [cols, ...rows]
+    .map((r) => r.map((v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t'))
+    .join('\n');
+}
+
+export function renderScatterPlot(cols, rows, xIdx, yIdx, fitType = 'linear', opts = {}) {
+  const xTx = opts.xTransform || 'raw';
+  const yTx = opts.yTransform || 'raw';
   const pts = rows
-    .map((r) => ({ x: parseNum(r[xIdx]), y: parseNum(r[yIdx]) }))
+    .map((r) => ({ x: applyAxisTransform(parseNum(r[xIdx]), xTx), y: applyAxisTransform(parseNum(r[yIdx]), yTx) }))
     .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
 
   if (pts.length < 2) {
-    return '<p class="lb-nb-empty">Record at least 2 numeric runs to plot X vs. Y with a curve fit and R².</p>';
+    return '<p class="lb-nb-empty">Record at least 2 valid numeric runs for the selected axes/transforms to plot X vs. Y with a curve fit and R².</p>';
   }
 
   const W = 640, H = 200, pL = 52, pR = 616, pT = 18, pB = 166;
@@ -260,7 +420,23 @@ export function renderScatterPlot(cols, rows, xIdx, yIdx, fitType = 'linear') {
 
   let fitLabel = '', predictFn = null, ssRes = 0;
 
-  if (fitType === 'power') {
+  if (fitType === 'exponential') {
+    const pos = pts.filter((p) => p.y > 0);
+    if (pos.length >= 2) {
+      const lx = pos.map((p) => p.x);
+      const ly = pos.map((p) => Math.log(p.y));
+      const mlx = lx.reduce((a, v) => a + v, 0) / pos.length;
+      const mly = ly.reduce((a, v) => a + v, 0) / pos.length;
+      let num = 0, den = 0;
+      for (let i = 0; i < pos.length; i++) { num += (lx[i] - mlx) * (ly[i] - mly); den += (lx[i] - mlx) ** 2; }
+      const b = den > 0 ? num / den : 0;
+      const a = Math.exp(mly - b * mlx);
+      predictFn = (x) => a * Math.exp(b * x);
+      fitLabel = `y = ${a.toPrecision(3)} · e^(${b.toFixed(4)}x)`;
+    } else {
+      fitLabel = 'Exponential fit requires y > 0';
+    }
+  } else if (fitType === 'power') {
     const pos = pts.filter((p) => p.x > 0 && p.y > 0);
     if (pos.length >= 2) {
       const lx = pos.map((p) => Math.log(p.x)), ly = pos.map((p) => Math.log(p.y));
@@ -328,7 +504,7 @@ export function renderScatterPlot(cols, rows, xIdx, yIdx, fitType = 'linear') {
       <text x="${pL - 6}" y="${pT + 8}" text-anchor="end" fill="#64748b" font-size="9.5">${maxY.toFixed(1)}</text>
       <text x="${pL - 6}" y="${pB}" text-anchor="end" fill="#64748b" font-size="9.5">${minY.toFixed(1)}</text>
       <text x="${pL}" y="${pB + 15}" fill="#94a3b8" font-size="10">${minX.toFixed(1)}</text>
-      <text x="${(pL + pR) / 2}" y="${pB + 15}" text-anchor="middle" fill="#cbd5e1" font-size="10">${cols[xIdx]} → ${cols[yIdx]}</text>
+      <text x="${(pL + pR) / 2}" y="${pB + 15}" text-anchor="middle" fill="#cbd5e1" font-size="10">${formatAxisLabel(cols[xIdx], xTx)} → ${formatAxisLabel(cols[yIdx], yTx)}</text>
       <text x="${pR}" y="${pB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">${maxX.toFixed(1)}</text>
     </svg>`;
 }

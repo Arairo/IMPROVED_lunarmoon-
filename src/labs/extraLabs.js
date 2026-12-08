@@ -114,7 +114,7 @@ export function labGravity() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
-        const g = GRAV[s.body].g;
+        const g = s.body === 'mystery' && ctx.practicalSpec ? ctx.practicalSpec.value : GRAV[s.body].g;
         const gE = GRAV.earth.g;
         const th = (s.angleDeg * Math.PI) / 180;
         const vx = s.v0 * Math.cos(th), vy = s.v0 * Math.sin(th);
@@ -183,7 +183,7 @@ export function labGravity() {
         ctx.setEquation?.(GRAV[s.body].hidden
           ? `R = ${s.v0}² × sin(${2 * s.angleDeg}°) / g_mystery = ${range.toFixed(1)} m  (g = ??? — solve from R & T)`
           : `R = ${s.v0}² × sin(${2 * s.angleDeg}°) / ${g.toFixed(3)} = ${range.toFixed(1)} m`);
-        ctx.setPrediction?.(GRAV[s.body].hidden
+        ctx.setPrediction?.(GRAV[s.body].hidden && !ctx.practicalSpec
           ? { label: 'Mystery World g', value: g, unit: 'm/s²' }
           : { label: 'Max range', value: range, unit: 'm' });
         ctx.setMetrics?.({ body: s.body, range, isHit, targetX: s.targetX, u: s.u });
@@ -339,20 +339,24 @@ export function labThermal() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
-        const curve = buildThermalCurve(s.latDeg, s.albedo, s.emiss, s.thermalLag);
+        const isPracAlb = !!ctx.practicalSpec;
+        const effAlb = isPracAlb ? ctx.practicalSpec.value : s.albedo;
+        const curve = buildThermalCurve(s.latDeg, effAlb, s.emiss, s.thermalLag);
         const idx = clamp(Math.round((s.dayOffset / 29.53) * (curve.length - 1)), 0, curve.length - 1);
         const cur = curve[idx];
         const noon = curve.reduce((best, pt) => (pt.T > best.T ? pt : best), curve[0]);
 
         ctrl.querySelector('[data-o="lat"]').textContent = `${Math.abs(s.latDeg)}° ${s.latDeg === 0 ? 'Eq' : 'S'}`;
-        ctrl.querySelector('[data-o="alb"]').textContent = s.albedo.toFixed(2);
+        ctrl.querySelector('[data-o="alb"]').textContent = isPracAlb ? '? (Practical)' : s.albedo.toFixed(2);
+        const albSlider = ctrl.querySelector('#l7Alb');
+        if (albSlider) albSlider.disabled = isPracAlb;
         ctrl.querySelector('[data-o="em"]').textContent = s.emiss.toFixed(2);
         stage.querySelector('[data-day-lbl]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
         scrub.value = s.dayOffset;
 
         stage.querySelector('[data-v="c"]').textContent = `${cur.C >= 0 ? '+' : ''}${Math.round(cur.C)} °C`;
         stage.querySelector('[data-v="k"]').textContent = `${Math.round(cur.T)} K`;
-        stage.querySelector('[data-v="q"]').textContent = `${Math.round(cur.qSun)} W/m²`;
+        stage.querySelector('[data-v="q"]').textContent = isPracAlb ? '? (Practical)' : `${Math.round(cur.qSun)} W/m²`;
         stage.querySelector('[data-v="peak"]').textContent = `${noon.C >= 0 ? '+' : ''}${Math.round(noon.C)} °C`;
         stage.querySelector('[data-st="temp"]').className = `lb-stat ${cur.C > 60 ? 'is-bad' : cur.C < -100 ? 'is-warn' : 'is-ok'}`;
 
@@ -396,8 +400,10 @@ export function labThermal() {
           { done: s.thermalLag && s.dayOffset >= 15 && cur.T > 95, title: '2. Thermal Inertia Sunset Lag', text: 'Enable Regolith Thermal Inertia and check Day 16+ to see gradual cooling after sunset.' },
           { done: s.albedo >= 0.6 && noon.C < 60, title: '3. Recover T ∝ q^0.25 Scaling', text: 'Record ≥ 4 daytime q_abs vs T (K) trials and use Power Law (Log-Log) fit to verify exponent k ≈ 0.25.' },
         ]);
-        ctx.setSnap([`${s.latDeg}°`, `${Math.round(cur.qSun)}`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(cur.C)}`, `${Math.round(cur.T)}`]);
-        ctx.setEquation?.(`T = ((${Math.round(cur.qSun)} + 0.15) / (${s.emiss.toFixed(2)} × 5.67e-8))^0.25 = ${Math.round(cur.T)} K (${s.thermalLag ? 'with C·dT/dt lag' : 'steady-state'})`);
+        ctx.setSnap([`${s.latDeg}°`, isPracAlb ? '?' : `${Math.round(cur.qSun)}`, `${(s.dayOffset + 1).toFixed(1)}`, `${Math.round(cur.C)}`, `${Math.round(cur.T)}`]);
+        ctx.setEquation?.(isPracAlb
+          ? `T = ((1 − A)·I₀·cos Z / (${s.emiss.toFixed(2)} × 5.67e-8))^0.25 = ${Math.round(cur.T)} K (solve for A)`
+          : `T = ((${Math.round(cur.qSun)} + 0.15) / (${s.emiss.toFixed(2)} × 5.67e-8))^0.25 = ${Math.round(cur.T)} K (${s.thermalLag ? 'with C·dT/dt lag' : 'steady-state'})`);
         ctx.setPrediction?.({ label: 'Surface temperature', value: cur.C, unit: '°C' });
         ctx.setMetrics?.({ latDeg: s.latDeg, albedo: s.albedo, tempC: cur.C, tempK: cur.T, noonC: noon.C, thermalLag: s.thermalLag, dayOffset: s.dayOffset });
       };
@@ -503,12 +509,14 @@ export function labEclipse() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
+        const isPracDist = !!ctx.practicalSpec;
+        const effDist = isPracDist ? ctx.practicalSpec.value : s.distKm;
         const rEarthKm = 6371, rMoonKm = 1737.4;
-        const rUmbraKm = rEarthKm - (s.distKm * (696340 - rEarthKm)) / 149597870;
-        const rPenumKm = rEarthKm + (s.distKm * (696340 + rEarthKm)) / 149597870;
-        const umbraDeg = (rUmbraKm / s.distKm) * (180 / Math.PI);
-        const penumDeg = (rPenumKm / s.distKm) * (180 / Math.PI);
-        const moonDeg = (rMoonKm / s.distKm) * (180 / Math.PI);
+        const rUmbraKm = rEarthKm - (effDist * (696340 - rEarthKm)) / 149597870;
+        const rPenumKm = rEarthKm + (effDist * (696340 + rEarthKm)) / 149597870;
+        const umbraDeg = (rUmbraKm / effDist) * (180 / Math.PI);
+        const penumDeg = (rPenumKm / effDist) * (180 / Math.PI);
+        const moonDeg = (rMoonKm / effDist) * (180 / Math.PI);
 
         // Crossing sweeps xDeg from -2.2 to +2.2 across shadow axis
         const xDeg = -2.2 + s.u * 4.4;
@@ -526,7 +534,9 @@ export function labEclipse() {
         }
 
         ctrl.querySelector('[data-o="off"]').textContent = `${s.offsetDeg >= 0 ? '+' : ''}${s.offsetDeg.toFixed(2)}°`;
-        ctrl.querySelector('[data-o="dist"]').textContent = `${s.distKm.toLocaleString('en-GB')} km`;
+        ctrl.querySelector('[data-o="dist"]').textContent = isPracDist ? '? (Practical)' : `${s.distKm.toLocaleString('en-GB')} km`;
+        const distSlider = ctrl.querySelector('#l8Dist');
+        if (distSlider) distSlider.disabled = isPracDist;
         stage.querySelector('[data-ph-lbl]').textContent = `${xDeg >= 0 ? '+' : ''}${xDeg.toFixed(2)}°`;
         scrub.value = Math.round(s.u * 1000);
 
@@ -549,7 +559,7 @@ export function labEclipse() {
           </defs>
           <rect width="700" height="280" fill="#070a12"/>
           ${STARS_SVG}
-          <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600">Cross-section of Earth’s shadow at ${s.distKm.toLocaleString('en-GB')} km</text>
+          <text x="20" y="24" fill="#cbd5e1" font-size="11.5" font-weight="600">Cross-section of Earth’s shadow at ${isPracDist ? '? km' : `${effDist.toLocaleString('en-GB')} km`}</text>
           <circle cx="${cx}" cy="${cy}" r="${pR.toFixed(1)}" fill="rgba(148,163,184,0.14)" stroke="rgba(148,163,184,0.3)" stroke-dasharray="4 4"/>
           <circle cx="${cx}" cy="${cy}" r="${uR.toFixed(1)}" fill="url(#lbUmb8)" stroke="rgba(248,113,113,0.4)" stroke-width="1.2"/>
           <line x1="120" y1="${my.toFixed(1)}" x2="580" y2="${my.toFixed(1)}" stroke="rgba(56,189,248,0.28)" stroke-dasharray="4 4"/>
@@ -563,14 +573,14 @@ export function labEclipse() {
         const totHr = totSpanDeg / 0.549;
 
         ctx.setChallenges([
-          { done: phase.startsWith('Total') && s.distKm <= 365000, title: '1. Perigee Total Eclipse', text: 'At perigee (≤ 365,000 km), pass the Moon inside Earth’s umbra and record totality duration.' },
-          { done: phase.startsWith('Total') && s.distKm >= 400000, title: '2. Compare Apogee Umbra Width', text: 'Move to apogee (≥ 400,000 km) and measure how distance shrinks Earth’s angular umbra θ_umbra.' },
+          { done: phase.startsWith('Total') && effDist <= 365000, title: '1. Perigee Total Eclipse', text: 'At perigee (≤ 365,000 km), pass the Moon inside Earth’s umbra and record totality duration.' },
+          { done: phase.startsWith('Total') && effDist >= 400000, title: '2. Compare Apogee Umbra Width', text: 'Move to apogee (≥ 400,000 km) and measure how distance shrinks Earth’s angular umbra θ_umbra.' },
           { done: Math.abs(s.offsetDeg) >= 1.5 && phase === 'Full Sun', title: '3. Why Eclipses Are Rare', text: 'Tilt the orbit ≥ 1.5° off the ecliptic to see why most Full Moons miss Earth’s shadow.' },
         ]);
-        ctx.setSnap([`${s.distKm}`, `${s.offsetDeg.toFixed(2)}°`, phase, `${Math.round(irr)}`]);
+        ctx.setSnap([isPracDist ? '?' : `${effDist}`, `${s.offsetDeg.toFixed(2)}°`, phase, `${Math.round(irr)}`]);
         ctx.setEquation?.(`θ_umbra = ${umbraDeg.toFixed(2)}° | Totality ≈ ${totHr.toFixed(2)} h | Sep = ${sepDeg.toFixed(2)}° → ${Math.round(irr)} W/m²`);
         ctx.setPrediction?.({ label: 'Solar irradiance', value: irr, unit: 'W/m²' });
-        ctx.setMetrics?.({ phase, irr, umbraDeg, distKm: s.distKm, offsetDeg: s.offsetDeg });
+        ctx.setMetrics?.({ phase, irr, umbraDeg, distKm: effDist, offsetDeg: s.offsetDeg });
       };
 
       let last = 0;
@@ -710,7 +720,8 @@ export function labRover() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
-        const soil = SOILS[s.soil] || SOILS.compact;
+        const baseSoil = SOILS[s.soil] || SOILS.compact;
+        const soil = s.soil === 'unknown' && ctx.practicalSpec ? { ...baseSoil, mu: ctx.practicalSpec.value } : baseSoil;
         const gM = 1.622, eta = 0.78, pBase = 65;
         const rad = (s.slopeDeg * Math.PI) / 180;
         const fn = s.massKg * gM * Math.cos(rad);
@@ -802,7 +813,7 @@ export function labRover() {
         ctx.setEquation?.(soil.hidden
           ? `Unknown Regolith: slip occurs when tan(α) + C_rr > μ | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`
           : `F_req = ${Math.round(fReq)} N (max ${Math.round(fMax)} N) | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`);
-        ctx.setPrediction?.(soil.hidden
+        ctx.setPrediction?.(soil.hidden && !ctx.practicalSpec
           ? { label: 'Unknown Regolith μ', value: soil.mu, unit: '' }
           : { label: 'Power required', value: pReq, unit: 'W' });
         ctx.setMetrics?.({ soil: s.soil, slopeDeg: s.slopeDeg, speedMs: s.speedMs, massKg: s.massKg, motorW: s.motorW, blocked, slipping, status, pReq, rangeKm });
@@ -924,13 +935,16 @@ export function labCrater() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
+        const isPracRho = !!ctx.practicalSpec;
+        const effRho = isPracRho ? ctx.practicalSpec.value : s.densityKgM3;
         const rM = s.diamM / 2;
-        const massKg = s.densityKgM3 * (4 / 3) * Math.PI * rM * rM * rM;
+        const massKg = effRho * (4 / 3) * Math.PI * rM * rM * rM;
         const vMs = s.velKms * 1000;
         const ekJ = 0.5 * massKg * vMs * vMs;
         const mtTnt = ekJ / 4.184e15;
         const rhoT = 2700, gM = 1.622;
-        const dcM = 1.16 * Math.pow(s.densityKgM3 / rhoT, 1 / 3) * Math.pow(s.diamM, 0.78) * Math.pow(vMs, 0.44) * Math.pow(gM, -0.22);
+        const dcM = 1.16 * Math.pow(effRho / rhoT, 1 / 3) * Math.pow(s.diamM, 0.78) * Math.pow(vMs, 0.44) * Math.pow(gM, -0.22);
+        ctrl.querySelectorAll('[data-seg="rho"] button').forEach((b) => { b.disabled = isPracRho; });
         const dcKm = dcM / 1000;
         const complex = dcKm >= 15;
         const depthKm = complex ? 0.35 * Math.pow(dcKm, 0.3) : 0.2 * dcKm;
@@ -1143,8 +1157,10 @@ export function labTides() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
+        const isPracDist = !!ctx.practicalSpec;
+        const effDist = isPracDist ? ctx.practicalSpec.value : s.distKm;
         const ang = (s.dayOffset / 29.53) * Math.PI * 2;
-        const moonRel = Math.pow(384400 / s.distKm, 3);
+        const moonRel = Math.pow(384400 / effDist, 3);
         const sunRel = 0.46; // Sun's tidal force on Earth is ~46% of Moon's
         // Combined tidal amplitude (normalized to mean lunar tide = 1.0)
         const cos2 = Math.cos(2 * ang);
@@ -1152,8 +1168,10 @@ export function labTides() {
         const absCos = Math.abs(Math.cos(ang));
         const type = absCos > 0.85 ? 'Spring Tide' : absCos < 0.3 ? 'Neap Tide' : 'Intermediate';
 
-        const eraTag = s.distKm < 356400 ? 'Ancient (~4 Gyr ago)' : s.distKm <= 360000 ? 'Modern Perigee' : s.distKm >= 404000 ? 'Modern Apogee' : 'Modern Orbit';
-        ctrl.querySelector('[data-o="dist"]').textContent = `${s.distKm.toLocaleString('en-GB')} km · ${eraTag}`;
+        const eraTag = effDist < 356400 ? 'Ancient (~4 Gyr ago)' : effDist <= 360000 ? 'Modern Perigee' : effDist >= 404000 ? 'Modern Apogee' : 'Modern Orbit';
+        ctrl.querySelector('[data-o="dist"]').textContent = isPracDist ? '? (Practical)' : `${s.distKm.toLocaleString('en-GB')} km · ${eraTag}`;
+        const distSlider = ctrl.querySelector('#l11Dist');
+        if (distSlider) distSlider.disabled = isPracDist;
         stage.querySelector('[data-day-lbl]').textContent = `Day ${(s.dayOffset + 1).toFixed(1)}`;
         scrub.value = s.dayOffset;
 
@@ -1164,7 +1182,7 @@ export function labTides() {
         stage.querySelector('[data-st="tide"]').className = `lb-stat ${type === 'Spring Tide' ? 'is-ok' : type === 'Neap Tide' ? 'is-warn' : ''}`;
 
         const cx = 370, cy = 140;
-        const orbR = 55 + ((s.distKm - 250000) / (410000 - 250000)) * 55;
+        const orbR = 55 + ((effDist - 250000) / (410000 - 250000)) * 55;
         const mx = cx - Math.cos(ang) * orbR, my = cy - Math.sin(ang) * orbR;
         const angDeg = (ang * 180) / Math.PI;
         const bulgeRx = 26 + amp * 16, bulgeRy = 22 + Math.max(2, 6 - amp * 2);
@@ -1195,8 +1213,8 @@ export function labTides() {
           { done: type === 'Neap Tide', title: '2. Isolate Solar 0.46× at Neap', text: 'Move to Day 8 or Day 22 (90° quadrature) to measure Neap bulge (1 − 0.46×) and Spring/Neap ratio.' },
           { done: moonRel >= 2.5, title: '3. The 1/d³ Power Law', text: 'Bring the Moon below 285,000 km and record ≥ 4 distances to verify the 1/d³ tidal scaling.' },
         ]);
-        ctx.setSnap([`${(s.dayOffset + 1).toFixed(1)}`, `${s.distKm}`, type, `${moonRel.toFixed(2)}`, `${amp.toFixed(2)}`]);
-        ctx.setEquation?.(`F_moon = (384400 / ${s.distKm})³ = ${moonRel.toFixed(2)}× | F_sun = 0.46× | Net = ${amp.toFixed(2)}× (${type})`);
+        ctx.setSnap([`${(s.dayOffset + 1).toFixed(1)}`, isPracDist ? '?' : `${effDist}`, type, `${moonRel.toFixed(2)}`, `${amp.toFixed(2)}`]);
+        ctx.setEquation?.(`F_moon = (384400 / ${isPracDist ? '?' : effDist})³ = ${moonRel.toFixed(2)}× | F_sun = 0.46× | Net = ${amp.toFixed(2)}× (${type})`);
         ctx.setPrediction?.({ label: 'Moon 1/d³ factor', value: moonRel, unit: '×' });
         ctx.setMetrics?.({ type, amp, moonRel, locked: s.locked });
       };
@@ -1314,7 +1332,7 @@ export function labIsru() {
       const playBtn = stage.querySelector('[data-a="play"]');
 
       const update = () => {
-        const effIce = s.unknownIce ? 3.4 : s.icePct;
+        const effIce = s.unknownIce ? (ctx.practicalSpec ? ctx.practicalSpec.value : 3.4) : s.icePct;
         const kwhPerKg = 4.6 + 0.9 * (5.6 / Math.max(0.5, effIce));
         const totalKwh = s.powerKw * 24 * s.days;
         const h2oKg = totalKwh / kwhPerKg;
@@ -1391,7 +1409,7 @@ export function labIsru() {
         ctx.setEquation?.(s.unknownIce
           ? `H₂O ≈ ${Math.round(h2oKg)} kg | Soil = ${soilTonnes.toFixed(1)} t | O:F ${s.ofRatio} → ${Math.round(usableProp)} kg usable (${Math.round(excessO2)} kg excess O₂)`
           : `H₂O = (${s.powerKw}×24×${s.days})/${kwhPerKg.toFixed(1)} = ${Math.round(h2oKg)} kg | O:F ${s.ofRatio} → ${Math.round(usableProp)} kg (${Math.round(excessO2)} kg O₂ vented)`);
-        ctx.setPrediction?.(s.unknownIce
+        ctx.setPrediction?.(s.unknownIce && !ctx.practicalSpec
           ? { label: 'Unknown Ice Grade', value: effIce, unit: 'wt%' }
           : { label: 'Usable propellant', value: usableProp, unit: 'kg' });
         ctx.setMetrics?.({ ofRatio: s.ofRatio, powerKw: s.powerKw, icePct: s.icePct, boiloffPct: s.boiloffPct, unknownIce: s.unknownIce, usableProp, excessO2, soilTonnes });
