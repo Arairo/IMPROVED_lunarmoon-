@@ -328,7 +328,7 @@ export const GRAVITY_MISSION = {
       explain: {
         prompt: 'How can an astronaut measure a planet’s gravity using only a stopwatch and a tossed ball?',
         options: [
-          { text: 'Measure total flight time T from a known v₀ and θ, then solve g = 2·v₀·sin(θ) / T', correct: true, feedback: 'Spot on! You can also verify your value in Tab 2 (Check).' },
+          { text: 'Measure total flight time T from a known v₀ and θ, then solve g = 2·v₀·sin(θ) / T', correct: true, feedback: 'Spot on!' },
           { text: 'Weigh the ball on a spring scale calibrated for Earth without converting', correct: false, feedback: 'Timing free-fall or projectile flight directly measures local gravitational acceleration g.' },
           { text: 'Measure the ball’s color', correct: false, feedback: 'Kinematics gives g directly from acceleration.' },
         ],
@@ -524,90 +524,155 @@ export const ECLIPSE_MISSION = {
 };
 
 export const ROVER_MISSION = {
-  question: 'Why do lunar rovers stall or spin their wheels on crater slopes—and how do you climb steeper hills without more motor power?',
-  context: 'You are driving a lunar rover up a crater wall in 1/6th gravity. Two limits govern survival: tire traction (μ·F_N) and motor power (P = F·v).',
-  predict: {
-    prompt: 'If a rover’s motor stalls on a steep slope WITHOUT wheel slip, what is the quickest fix?',
-    options: [
-      { id: 'slow', label: 'Slow down (reduce drive speed v)' },
-      { id: 'fast', label: 'Speed up to rush the hill' },
-      { id: 'heavy', label: 'Add more mass to press the wheels down' },
-      { id: 'none', label: 'Nothing can fix a motor stall' },
-    ],
-    answer: 'slow',
-    why: 'Climbing force F_req depends on mass and slope, not speed. Because P = F·v, lowering speed drops required power below the motor cap.',
-  },
+  question: 'Why do lunar rovers slip or stall on crater slopes—and how do you climb steeper hills without more motor power?',
+  context: 'You are driving a lunar rover up a 100 m crater slope in 1/6th gravity. Adjust the setup and hit Drive Slope to see whether traction or motor power breaks first.',
   levels: [
     {
-      title: 'Heavy haul on a 500 W cap',
-      goal: 'Haul at least 600 kg up a ≥ 12° slope on Compacted Highlands soil using a ≤ 500 W motor without slipping or stalling.',
-      reveal: ['slope', 'speed', 'mass', 'motor'],
+      title: 'Stuck on a 14° hill',
+      goal: 'Haul at least 600 kg up a ≥ 14° Highland slope on a ≤ 500 W motor. Hit Drive Slope to test what breaks, then reach the 100 m summit without dropping cargo.',
       setup: { soil: 'compact', slopeDeg: 14, speedMs: 2.5, massKg: 600, motorW: 500, showFbd: true },
-      check: (m) => !m.blocked && m.slopeDeg >= 12 && m.massKg >= 600 && m.motorW <= 500,
-      progress: (m) => ({ value: m.blocked ? 0 : m.massKg, target: 600, label: m.blocked ? m.status : `Climbing cleanly (${Math.round(m.pReq)} / ${m.motorW} W)` }),
+      check: (m) => m.runPhase === 'passed' && !m.blocked && m.slopeDeg >= 14 && m.massKg >= 600 && m.motorW <= 500,
+      progress: (m) => ({
+        value: m.runPhase === 'passed' && !m.blocked && m.slopeDeg >= 14 && m.massKg >= 600 && m.motorW <= 500 ? 100 : m.distM,
+        target: 100,
+        label: m.runPhase === 'stalled'
+          ? `Stalled at ${m.distM} m (${Math.round(m.pReq)} / ${m.motorW} W)`
+          : m.runPhase === 'slipped'
+            ? `Wheel slip at ${m.distM} m`
+            : m.runPhase === 'passed'
+              ? `Summit reached! (${Math.round(m.pReq)} / ${m.motorW} W)`
+              : m.blocked
+                ? `${Math.round(m.pReq)} / ${m.motorW} W — hit Drive Slope to test`
+                : `Ready (${Math.round(m.pReq)} / ${m.motorW} W) — hit Drive Slope`,
+      }),
       score: { label: 'Speed', value: (m) => m.speedMs, better: 'higher', bestPossible: 1.0, format: (v) => `${v.toFixed(2)} m/s` },
-      hint: 'Watch the Motor load bar! Which slider drops P_req without lowering mass or slope?',
-      explain: {
-        prompt: 'Why did slowing down fix a motor stall without changing wheel traction?',
-        options: [
-          { text: 'Power equals force times velocity (P = F·v), so lower speed demands fewer Watts for the same slope force', correct: true, feedback: 'Yes! Lower gear / slower speed is how real rovers climb steep crater walls on small solar budgets.' },
-          { text: 'Slowing down reduces gravity', correct: false, feedback: 'Gravity and F_req stay identical; only power rate P = F·v drops.' },
-          { text: 'Slowing down increases μ', correct: false, feedback: 'Soil friction μ stays constant.' },
-        ],
+      hint: 'Watch the Grip vs. Motor bars! Traction is fine, only motor power P = F·v is overloaded — which slider drops Watts without cutting mass?',
+      diagnose: (m) => {
+        if (m.slopeDeg < 14 || m.massKg < 600 || m.motorW > 500) {
+          return { tone: 'warn', title: 'Mission specs changed', text: 'Keep cargo ≥ 600 kg, slope ≥ 14°, and motor cap ≤ 500 W — fix the climb another way.' };
+        }
+        if (m.runPhase === 'stalled') {
+          return {
+            tone: 'bad',
+            title: 'Motor stalled mid-climb!',
+            text: `Required power (${Math.round(m.pReq)} W) exceeded your ${m.motorW} W motor, even though tire grip is plenty (${Math.round(m.fReq)} / ${Math.round(m.fMax)} N). Since P = F · v, what happens if you slow down?`,
+          };
+        }
+        if (m.stalled && m.lastChanged === 'speed') {
+          return {
+            tone: 'warn',
+            title: 'Still above the 500 W limit',
+            text: `At ${m.speedMs.toFixed(2)} m/s the motor still draws ${Math.round(m.pReq)} W. Lower speed a bit more, then press Drive Slope.`,
+          };
+        }
+        if (!m.blocked && m.runPhase !== 'passed') {
+          return { tone: 'info', title: 'Within 500 W — test the climb!', text: `Motor load dropped to ${Math.round(m.pReq)} / ${m.motorW} W. Press Drive Slope to see if it clears 100 m.` };
+        }
+        return null;
       },
-      recap: 'Lower drive speed cuts motor power P = F·v without changing required traction force.',
-      answer: 'Reduce drive speed v to ~0.75–1.0 m/s so P_req ≤ 500 W.',
+      recap: 'OHH: Power = Force × Speed (P = F·v). Gearing down to ~1.0 m/s drops Watts under 500 W so you haul all 600 kg cleanly!',
+      answer: 'Keep 600 kg at 14° with 500 W motor and lower drive speed to ≤ 1.0 m/s, then Drive Slope.',
     },
     {
-      title: 'Measure unknown regolith',
-      goal: 'Test the uncharted Unknown Regolith terrain and raise the slope just until Wheel Slip! begins, so you can deduce its friction coefficient μ.',
-      reveal: ['soil', 'slope'],
-      setup: { soil: 'unknown', slopeDeg: 5, speedMs: 1.0, massKg: 300, motorW: 1000, showFbd: true },
-      check: (m) => m.soil === 'unknown' && m.slipping,
-      progress: (m) => ({ value: m.slipping ? 19 : m.slopeDeg, target: 19, label: m.slipping ? `Wheel Slip triggered at ${m.slopeDeg}°!` : `Holding at ${m.slopeDeg}°` }),
-      hint: 'Increase slope 1° at a time until Grip exceeds 100% and Wheel Slip! triggers.',
-      explain: {
-        prompt: 'How does the critical slip angle α_slip reveal the unknown friction coefficient μ?',
-        options: [
-          { text: 'At slip, mg(sinα + C_rr·cosα) = μ·mg·cosα, so μ = tan(α_slip) + C_rr', correct: true, feedback: 'Correct! Notice mass m and gravity g cancel out completely.' },
-          { text: 'Heavy rovers slip at much steeper slopes than light rovers', correct: false, feedback: 'Both F_req and F_max scale linearly with m·g, so slip angle is independent of mass and gravity!' },
-          { text: 'Motor wattage controls wheel slip', correct: false, feedback: 'Traction depends on soil friction μ and slope, not motor power.' },
-        ],
+      title: 'The weight trap on loose dust',
+      goal: 'Your rover slips on 18° Soft Mare Dust. Test if adding weight improves grip, then find the steepest slope (≥ 11°) that reaches the 100 m top.',
+      setup: { soil: 'mare', slopeDeg: 18, speedMs: 1.0, massKg: 300, motorW: 800, showFbd: true },
+      check: (m) => m.runPhase === 'passed' && m.soil === 'mare' && !m.blocked && m.slopeDeg >= 11,
+      progress: (m) => ({
+        value: m.runPhase === 'passed' && m.soil === 'mare' && !m.blocked && m.slopeDeg >= 11 ? m.slopeDeg : 0,
+        target: 13,
+        label: m.runPhase === 'slipped'
+          ? `Wheel slip at ${m.slopeDeg}° (${Math.round(m.fReq)} N > ${Math.round(m.fMax)} N grip)`
+          : m.slipping
+            ? `${m.slopeDeg}° exceeds grip — hit Drive Slope to see`
+            : m.runPhase === 'passed'
+              ? `Climbed ${m.slopeDeg}° cleanly! (Max 13°)`
+              : `Ready at ${m.slopeDeg}° — hit Drive Slope`,
+      }),
+      score: { label: 'Steepest slope', value: (m) => m.slopeDeg, better: 'higher', bestPossible: 13, format: (v) => `${v}°` },
+      hint: 'Compare F_req and F_max when you double rover mass, then ease the slope down until traction holds.',
+      diagnose: (m) => {
+        if (m.soil !== 'mare') {
+          return { tone: 'warn', title: 'Stay on Soft Mare Dust', text: 'Keep Soft Mare Dust (μ = 0.32) for this traction test.' };
+        }
+        if (m.triedMassOnSlip && m.slipping) {
+          return {
+            tone: 'bad',
+            title: 'Extra weight didn’t stop the slip!',
+            text: `Both downhill pull (F_req = ${Math.round(m.fReq)} N) and tire grip (F_max = ${Math.round(m.fMax)} N) scale directly with mass — so weight cancels out! Only lowering slope (or firmer soil) prevents slip.`,
+          };
+        }
+        if (m.runPhase === 'slipped') {
+          return {
+            tone: 'bad',
+            title: 'Wheels spun in loose mare dust!',
+            text: `Downhill pull (${Math.round(m.fReq)} N) beat soil traction (${Math.round(m.fMax)} N). Try adding mass if you suspect weight helps, or ease the slope angle.`,
+          };
+        }
+        if (!m.blocked && m.runPhase !== 'passed') {
+          return { tone: 'info', title: 'Tires are gripping — test it!', text: `Grip holds at ${m.slopeDeg}°. Press Drive Slope to reach the 100 m summit!` };
+        }
+        return null;
       },
-      recap: 'Maximum climbable slope depends on soil friction (tan α_max = μ − C_rr), independent of rover mass or gravity.',
-      answer: 'Unknown Regolith slips starting at 19° (μ = 0.42).',
+      recap: 'OHH: Mass cancels out of wheel traction (tan α_max = μ − C_rr)! Only soil friction and slope angle decide whether a rover slips.',
+      answer: 'Soft Mare Dust climbs cleanly up to 13° (slips at 14° regardless of mass).',
     },
     {
-      title: 'Efficient uphill traverse',
-      goal: 'Climb a ≥ 10° slope on Highlands soil with at least 35 km of range on a 5 kWh battery and zero slip or stall.',
-      reveal: ['slope', 'speed', 'mass', 'motor', 'soil'],
-      setup: { soil: 'compact', slopeDeg: 10, speedMs: 0.5, massKg: 400, motorW: 600, showFbd: true },
-      check: (m) => !m.blocked && m.slopeDeg >= 10 && m.rangeKm >= 35,
-      progress: (m) => ({ value: m.blocked ? 0 : m.rangeKm, target: 35, label: m.blocked ? m.status : `Range ${m.rangeKm.toFixed(1)} km (need ≥ 35 km)` }),
-      hint: 'Check how mass and speed affect rolling + hotel power drain (65 W baseline) over a long drive.',
-      explain: {
-        prompt: 'Why does driving ultra-slow (0.25 m/s) actually hurt total range?',
-        options: [
-          { text: 'Constant 65 W avionics/heater drain runs for more hours when you crawl too slowly', correct: true, feedback: 'Exactly! Optimal traverse speed balances slope power against constant hotel load.' },
-          { text: 'Wheels lose grip at low speeds', correct: false, feedback: 'Grip is independent of speed here.' },
-          { text: 'The battery drains faster per second at low speed', correct: false, feedback: 'Total power is lower, but trip duration grows so 65 W × hours accumulates.' },
-        ],
+      title: 'Stretch a 5 kWh battery',
+      goal: 'Crawling at 0.25 m/s up this 12° hill only gets 31.7 km on a 5 kWh battery. Climb the 100 m slope with 600 kg and ≤ 600 W motor while reaching ≥ 50 km range.',
+      setup: { soil: 'compact', slopeDeg: 12, speedMs: 0.25, massKg: 600, motorW: 600, showFbd: true },
+      check: (m) => m.runPhase === 'passed' && !m.blocked && m.slopeDeg >= 12 && m.massKg >= 600 && m.motorW <= 600 && m.rangeKm >= 50,
+      progress: (m) => ({
+        value: !m.blocked && m.slopeDeg >= 12 && m.massKg >= 600 && m.motorW <= 600 ? m.rangeKm : 0,
+        target: 50,
+        label: m.blocked ? `${m.status} — 0 km range` : `Estimated range: ${m.rangeKm.toFixed(1)} km (need 50 km)`,
+      }),
+      score: { label: 'Range', value: (m) => m.rangeKm, better: 'higher', bestPossible: 51, format: (v) => `${v.toFixed(1)} km` },
+      hint: 'Your rover computers & heaters burn 65 W every hour. What happens to total trip range if you speed up without hitting the 600 W motor cap?',
+      diagnose: (m) => {
+        if (m.slopeDeg < 12 || m.massKg < 600 || m.motorW > 600) {
+          return { tone: 'warn', title: 'Keep 600 kg, ≥ 12°, ≤ 600 W', text: 'Hold cargo, slope, and motor cap steady and tune drive speed.' };
+        }
+        if (m.runPhase === 'stalled' || m.stalled) {
+          return {
+            tone: 'bad',
+            title: 'Too fast — tripped the 600 W motor cap!',
+            text: `At ${m.speedMs.toFixed(2)} m/s the drive draws ${Math.round(m.pReq)} W (> 600 W). Back off one notch right below 600 W and hit Drive Slope.`,
+          };
+        }
+        if (!m.blocked && m.speedMs <= 0.75) {
+          return {
+            tone: 'warn',
+            title: 'Crawling actually drains the battery sooner!',
+            text: `Constant 65 W avionics/heaters run for hours when you crawl at ${m.speedMs.toFixed(2)} m/s (${m.rangeKm.toFixed(1)} km range). Try cruising faster!`,
+          };
+        }
+        if (!m.blocked && m.rangeKm >= 50 && m.runPhase !== 'passed') {
+          return { tone: 'info', title: `${m.rangeKm.toFixed(1)} km predicted — hit Drive Slope!`, text: 'Run the climb to confirm it reaches 100 m without stalling.' };
+        }
+        return null;
       },
-      recap: 'Optimal rover speed balances mechanical climb power against constant avionics hotel power.',
-      answer: 'Lighter rover (~200–300 kg) at moderate speed (~1.5–2.5 m/s) achieves ≥ 35 km on 10° slope.',
+      recap: 'OHH: Crawling wastes battery on constant 65 W avionics/heaters, while racing trips the 600 W motor limit — cruising right at ~1.5 m/s maximizes range!',
+      answer: 'At 600 kg, 12°, 600 W, driving at 1.50 m/s clears the hill with 51.2 km range (1.75 m/s stalls).',
     },
   ],
+  diagnose: (m) => {
+    if (m.triedMassOnSlip && m.slipping) {
+      return { tone: 'bad', title: 'Mass canceled out!', text: 'Extra mass multiplied both downhill gravity and max wheel grip equally — lower the slope or choose firmer regolith.' };
+    }
+    if (m.runPhase === 'slipped') {
+      return { tone: 'bad', title: 'Wheel slip!', text: `Uphill demand (${Math.round(m.fReq)} N) beat soil grip (${Math.round(m.fMax)} N).` };
+    }
+    if (m.runPhase === 'stalled') {
+      return { tone: 'bad', title: 'Motor stalled!', text: `Power draw (${Math.round(m.pReq)} W) beat your ${m.motorW} W motor. Lower speed v to cut P = F·v.` };
+    }
+    return null;
+  },
   debrief: {
-    answer: 'Traction limits depend on soil friction and slope (independent of mass), whereas motor stalls depend on P = F·v and can be solved by gearing down.',
-    mission: 'NASA’s VIPER and Apollo LRV traverse planners avoid slopes steeper than 15–20° on loose crater regolith to prevent wheel sinkage and slip.',
+    answer: 'Traction depends on soil friction and slope (mass cancels out!), motor stalls depend on P = F·v (gearing down fixes them), and steady hotel loads penalize crawling too slowly.',
+    mission: 'NASA’s VIPER and Apollo LRV traverse planners cap slopes around 15–20° on loose regolith and tune drive speed to balance motor thermal limits against heater drain.',
   },
   freePlay: { soil: 'compact', slopeDeg: 12, speedMs: 1.25, massKg: 340, motorW: 600, showFbd: true },
-  teacher: {
-    goal: 'Inclined-plane free-body diagram (F_N, mg·sinα, rolling resistance, friction) and P = F·v.',
-    misconceptions: ['Adding mass helps a rover climb steeper slopes.', 'Going slower always maximizes range.'],
-    discuss: ['Why did m and g cancel out of the slip angle equation?'],
-    assumptions: 'g = 1.622 m/s², drivetrain η = 78%, 65 W avionics hotel load, 5 kWh battery.',
-  },
 };
 
 export const CRATER_MISSION = {
@@ -675,7 +740,7 @@ export const CRATER_MISSION = {
       explain: {
         prompt: 'Why does crater diameter scale as v^0.44 rather than v²?',
         options: [
-          { text: 'Excavating a wider, deeper crater lifts rock volume ∝ D_c³ against gravity, compressing the exponent', correct: true, feedback: 'Spot on! You can verify α ≈ 0.44 and β ≈ 0.78 directly in Tab 3 (Analyze) with a Power Law fit.' },
+          { text: 'Excavating a wider, deeper crater lifts rock volume ∝ D_c³ against gravity, compressing the exponent', correct: true, feedback: 'Spot on!' },
           { text: 'Faster asteroids bounce off the surface', correct: false, feedback: 'Hypervelocity impactors vaporize and excavate; gravity-scaled volume limits diameter.' },
           { text: 'Lunar crust gets infinitely hard at high speed', correct: false, feedback: 'Pi-group gravity scaling explains the ~0.44 exponent.' },
         ],
@@ -844,17 +909,17 @@ export const ISRU_MISSION = {
       setup: { ofRatio: '8:1', powerKw: 5, icePct: 5.6, boiloffPct: 0, days: 30, unknownIce: true },
       check: (m) => m.unknownIce && m.soilTonnes > 0 && m.usableProp >= 1000,
       progress: (m) => ({ value: m.unknownIce ? m.usableProp : 0, target: 1000, label: m.unknownIce ? `${Math.round(m.usableProp)} kg H₂O from ${m.soilTonnes.toFixed(1)} t soil` : 'Enable Unknown Ice Grade' }),
-      hint: 'wt% = (H₂O mass in kg) / (Soil tonnes × 1,000 kg/t) × 100%. Check your answer in Tab 2 (Check)!',
+      hint: 'wt% = (H₂O mass in kg) / (Soil tonnes × 1,000 kg/t) × 100%.',
       explain: {
         prompt: 'How do you calculate ore grade (wt%) from plant output?',
         options: [
-          { text: 'Divide extracted water mass (kg) by total regolith excavated (kg) × 100%', correct: true, feedback: 'Exactly. Verify your calculated wt% in Tab 2 (Check)!' },
+          { text: 'Divide extracted water mass (kg) by total regolith excavated (kg) × 100%', correct: true, feedback: 'Exactly!' },
           { text: 'Multiply solar power by days', correct: false, feedback: 'That gives total kWh energy, not ore grade.' },
           { text: 'Divide LOX by LH₂', correct: false, feedback: 'LOX/LH₂ ratio is fixed by H₂O stoichiometry (8:1).' },
         ],
       },
       recap: 'Ore grade wt% = (m_H2O / m_regolith) × 100%, linking geology directly to mining mass.',
-      answer: 'Enable Unknown Ice Grade (3.4 wt%) and verify in Tab 2 (Check).',
+      answer: 'Enable Unknown Ice Grade (3.4 wt%) and divide H₂O kg by regolith kg.',
     },
   ],
   debrief: {

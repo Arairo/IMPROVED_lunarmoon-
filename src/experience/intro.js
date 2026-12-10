@@ -276,7 +276,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
           <div class="xa-way xa-reveal"><img data-src="${base}about/pro.webp" alt="Professional mode: the mission flow, the 3D Moon and the report column" loading="lazy" width="960" height="600">
             <div class="xa-way-body"><h3>Professional</h3><p>The full planner: map layers, flight, drive planning, Terrain 3D, side-by-side comparison, reports and data exports.</p><button type="button" class="xp-btn xp-btn-primary" data-start="pro">Open Professional</button></div></div>
           <div class="xa-way xa-reveal"><img data-src="${base}about/labs.webp" alt="Lunar Science Labs: twelve interactive physics labs, such as solar power and panel geometry, and horizons and shadows" loading="lazy" width="960" height="600">
-            <div class="xa-way-body"><h3>Classroom Labs</h3><p>Twelve interactive physics labs for high school and college: solar panels, shadows, radio links, orbits, gravity and more, on the same NASA data.</p><a class="xp-btn xp-btn-light" href="./labs.html" style="text-decoration:none">Open the Labs</a></div></div>
+            <div class="xa-way-body"><h3>Lunar Science Labs</h3><p>Twelve interactive physics labs rated High School to Intro College: solar panels, rover traction, shadows, radio links, orbits, and more on the same NASA data.</p><a class="xp-btn xp-btn-light" href="./labs.html" style="text-decoration:none">Open the Labs</a></div></div>
         </div>
       </section>
       <section class="xa-sec xa-proof" aria-labelledby="xa-proof-h">

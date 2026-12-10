@@ -1,18 +1,9 @@
-// Challenge engine for the Classroom Labs.
+// Discovery Challenge runner for Lunar Science Labs.
 //
-// Every converted lab follows the same path, built on predict-observe-explain and
-// "challenge first, explanation after":
-//   1. Mission brief  - one driving question tied to a real mission.
-//   2. Predict        - a quick guess before the controls unlock (saved).
-//   3. Three levels   - each a goal with a target (never "set X to Y"); controls are
-//                       revealed level by level; checked live; optional score with a
-//                       best-possible value for a second star.
-//   4. Explain        - after each level, pick why it worked (feedback on every choice).
-//   5. Debrief        - the answer, the prediction beside it, the real mission, the planner.
-//
-// A lab opts in by adding `mission` (the content) and `state` (its live state object) to
-// its definition, tagging its control blocks with data-ctl="<key>", and calling
-// ctx.setMetrics({...}) from its update(). Examples: src/labs/missions.js, extraMissions.js.
+// Controls stay unlocked from the moment a lab opens. Each lab offers:
+//   - 3 progressive challenges designed around trial -> visual failure/surprise -> "OHH!"
+//   - Live "What just happened?" diagnostics driven by the simulation state
+//   - Free Play mode at any time with a single click
 
 import { icon } from '../experience/icons.js';
 
@@ -28,23 +19,39 @@ export function clearMissionProgress(labId) {
   save(all);
 }
 
-/** Saved progress of one lab: { phase, level, prediction, explained: {}, best: {}, stars: {} }. */
+/** Saved discovery progress of one lab. */
 export function missionProgress(labId) {
-  const p = load()[labId] || {};
-  return { phase: 'brief', level: 0, prediction: null, explained: {}, best: {}, stars: {}, ...p };
+  const raw = load()[labId] || {};
+  const solved = raw.solved && typeof raw.solved === 'object' ? { ...raw.solved } : {};
+  const stars = raw.stars && typeof raw.stars === 'object' ? { ...raw.stars } : {};
+  // Migrate older mission saves where stars implied solved levels.
+  for (const k of Object.keys(stars)) {
+    if (stars[k] > 0) solved[k] = true;
+  }
+  const mode = raw.mode === 'free' ? 'free' : raw.mode === 'summary' || raw.phase === 'debrief' ? 'summary' : 'challenge';
+  const level = Number.isInteger(raw.level) ? raw.level : 0;
+  return {
+    mode,
+    level,
+    solved,
+    best: raw.best && typeof raw.best === 'object' ? { ...raw.best } : {},
+    stars,
+    phase: raw.phase || (Object.keys(solved).length >= 3 ? 'debrief' : 'level'),
+  };
 }
-function store(labId, prog) { const all = load(); all[labId] = prog; save(all); }
 
-/** Stars earned in a lab (0-6): one per level passed, one more for the best possible score. */
+function store(labId, prog) {
+  const all = load();
+  all[labId] = prog;
+  save(all);
+}
+
+/** Stars earned in a lab (0-6): one per challenge solved, one more for the best possible score. */
 export const missionStars = (labId) => Object.values(missionProgress(labId).stars).reduce((a, b) => a + b, 0);
-export const missionDone = (labId) => missionProgress(labId).phase === 'debrief';
-
-/** Which control keys are visible at a level (cumulative over the levels so far). */
-export function revealedAt(mission, level) {
-  const keys = new Set(mission.alwaysShow || []);
-  for (let i = 0; i <= level && i < mission.levels.length; i++) (mission.levels[i].reveal || []).forEach((k) => keys.add(k));
-  return keys;
-}
+export const missionDone = (labId) => {
+  const p = missionProgress(labId);
+  return p.mode === 'summary' || p.phase === 'debrief' || Object.keys(p.solved).length >= 3;
+};
 
 /** How a score compares with the target and the best possible value. */
 export function rateScore(level, value) {
@@ -55,160 +62,280 @@ export function rateScore(level, value) {
 }
 
 /**
- * Mount the mission panel. `host` is an empty element in the lab's side column; `ctrlEl`
- * holds the lab's controls (blocks tagged data-ctl). `relaunch(partialState)` re-opens the
- * lab with some state preset (used at the start of a level). Returns { setMetrics, destroy }.
+ * Mount the unified Discovery Challenge panel into `host`.
+ * Controls remain unlocked at all times; `relaunch(setup)` loads a challenge or Free Play preset.
  */
-export function mountMission({ lab, host, ctrlEl, stageEl = null, relaunch, sandboxMode = false, practicalMode = false, noHints = false, onProgress = null }) {
+export function mountDiscovery({ lab, host, relaunch, onProgress = null }) {
   const m = lab.mission;
   let prog = missionProgress(lab.id);
   let metrics = null;
-  let passedNow = false;
-  let sandbox = !!sandboxMode;
-  const practical = !!practicalMode;
+  let hintOpen = false;
+  let solvedNow = false;
+  let lastDiagKey = '';
 
-  const commit = () => { store(lab.id, prog); onProgress?.(prog); };
-  const level = () => m.levels[prog.level];
+  if (prog.level < 0 || prog.level >= m.levels.length) prog.level = 0;
 
-  function gateControls() {
-    const open = sandbox || practical || (prog.phase !== 'brief' && prog.phase !== 'predict');
-    const shown = sandbox || practical || prog.phase === 'debrief' ? null : revealedAt(m, prog.level);
-    ctrlEl.classList.toggle('lb-locked', !open);
-    // Controls (and any read-out that would give the answer away) tagged data-ctl are
-    // shown only once their level reveals them; everything shows in the debrief or sandbox.
-    [ctrlEl, stageEl].filter(Boolean).forEach((root) => root.querySelectorAll('[data-ctl]').forEach((el) => {
-      el.hidden = shown ? !shown.has(el.dataset.ctl) : false;
-    }));
+  // Seed lab.state with the active challenge (or freePlay) before first render.
+  const initSetup = prog.mode === 'challenge'
+    ? m.levels[prog.level]?.setup
+    : (prog.mode === 'free' || prog.mode === 'summary') ? m.freePlay : null;
+  if (initSetup) {
+    lab.onChallengeSwitch?.(initSetup);
+    Object.assign(lab.state, initSetup);
+  } else {
+    lab.onChallengeSwitch?.({});
   }
 
-  function startLevel(i) {
-    prog.level = i; prog.phase = 'level'; commit();
-    passedNow = false;
-    const setup = m.levels[i].setup;
-    if (setup) relaunch({ ...setup });
+  const commit = () => {
+    const allSolved = m.levels.every((_, idx) => prog.solved[String(idx)]);
+    prog.phase = prog.mode === 'summary' || allSolved ? 'debrief' : 'level';
+    store(lab.id, prog);
+    onProgress?.(prog);
+  };
+
+  const level = () => m.levels[prog.level] || m.levels[0];
+
+  function selectChallenge(i) {
+    prog.mode = 'challenge';
+    prog.level = i;
+    hintOpen = false;
+    solvedNow = false;
+    commit();
+    const setup = m.levels[i]?.setup;
+    relaunch(setup ? { ...setup } : {}, { challengeIdx: i });
     render();
   }
 
-  function render() {
-    gateControls();
-    if (practical) {
-      host.innerHTML = `<div class="lm-sandbox-note">Lab Practical Mode — All instruments unlocked · Hints disabled</div>
-        <div class="lm-card"><small>Lab Practical</small><h3 class="lm-q">${esc(m.question)}</h3><p class="lm-note">Design controlled trials with <b>+ Log Trial</b>, analyze your curve fit in <b>3. Analyze</b>, and submit your unknown parameter in <b>2. Check</b>.</p></div>`;
-      return;
-    }
-    const L = level();
-    const head = `<div class="lm-head"><span class="lm-kicker">${icon('rocket', 13)} Mission</span><span class="lm-step">${progressDots()}</span></div>`;
-    const sandboxBanner = sandbox ? '<div class="lm-sandbox-note">Sandbox / Demo Mode — all controls unlocked</div>' : '';
-    if (prog.phase === 'brief') {
-      host.innerHTML = `${sandboxBanner}${head}<h3 class="lm-q">${esc(m.question)}</h3><p class="lm-ctx">${esc(m.context)}</p>
-        <button type="button" class="lb-btn is-primary lm-go" data-m="to-predict">Start the mission →</button>`;
-    } else if (prog.phase === 'predict') {
-      host.innerHTML = `${sandboxBanner}${head}<h3 class="lm-q">${esc(m.question)}</h3>
-        <div class="lm-card"><b>${icon('sparkles', 14)} First, predict</b><p>${esc(m.predict.prompt)}</p>
-        <div class="lm-opts">${m.predict.options.map((o) => `<button type="button" class="lm-opt" data-pred="${o.id}">${esc(o.label)}</button>`).join('')}</div>
-        <p class="lm-note">There's no penalty for a wrong guess. It's saved so you can compare at the end.</p></div>`;
-    } else if (prog.phase === 'level' || prog.phase === 'explain') {
-      const prior = [...Array(prog.level)].map((_, k) => m.levels[k]).filter((x) => x.recap).map((x) => `<li>${esc(x.recap)}</li>`).join('');
-      host.innerHTML = `${sandboxBanner}${head}
-        <div class="lm-card lm-level"><small>Level ${prog.level + 1} of ${m.levels.length}</small><h4>${esc(L.title)}</h4><p>${esc(L.goal)}</p>
-          <div class="lm-live" data-live aria-live="polite"></div>
-          ${prog.phase === 'level' && !noHints ? `<div class="lm-hint-row"><button type="button" class="lm-linkbtn" data-m="hint">Stuck? A hint</button></div><p class="lm-hint" data-hint hidden>${esc(L.hint || '')}</p>` : ''}
-        </div>
-        ${prog.phase === 'explain' ? explainHtml(L) : ''}
-        ${prior ? `<details class="lm-recap"><summary>What you found so far</summary><ul>${prior}</ul></details>` : ''}`;
-      updateLive();
-    } else {
-      const pred = m.predict.options.find((o) => o.id === prog.prediction);
-      const right = m.predict.options.find((o) => o.id === m.predict.answer);
-      const stars = missionStars(lab.id);
-      host.innerHTML = `${sandboxBanner}${head}
-        <div class="lm-card lm-debrief"><b>${icon('trophy', 15)} Mission complete · ${'★'.repeat(stars)}${'☆'.repeat(2 * m.levels.length - stars)}</b>
-          <h3 class="lm-q">${esc(m.question)}</h3>
-          <p class="lm-answer">${esc(m.debrief.answer)}</p>
-          ${right ? `<p class="lm-pred ${pred?.id === right.id ? 'is-right' : ''}">You predicted <b>${esc(pred?.label || '—')}</b>. ${pred?.id === right.id ? 'Spot on!' : `The answer: <b>${esc(right.label)}</b>.`} ${esc(m.predict.why || '')}</p>` : ''}
-          <ul class="lm-found">${m.levels.filter((x) => x.recap).map((x) => `<li>${esc(x.recap)}</li>`).join('')}</ul>
-          <p class="lm-real"><b>On a real mission:</b> ${m.debrief.mission}</p>
-          <div class="lm-acts">${m.debrief.planner ? `<a class="lb-btn is-primary" href="${m.debrief.planner.href}">${esc(m.debrief.planner.label)} →</a>` : ''}
-            <button type="button" class="lb-btn" data-m="replay">Play again</button><button type="button" class="lb-btn" data-m="free">Free play</button></div>
-        </div>`;
-    }
-    wire();
+  function enterFreePlay() {
+    prog.mode = 'free';
+    hintOpen = false;
+    solvedNow = false;
+    commit();
+    relaunch(m.freePlay ? { ...m.freePlay } : {}, { challengeIdx: -1 });
+    render();
   }
 
-  function progressDots() {
-    const n = m.levels.length;
-    const at = prog.phase === 'brief' ? -2 : prog.phase === 'predict' ? -1 : prog.phase === 'debrief' ? n : prog.level;
-    const dot = (k, label) => `<i class="${k < at ? 'is-done' : k === at ? 'is-on' : ''}" title="${label}"></i>`;
-    return `${dot(-1, 'Predict')}${m.levels.map((x, k) => dot(k, `Level ${k + 1}`)).join('')}${dot(n, 'Debrief')}`;
-  }
-
-  function explainHtml(L) {
-    const ex = L.explain;
-    const pick = prog.explained[prog.level];
-    const chosen = ex.options[pick];
-    return `<div class="lm-card lm-explain"><b>${icon('help', 14)} Why did that work?</b><p>${esc(ex.prompt)}</p>
-      <div class="lm-opts lm-col">${ex.options.map((o, k) => `<button type="button" class="lm-opt ${pick === k ? (o.correct ? 'is-right' : 'is-wrong') : ''}" data-ex="${k}">${esc(o.text)}</button>`).join('')}</div>
-      ${chosen ? `<p class="lm-fb ${chosen.correct ? 'is-right' : 'is-wrong'}" aria-live="polite">${chosen.correct ? '✓' : '✗'} ${esc(chosen.feedback)}</p>` : ''}
-      ${chosen?.correct ? `<button type="button" class="lb-btn is-primary lm-go" data-m="next">${prog.level + 1 < m.levels.length ? `Next: Level ${prog.level + 2} →` : 'See the answer →'}</button>` : ''}</div>`;
-  }
-
-  function updateLive() {
-    const box = host.querySelector('[data-live]');
-    if (!box || !metrics) return;
-    const L = level();
-    const pr = L.progress?.(metrics);
-    const pass = !!L.check(metrics);
-    const sv = L.score ? L.score.value(metrics) : NaN;
-    const rate = pass ? rateScore(L, sv) : null;
-    const bestKey = String(prog.level);
-    let bar = '';
-    if (pr) {
-      const f = Math.max(0, Math.min(1, pr.value / pr.target));
-      bar = `<div class="lm-bar ${pass ? 'is-ok' : ''}"><span style="width:${(f * 100).toFixed(0)}%"></span></div><small>${esc(pr.label)}</small>`;
-    }
-    const scoreTxt = L.score && Number.isFinite(sv) ? `<small class="lm-score">${esc(L.score.label)}: <b>${L.score.format ? L.score.format(sv) : sv}</b>${prog.best[bestKey] != null ? ` · your best ${L.score.format ? L.score.format(prog.best[bestKey]) : prog.best[bestKey]}` : ''}</small>` : '';
-    box.innerHTML = `${bar}${scoreTxt}${pass ? `<div class="lm-pass">${icon('check', 14)} Goal reached${rate?.best ? ' with the best possible score ★★' : L.score ? ' ★ · can you do better?' : ' ★'}</div>` : ''}
-      ${pass && prog.phase === 'level' ? '<button type="button" class="lb-btn is-ok lm-go" data-m="lock">Lock it in →</button>' : ''}`;
-    box.querySelector('[data-m="lock"]')?.addEventListener('click', lockIn);
-    passedNow = pass;
-  }
-
-  function lockIn() {
-    if (!passedNow) return;
-    const L = level();
-    const sv = L.score ? L.score.value(metrics) : NaN;
-    const r = rateScore(L, sv);
-    const k = String(prog.level);
-    if (Number.isFinite(sv)) {
-      const prev = prog.best[k];
-      if (prev == null || (L.score.better === 'lower' ? sv < prev : sv > prev)) prog.best[k] = sv;
-    }
-    prog.stars[k] = Math.max(prog.stars[k] || 0, r.stars);
-    prog.phase = 'explain';
+  function showSummary() {
+    prog.mode = 'summary';
     commit();
     render();
   }
 
+  function navHtml() {
+    const totalStars = m.levels.reduce((sum, _, idx) => sum + (prog.stars[String(idx)] || 0), 0);
+    const maxStars = m.levels.length * 2;
+    return `
+      <div class="lm-nav-row">
+        <div class="lm-pills" role="tablist" aria-label="Lab challenges">
+          ${m.levels.map((L, idx) => {
+            const k = String(idx);
+            const active = prog.mode === 'challenge' && prog.level === idx;
+            const done = !!prog.solved[k];
+            const st = prog.stars[k] || 0;
+            return `<button type="button" role="tab" aria-selected="${active}" class="lm-pill ${active ? 'is-on' : ''} ${done ? 'is-done' : ''}" data-m-lvl="${idx}" title="${esc(L.title)}">
+              ${done ? icon('check', 12) : `<span>${idx + 1}</span>`}
+              <span class="lm-pill-lbl">Try ${idx + 1}</span>
+              ${st === 2 ? '<i aria-label="Best score">★★</i>' : ''}
+            </button>`;
+          }).join('')}
+          <button type="button" role="tab" aria-selected="${prog.mode === 'free'}" class="lm-pill ${prog.mode === 'free' ? 'is-on' : ''}" data-m="free-tab">Free Play</button>
+        </div>
+        <span class="lm-stars-pill" title="${totalStars} of ${maxStars} stars">${'★'.repeat(totalStars)}${'☆'.repeat(maxStars - totalStars)}</span>
+      </div>`;
+  }
+
+  function render() {
+    if (prog.mode === 'summary') {
+      const stars = m.levels.reduce((sum, _, idx) => sum + (prog.stars[String(idx)] || 0), 0);
+      const maxStars = m.levels.length * 2;
+      host.innerHTML = `
+        ${navHtml()}
+        <div class="lm-card lm-debrief">
+          <b>${icon('trophy', 15)} All ${m.levels.length} discoveries unlocked · ${'★'.repeat(stars)}${'☆'.repeat(maxStars - stars)}</b>
+          <p class="lm-answer">${esc(m.debrief.answer)}</p>
+          <ul class="lm-found">${m.levels.filter((x) => x.recap).map((x) => `<li>${esc(x.recap)}</li>`).join('')}</ul>
+          <p class="lm-real"><b>In a real mission:</b> ${m.debrief.mission}</p>
+          <div class="lm-acts">
+            ${m.debrief.planner ? `<a class="lb-btn is-primary" href="${m.debrief.planner.href}">${esc(m.debrief.planner.label)} →</a>` : ''}
+            <button type="button" class="lb-btn" data-m="free-tab">Free Play</button>
+            <button type="button" class="lb-btn" data-m="replay">Start from Try 1</button>
+          </div>
+        </div>`;
+      wire();
+      return;
+    }
+
+    if (prog.mode === 'free') {
+      host.innerHTML = `
+        ${navHtml()}
+        <div class="lm-card lm-free">
+          <small>Free Play</small>
+          <h4>Experiment openly</h4>
+          <p>Change any variable below and compare against your previous try on the stage.</p>
+          <div class="lm-diag" data-diag aria-live="polite" hidden></div>
+        </div>`;
+      wire();
+      updateLive();
+      return;
+    }
+
+    const L = level();
+    const k = String(prog.level);
+    const alreadyDone = !!prog.solved[k];
+    lastDiagKey = '';
+    host.innerHTML = `
+      ${navHtml()}
+      <div class="lm-card lm-level">
+        <div class="lm-lvl-top">
+          <small>Challenge ${prog.level + 1} of ${m.levels.length}</small>
+          ${alreadyDone ? `<span class="lm-badge-done">${icon('check', 12)} Solved ${'★'.repeat(prog.stars[k] || 1)}</span>` : ''}
+        </div>
+        <h4>${esc(L.title)}</h4>
+        <p>${esc(L.goal)}</p>
+        <div class="lm-live" data-live aria-live="polite"></div>
+        <div class="lm-diag" data-diag aria-live="polite" hidden></div>
+        <div class="lm-hint-row">
+          <button type="button" class="lm-linkbtn" data-m="hint">${hintOpen ? 'Hide hint' : 'Need a nudge?'}</button>
+          ${alreadyDone && prog.level + 1 < m.levels.length ? '<button type="button" class="lm-linkbtn" data-m="next">Next challenge →</button>' : ''}
+        </div>
+        <p class="lm-hint" data-hint ${hintOpen ? '' : 'hidden'}>${esc(L.hint || '')}</p>
+      </div>`;
+    wire();
+    updateLive();
+  }
+
+  function updateLive() {
+    if (!metrics) return;
+    const diagBox = host.querySelector('[data-diag]');
+    if (prog.mode === 'free') {
+      const diag = m.diagnose?.(metrics, lab.state, -1);
+      if (diagBox) {
+        if (diag?.text) {
+          diagBox.hidden = false;
+          diagBox.className = `lm-diag is-${diag.tone || 'info'}`;
+          diagBox.innerHTML = `${diag.title ? `<b>${esc(diag.title)}</b>` : ''}<span>${esc(diag.text)}</span>`;
+        } else {
+          diagBox.hidden = true;
+        }
+      }
+      return;
+    }
+    if (prog.mode !== 'challenge') return;
+
+    const L = level();
+    const liveBox = host.querySelector('[data-live]');
+    const pass = !!L.check(metrics, lab.state);
+    const pr = L.progress?.(metrics, lab.state);
+    const sv = L.score ? L.score.value(metrics, lab.state) : NaN;
+    const k = String(prog.level);
+
+    let changedProg = false;
+    if (pass) {
+      const r = rateScore(L, sv);
+      if (!prog.solved[k]) {
+        prog.solved[k] = true;
+        changedProg = true;
+      }
+      if ((prog.stars[k] || 0) < r.stars) {
+        prog.stars[k] = r.stars;
+        changedProg = true;
+      }
+      if (Number.isFinite(sv)) {
+        const prev = prog.best[k];
+        if (prev == null || (L.score.better === 'lower' ? sv < prev : sv > prev)) {
+          prog.best[k] = sv;
+          changedProg = true;
+        }
+      }
+      if (changedProg) {
+        commit();
+        // Refresh nav pill check/stars without blowing away the active challenge body.
+        const pill = host.querySelector(`[data-m-lvl="${prog.level}"]`);
+        if (pill) {
+          pill.classList.add('is-done');
+          const st = prog.stars[k] || 1;
+          pill.innerHTML = `${icon('check', 12)}<span class="lm-pill-lbl">Try ${prog.level + 1}</span>${st === 2 ? '<i aria-label="Best score">★★</i>' : ''}`;
+        }
+        const tot = m.levels.reduce((s, _, idx) => s + (prog.stars[String(idx)] || 0), 0);
+        const starPill = host.querySelector('.lm-stars-pill');
+        if (starPill) starPill.textContent = '★'.repeat(tot) + '☆'.repeat(m.levels.length * 2 - tot);
+      }
+      solvedNow = true;
+    }
+
+    if (liveBox) {
+      let bar = '';
+      if (pr) {
+        const f = pr.target > 0 ? Math.max(0, Math.min(1, pr.value / pr.target)) : (pass ? 1 : 0);
+        bar = `<div class="lm-bar ${pass ? 'is-ok' : ''}"><span style="width:${(f * 100).toFixed(0)}%"></span></div><small>${esc(pr.label)}</small>`;
+      }
+      const scoreTxt = L.score && Number.isFinite(sv)
+        ? `<small class="lm-score">${esc(L.score.label)}: <b>${L.score.format ? L.score.format(sv) : sv}</b>${prog.best[k] != null ? ` · best ${L.score.format ? L.score.format(prog.best[k]) : prog.best[k]}` : ''}</small>`
+        : '';
+      liveBox.innerHTML = `${bar}${scoreTxt}`;
+    }
+
+    if (diagBox) {
+      const diag = L.diagnose?.(metrics, lab.state) || m.diagnose?.(metrics, lab.state, prog.level);
+      if (pass) {
+        const r = rateScore(L, sv);
+        const nextKey = `ok:${prog.level}:${r.stars}:${prog.level + 1 < m.levels.length}`;
+        if (nextKey !== lastDiagKey) {
+          lastDiagKey = nextKey;
+          const nextBtn = prog.level + 1 < m.levels.length
+            ? `<button type="button" class="lb-btn is-primary lm-next-btn" data-m="next">Next: Challenge ${prog.level + 2} →</button>`
+            : `<button type="button" class="lb-btn is-primary lm-next-btn" data-m="summary">See Key Takeaways →</button>`;
+          const starMsg = r.best ? 'Best possible! ★★' : L.score ? 'Solved ★ — can you optimize it for ★★?' : 'Solved ★';
+          diagBox.hidden = false;
+          diagBox.className = 'lm-diag is-ok';
+          diagBox.innerHTML = `
+            <b>${icon('check', 14)} ${esc(starMsg)}</b>
+            <span>${esc(L.recap || diag?.text || '')}</span>
+            ${nextBtn}`;
+          diagBox.querySelector('[data-m="next"]')?.addEventListener('click', () => selectChallenge(prog.level + 1));
+          diagBox.querySelector('[data-m="summary"]')?.addEventListener('click', showSummary);
+        }
+      } else if (diag?.text) {
+        const dKey = `d:${diag.tone || 'info'}:${diag.title || ''}:${diag.text}`;
+        if (dKey !== lastDiagKey) {
+          lastDiagKey = dKey;
+          diagBox.hidden = false;
+          diagBox.className = `lm-diag is-${diag.tone || 'info'}`;
+          diagBox.innerHTML = `${diag.title ? `<b>${esc(diag.title)}</b>` : ''}<span>${esc(diag.text)}</span>`;
+        }
+      } else if (lastDiagKey !== 'none') {
+        lastDiagKey = 'none';
+        diagBox.hidden = true;
+      }
+    }
+  }
+
   function wire() {
-    host.querySelector('[data-m="to-predict"]')?.addEventListener('click', () => { prog.phase = 'predict'; commit(); render(); });
-    host.querySelectorAll('[data-pred]').forEach((b) => b.addEventListener('click', () => { prog.prediction = b.dataset.pred; commit(); startLevel(0); }));
-    host.querySelector('[data-m="hint"]')?.addEventListener('click', () => { const h = host.querySelector('[data-hint]'); if (h) h.hidden = false; });
-    host.querySelectorAll('[data-ex]').forEach((b) => b.addEventListener('click', () => { prog.explained[prog.level] = Number(b.dataset.ex); commit(); render(); }));
-    host.querySelector('[data-m="next"]')?.addEventListener('click', () => {
-      if (prog.level + 1 < m.levels.length) startLevel(prog.level + 1);
-      else { prog.phase = 'debrief'; commit(); relaunch(m.freePlay ? { ...m.freePlay } : {}); render(); }
+    host.querySelectorAll('[data-m-lvl]').forEach((b) => b.addEventListener('click', () => selectChallenge(Number(b.dataset.mLvl))));
+    host.querySelector('[data-m="free-tab"]')?.addEventListener('click', enterFreePlay);
+    host.querySelector('[data-m="hint"]')?.addEventListener('click', () => {
+      hintOpen = !hintOpen;
+      const h = host.querySelector('[data-hint]');
+      const btn = host.querySelector('[data-m="hint"]');
+      if (h) h.hidden = !hintOpen;
+      if (btn) btn.textContent = hintOpen ? 'Hide hint' : 'Need a nudge?';
     });
-    // Play again from the brief; best scores and stars are kept.
-    host.querySelector('[data-m="replay"]')?.addEventListener('click', () => { prog = { ...missionProgress('__none__'), best: prog.best, stars: prog.stars }; commit(); render(); });
-    // Free play: every control is already unlocked in the debrief; just bring them into view.
-    host.querySelector('[data-m="free"]')?.addEventListener('click', () => ctrlEl.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    host.querySelector('[data-m="next"]')?.addEventListener('click', () => selectChallenge(prog.level + 1));
+    host.querySelector('[data-m="replay"]')?.addEventListener('click', () => selectChallenge(0));
   }
 
   render();
   return {
-    setMetrics(x) { metrics = x; if (prog.phase === 'level' || prog.phase === 'explain') updateLive(); },
-    setSandbox(flag) { sandbox = !!flag; render(); },
-    refreshGates: gateControls,
-    get phase() { return prog.phase; },
+    setMetrics(x) {
+      metrics = x;
+      updateLive();
+    },
+    get mode() { return prog.mode; },
+    get levelIdx() { return prog.level; },
+    get solvedNow() { return solvedNow; },
+    resetChallenge() {
+      if (prog.mode === 'challenge') selectChallenge(prog.level);
+      else enterFreePlay();
+    },
   };
 }

@@ -21,87 +21,111 @@ const darkSite = Object.entries(HN.octLit).find(([, v]) => v === 0)?.[0] ?? 'sha
 // flat 148 W, fixed upright 43 W.
 export const SOLAR_MISSION = {
   question: 'At the south pole the Sun never climbs more than a degree or two. How do you get the most energy from your solar panels?',
-  context: 'Your lander has touched down at 89° S, next to the Shackleton crater. It runs on solar power, and the Sun skims the horizon all day. You have panels to set up.',
-  predict: {
-    prompt: 'Which way should a panel face to make the most power here?',
-    options: [{ id: 'flat', label: 'Flat on the deck, facing up' }, { id: 'tilt', label: 'Tilted at 45°' }, { id: 'up', label: 'Standing upright' }, { id: 'same', label: 'It barely matters' }],
-    answer: 'up',
-    why: 'With the Sun about 1.5° above the horizon, light hits a flat panel almost edge-on, so it catches only about 3% of what an upright panel catches.',
-  },
+  context: 'Your lander has touched down at 89° S, next to the Shackleton crater. It runs on solar power, and the Sun skims the horizon all day.',
   levels: [
     {
-      title: 'Power the lander',
-      goal: 'Your 1.5 m² of panels make almost nothing as they are. Make at least 400 W right now, without changing the panel size.',
-      reveal: ['mode'],
-      setup: { latDeg: -89, areaM2: 1.5, effPct: 29, mode: 'horizontal', sunAzDeg: 0, compareGhost: false },
-      check: (m) => m.latDeg <= -85 && m.watts >= 400,
-      progress: (m) => ({ value: m.watts, target: 400, label: `${Math.round(m.watts)} W of 400 W` }),
-      hint: 'Look at the picture: where is the Sun compared with your panel? Try each orientation.',
-      explain: {
-        prompt: 'Why does an upright panel do so much better here?',
-        options: [
-          { text: 'Sunlight arrives almost sideways, so an upright panel faces it head-on', correct: true, feedback: 'Yes. Power depends on the cosine of the angle between the panel and the sunlight: head-on gives 100%, edge-on gives nearly 0%.' },
-          { text: 'Upright solar cells are more efficient', correct: false, feedback: 'The cells are the same. Only the angle to the Sun changed.' },
-          { text: 'The Sun is brighter near the poles', correct: false, feedback: 'Sunlight is just as strong (about 1361 W per m²). The angle it arrives at is what changes.' },
-          { text: 'Upright panels stay cooler', correct: false, feedback: 'Temperature matters a little for real cells, but this model only changes the angle.' },
-        ],
+      title: 'Catch the sideways Sun',
+      goal: 'Your 1.5 m² roof panel barely makes 15 W at −89° S. Make at least 400 W right now without making the panel any bigger.',
+      setup: { latDeg: -89, areaM2: 1.5, effPct: 29, mode: 'horizontal', sunAzDeg: 0, compareGhost: true },
+      check: (m) => m.latDeg <= -85 && m.areaM2 <= 1.5 && m.watts >= 400,
+      progress: (m) => ({
+        value: m.areaM2 <= 1.5 ? m.watts : 0,
+        target: 400,
+        label: m.areaM2 <= 1.5 ? `${Math.round(m.watts)} W of 400 W needed` : 'Keep panel area ≤ 1.5 m²',
+      }),
+      hint: 'Look at the sunlight beams and the angle θ on the lander. Try another panel orientation.',
+      diagnose: (m) => {
+        if (m.areaM2 > 1.5) {
+          return { tone: 'warn', title: 'Keep panel size at 1.5 m²', text: 'Bigger wings always make more Watts — keep area ≤ 1.5 m² and fix the angle.' };
+        }
+        if (m.latDeg <= -75 && m.mode === 'horizontal') {
+          return {
+            tone: 'bad',
+            title: 'Light is skimming across the flat roof',
+            text: `At ${Math.abs(m.latDeg)}° S the Sun is just ${m.sunEl.toFixed(1)}° up, so rays hit a flat panel at ${Math.round(90 - m.sunEl)}° off-normal (${Math.round(m.cos * 100)}% catch).`,
+          };
+        }
+        if (m.watts < 400) {
+          return { tone: 'info', title: 'Facing away from the Sun', text: 'The panel is turned away from the current Sun azimuth — sweep the Sun toward 0° or use tracking.' };
+        }
+        return null;
       },
-      recap: 'At the pole the Sun skims the horizon, so panels must stand upright to face it.',
-      answer: 'Any upright panel (vertical tracking, fixed vertical or two-axis) facing the Sun: about 590 W.',
+      recap: 'OHH: At the pole, sunlight arrives nearly sideways (~1.5° up), so standing the panel upright catches it head-on (592 W vs 15 W).',
+      answer: 'Any upright panel (vertical tracking, fixed vertical, or two-axis) facing the Sun: ~592 W.',
     },
     {
-      title: 'Power through the whole day',
-      goal: 'The Sun circles all the way round the horizon. Average at least 300 W over the whole cycle, with the smallest panel you can. Use Sweep Sun to watch a full cycle.',
-      reveal: ['mode', 'area'],
-      setup: { latDeg: -89, areaM2: 1.5, effPct: 29, mode: 'fixed_vertical', sunAzDeg: 0, compareGhost: false },
-      check: (m) => m.latDeg <= -85 && m.avgW >= 300,
-      progress: (m) => ({ value: m.avgW, target: 300, label: `${Math.round(m.avgW)} W average of 300 W` }),
+      title: 'Survive the full 360° Sun loop',
+      goal: 'The Sun circles all 360° around the horizon. Average at least 300 W over the whole cycle with a 1.5 m² panel — press Sweep Sun to see what breaks.',
+      setup: { latDeg: -89, areaM2: 1.5, effPct: 29, mode: 'fixed_vertical', sunAzDeg: 0, compareGhost: true },
+      check: (m) => m.latDeg <= -85 && m.areaM2 <= 1.5 && m.avgW >= 300,
+      progress: (m) => ({
+        value: m.areaM2 <= 1.5 ? m.avgW : 0,
+        target: 300,
+        label: m.areaM2 <= 1.5 ? `${Math.round(m.avgW)} W cycle average (need 300 W)` : 'Keep panel area ≤ 1.5 m²',
+      }),
       score: { label: 'Panel area', value: (m) => m.areaM2, better: 'lower', bestPossible: 1.5, format: (v) => `${v.toFixed(1)} m²` },
-      hint: 'A fixed panel faces one direction. What happens when the Sun moves round behind it?',
-      explain: {
-        prompt: 'Why can a turning panel be so much smaller?',
-        options: [
-          { text: 'A fixed panel faces away from the Sun for much of the cycle; a turning one keeps facing it', correct: true, feedback: 'Right. Turning to follow the Sun around the horizon keeps the light head-on, so each square metre works all the time.' },
-          { text: 'Turning panels catch light from both sides', correct: false, feedback: 'Panels here only collect on their front face.' },
-          { text: 'Moving panels generate extra electricity', correct: false, feedback: 'Movement makes no electricity. It only keeps the panel pointed at the Sun.' },
-        ],
+      hint: 'Watch what happens on the 360° graph when the Sun swings past Az 90° behind a fixed panel.',
+      diagnose: (m) => {
+        if (m.areaM2 > 1.5) {
+          return { tone: 'warn', title: 'Keep panel size at 1.5 m²', text: 'Solve this with orientation rather than oversizing the panel.' };
+        }
+        if (m.mode === 'fixed_vertical' && m.latDeg <= -75) {
+          return {
+            tone: 'warn',
+            title: m.watts < 10 ? 'Sun just moved behind the fixed wing!' : 'Fixed upright wing goes dead half the cycle',
+            text: m.watts < 10
+              ? 'From Az 90° to 270° the Sun shines on the dark backplate — output drops to 0 W.'
+              : 'At Az 0° it looks fine (592 W), but press Sweep Sun: as soon as the Sun circles behind it, power collapses to 0 W.',
+          };
+        }
+        if (m.mode === 'horizontal') {
+          return { tone: 'bad', title: 'Flat panel stays starved all cycle', text: 'Only ~5 W average — compare against the dashed ghost curve on the graph.' };
+        }
+        return null;
       },
-      recap: 'A panel that turns to follow the Sun around the horizon needs much less area (1.5 m² instead of 2.5 m²).',
-      answer: 'Vertical tracking or two-axis with 1.5 m² (about 320 W average). Fixed upright needs 2.5 m².',
+      recap: 'OHH: A fixed upright wall goes dark whenever the Sun passes behind it; rotating to track the Sun keeps every square metre working all cycle.',
+      answer: 'Vertical tracking or two-axis with 1.5 m² (~321 W average).',
     },
     {
-      title: 'Now land at the equator',
-      goal: 'Apollo 11 landed near the equator, where the Sun climbs high overhead. With no moving parts (no tracking), average at least 300 W with the smallest panel.',
-      reveal: ['mode', 'area'],
-      setup: { latDeg: 0, areaM2: 4, effPct: 29, mode: 'fixed_vertical', sunAzDeg: 0, compareGhost: false },
+      title: 'Now land Apollo 11 at the Equator',
+      goal: 'Near the equator the Sun climbs high overhead. With zero moving parts (no tracking motors), average at least 300 W with the smallest panel you can.',
+      setup: { latDeg: 0, areaM2: 4, effPct: 29, mode: 'fixed_vertical', sunAzDeg: 75, compareGhost: true },
       check: (m) => Math.abs(m.latDeg) <= 5 && (m.mode === 'horizontal' || m.mode === 'fixed_vertical') && m.avgW >= 300,
-      progress: (m) => ({ value: (m.mode === 'horizontal' || m.mode === 'fixed_vertical') ? m.avgW : 0, target: 300, label: (m.mode === 'horizontal' || m.mode === 'fixed_vertical') ? `${Math.round(m.avgW)} W average of 300 W` : 'Choose a panel with no moving parts' }),
+      progress: (m) => ({
+        value: (m.mode === 'horizontal' || m.mode === 'fixed_vertical') ? m.avgW : 0,
+        target: 300,
+        label: (m.mode === 'horizontal' || m.mode === 'fixed_vertical') ? `${Math.round(m.avgW)} W cycle average (need 300 W)` : 'Pick an orientation with no tracking motors',
+      }),
       score: { label: 'Panel area', value: (m) => m.areaM2, better: 'lower', bestPossible: 2.5, format: (v) => `${v.toFixed(1)} m²` },
-      hint: 'Where is the Sun for most of the day at the equator: near the horizon, or high up?',
-      explain: {
-        prompt: 'Why does a flat panel win at the equator but lose at the pole?',
-        options: [
-          { text: 'At the equator the Sun passes high overhead, so a panel facing up meets it head-on', correct: true, feedback: 'Exactly. The best panel faces where the Sun spends its time: overhead at the equator, along the horizon at the pole.' },
-          { text: 'There is more sunlight at the equator', correct: false, feedback: 'Each square metre facing the Sun gets the same light. Only the Sun’s path across the sky differs.' },
-          { text: 'Flat panels work better in heat', correct: false, feedback: 'This model has no temperature effect; the angle explains it.' },
-        ],
+      hint: 'Look where the Sun is at the equator: overhead at noon, not along the horizon!',
+      diagnose: (m) => {
+        if (m.mode === 'vertical_tracking' || m.mode === 'two_axis') {
+          return { tone: 'info', title: 'No moving tracking motors here', text: 'Apollo 11 avoided tracking gimbals in lunar dust. Test Horizontal vs Fixed vertical!' };
+        }
+        if (m.mode === 'fixed_vertical') {
+          return { tone: 'warn', title: 'Overhead Sun misses an upright wall', text: 'At high noon the Sun shines straight down parallel to a vertical wall (~0 W at noon, 171 W average even at 4 m²).' };
+        }
+        return null;
       },
-      recap: 'At the equator the Sun goes overhead, so flat panels win. That is why Apollo-era designs used flat arrays and polar landers use upright ones.',
-      answer: 'Horizontal (flat) with 2.5 m² (about 370 W average). Fixed vertical cannot reach 300 W.',
+      recap: 'OHH: The exact same rule flips at 0°! Overhead Sun hits a flat roof head-on, which is why Apollo used flat panels while polar landers stand upright.',
+      answer: 'Horizontal (flat) with 2.5 m² (~370 W average).',
     },
   ],
+  diagnose: (m) => {
+    if (Math.abs(m.latDeg) >= 75 && m.mode === 'horizontal') {
+      return { tone: 'warn', title: 'Polar grazing angle', text: `Sun sits at ${m.sunEl.toFixed(1)}° — flat panels catch only ${Math.round(m.cos * 100)}% of direct light.` };
+    }
+    if (Math.abs(m.latDeg) <= 10 && m.mode === 'fixed_vertical' && m.sunEl > 60) {
+      return { tone: 'info', title: 'Sun overhead at equator', text: `At ${m.sunEl.toFixed(0)}° Sun height, a vertical wall gets only ${Math.round(m.cos * 100)}% — try laying it flat!` };
+    }
+    return null;
+  },
   debrief: {
-    answer: 'Stand the panels upright and turn them to follow the Sun around the horizon. At 89° S that collects about 65 times more energy per square metre than a flat panel.',
-    mission: 'Lockheed Martin is developing vertical solar arrays for the lunar south pole that unfold to about 20 m tall (<a href="https://www.lockheedmartin.com/en-us/news/features/2025/powering-the-moon--vertical-solar-arrays-charge-the-way-.html" target="_blank" rel="noopener">Lockheed Martin</a>), to catch the low Sun and rise above nearby shadows.',
-    planner: { label: 'Try panel types in the planner (Settings → Spacecraft assumptions)', href: './#pro' },
+    answer: 'Stand panels upright and rotate them at the poles (~65× more energy per m² than flat), but lay them flat at the equator where the Sun climbs overhead.',
+    mission: 'Lockheed Martin is developing vertical solar arrays for the lunar south pole that unfold to about 20 m tall (<a href="https://www.lockheedmartin.com/en-us/news/features/2025/powering-the-moon--vertical-solar-arrays-charge-the-way-.html" target="_blank" rel="noopener">Lockheed Martin</a>), catching low-angle sunlight above nearby shadows.',
+    planner: { label: 'Try panel types in the planner', href: './#pro' },
   },
-  freePlay: { latDeg: -89, areaM2: 2, mode: 'vertical_tracking', compareGhost: true },
-  teacher: {
-    goal: 'Power from a panel depends on the cosine of the angle between the panel and the sunlight, so the best orientation depends on where the Sun is in the sky.',
-    misconceptions: ['Solar panels should always face up.', 'Sunlight is weaker near the poles (it is the same; only the angle changes).', 'More area always beats better pointing.'],
-    discuss: ['Where would you put a panel on Mars at 45° latitude?', 'Why might a real polar array also need to be tall?'],
-    assumptions: 'Simplified Sun path: at high latitudes the Sun’s elevation varies ±1.5° around the horizon over the cycle, so part of the cycle is dark. 29% cells; 1361 W/m². Real missions add dust, temperature and tracking-motor costs.',
-  },
+  freePlay: { latDeg: -89, areaM2: 2, mode: 'vertical_tracking', sunAzDeg: 0, compareGhost: true },
 };
 
 

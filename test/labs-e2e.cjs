@@ -1,4 +1,4 @@
-// End-to-end Playwright test for all 12 Classroom Labs (labs.html).
+// End-to-end Playwright test for Lunar Science Labs (labs.html).
 // Usage: node test/labs-e2e.cjs http://localhost:5180/
 const { chromium } = require('playwright');
 
@@ -16,19 +16,6 @@ async function setRange(page, sel, val) {
   }, val);
 }
 
-async function finishExplain(page) {
-  await page.waitForSelector('[data-m="lock"]');
-  await page.click('[data-m="lock"]');
-  await page.waitForSelector('[data-ex]');
-  const opts = await page.$$('[data-ex]');
-  for (const o of opts) {
-    await o.click();
-    if (await page.$('[data-m="next"]')) break;
-  }
-  await page.waitForSelector('[data-m="next"]');
-  await page.click('[data-m="next"]');
-}
-
 (async () => {
   const browser = await chromium.launch({ args: GL });
   const results = [];
@@ -38,151 +25,118 @@ async function finishExplain(page) {
     catch (e) { results.push(['FAIL', name, String(e.message || e), Date.now() - t0]); }
   };
 
-  await check('All 12 labs load, start Level 1, log 2 trials, and render default scatter plot without errors', async () => {
+  await check('Catalog displays High School / Intro College level ratings and filters cleanly', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(BASE, { waitUntil: 'load' });
+    await page.waitForSelector('.lb-card');
+    const allCount = await page.$$eval('.lb-card', (els) => els.length);
+    assert(allCount === 12, `expected 12 labs, got ${allCount}`);
+    await page.click('[data-lf="hs"]');
+    const hsCount = await page.$$eval('.lb-card', (els) => els.length);
+    assert(hsCount === 7, `expected 7 High School labs, got ${hsCount}`);
+    await page.click('[data-lf="college"]');
+    const colCount = await page.$$eval('.lb-card', (els) => els.length);
+    assert(colCount === 5, `expected 5 Intro College labs, got ${colCount}`);
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return `${hsCount} HS + ${colCount} College`;
+  });
+
+  await check('All 12 labs open immediately with unlocked controls and zero errors', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
 
     for (const id of ALL_LABS) {
-      await page.goto(`${BASE}#lab=${id}&track=college`, { waitUntil: 'load' });
-      await page.waitForSelector('[data-m="to-predict"]');
-      await page.click('[data-m="to-predict"]');
-      await page.click('[data-pred]');
-      await page.waitForSelector('[data-live]');
-      if (id === 'comms') await setRange(page, '[data-scrub]', 10);
-      await page.click('[data-a="log-trial"]');
-      await page.click('[data-a="log-trial"]');
-      await page.click('[data-tab="analyze"]');
-      await page.waitForSelector('.lb-plot-svg');
+      await page.goto(`${BASE}#lab=${id}`, { waitUntil: 'load' });
+      await page.waitForSelector('.lb-controls');
+      const hasControls = await page.$$eval('.lb-controls input, .lb-controls select, .lb-controls button', (els) => els.length > 0);
+      assert(hasControls, `${id} has interactive controls unlocked immediately`);
+      assert(!(await page.$('.lb-tabs')), `${id} should not render 4-tab clutter`);
+      assert(!(await page.$('[data-track]')), `${id} should not render HS/College dual track switcher`);
+      assert(await page.$('.lb-lvl-badge'), `${id} shows difficulty rating pill`);
     }
     assert(!errors.length, errors.join(' | '));
     await ctx.close();
-    return '12/12 labs clean + scatter plots rendered';
+    return '12/12 labs open & clean';
   });
 
-  await check('Lab 4 (Battery): complete Levels 1, 2, 3 end-to-end', async () => {
+  await check('Flagship Lab 1 (Solar): trial-and-error ghost comparison + all 3 challenges', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
     const page = await ctx.newPage();
-    await page.goto(`${BASE}#lab=battery`, { waitUntil: 'load' });
-    await page.click('[data-m="to-predict"]');
-    await page.click('[data-pred]');
-    await setRange(page, '#l4Cap', 18);
-    await finishExplain(page);
-    await setRange(page, '#l4Cap', 30);
-    await finishExplain(page);
-    await setRange(page, '#l4Eff', 75);
-    await finishExplain(page);
+    await page.goto(`${BASE}#lab=solar`, { waitUntil: 'load' });
+    await page.waitForSelector('.lm-diag.is-bad'); // Flat roof at -89° triggers immediate grazing diagnosis
+    await page.click('[data-seg="mode"] [data-val="vertical_tracking"]');
+    await page.waitForSelector('.lm-diag.is-ok [data-m="next"]');
+    // Ghost curve rendered after switching mode
+    const hasGhostLegend = await page.$eval('[data-svg]', (el) => /Prev:/.test(el.textContent));
+    assert(hasGhostLegend, 'shows previous try ghost curve legend');
+    await page.click('[data-m="next"]');
+    await page.waitForSelector('.lm-diag.is-warn'); // Fixed vertical warning on Challenge 2
+    await page.click('[data-seg="mode"] [data-val="vertical_tracking"]');
+    await page.waitForSelector('.lm-diag.is-ok [data-m="next"]');
+    await page.click('[data-m="next"]');
+    await page.click('[data-seg="mode"] [data-val="horizontal"]');
+    await setRange(page, '#l1Area', 2.5);
+    await page.waitForSelector('.lm-diag.is-ok [data-m="summary"]');
+    await page.click('[data-m="summary"]');
     await page.waitForSelector('.lm-debrief');
     await ctx.close();
-    return '3/3 levels passed';
+    return '3/3 challenges + ghost comparison verified';
   });
 
-  await check('Lab 5 (Rocket): complete Levels 1, 2, 3 end-to-end', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
-    const page = await ctx.newPage();
-    await page.goto(`${BASE}#lab=rocket`, { waitUntil: 'load' });
-    await page.click('[data-m="to-predict"]');
-    await page.click('[data-pred]');
-    await setRange(page, '#l5Isp', 360);
-    await finishExplain(page);
-    await page.selectOption('#l5Pad', 'shar');
-    await finishExplain(page);
-    await page.click('[data-seg="route"] [data-val="lowenergy"]');
-    await finishExplain(page);
-    await page.waitForSelector('.lm-debrief');
-    await ctx.close();
-    return '3/3 levels passed';
-  });
-
-  await check('Lab 8 (Eclipse): complete Levels 1, 2, 3 end-to-end', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
-    const page = await ctx.newPage();
-    await page.goto(`${BASE}#lab=eclipse`, { waitUntil: 'load' });
-    await page.click('[data-m="to-predict"]');
-    await page.click('[data-pred]');
-    await setRange(page, '#l8Off', 0);
-    await finishExplain(page);
-    await setRange(page, '#l8Off', 0.7);
-    await finishExplain(page);
-    await setRange(page, '#l8Dist', 356400);
-    await finishExplain(page);
-    await page.waitForSelector('.lm-debrief');
-    await ctx.close();
-    return '3/3 levels passed';
-  });
-
-  await check('Lab 9 (Rover): complete Levels 1, 2, 3 end-to-end', async () => {
+  await check('Flagship Lab 9 (Rover): Drive Slope failure, mass trap diagnosis, and 3/3 challenges', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
     const page = await ctx.newPage();
     await page.goto(`${BASE}#lab=rover`, { waitUntil: 'load' });
-    await page.click('[data-m="to-predict"]');
-    await page.click('[data-pred]');
-    await setRange(page, '#l9Spd', 0.75);
-    await finishExplain(page);
-    await page.click('[data-seg="soil"] [data-val="unknown"]');
-    await setRange(page, '#l9Slp', 20);
-    await finishExplain(page);
-    await setRange(page, '#l9Mass', 220);
-    await setRange(page, '#l9Spd', 1.75);
-    await finishExplain(page);
+    // Enable efficient mode so Drive Slope finishes deterministically & quickly
+    await page.click('[data-eff-btn]');
+    // Challenge 1: 600 kg @ 14°, 2.5 m/s stalls at 500 W when Drive Slope is clicked
+    await page.click('[data-a="play"]');
+    await page.waitForSelector('.lm-diag.is-bad');
+    await setRange(page, '#l9Spd', 1.0);
+    await page.click('[data-a="play"]');
+    await page.waitForSelector('.lm-diag.is-ok [data-m="next"]');
+    const hasPrevGhost = await page.$eval('[data-svg]', (el) => /Prev:/.test(el.textContent));
+    assert(hasPrevGhost, 'Rover shows previous failed run ghost marker');
+    await page.click('[data-m="next"]');
+
+    // Challenge 2: Try adding mass while slipping -> triggers mass-canceled-out diagnosis
+    await page.click('[data-a="play"]');
+    await page.waitForSelector('.lm-diag.is-bad');
+    await setRange(page, '#l9Mass', 700);
+    const massDiag = await page.$eval('.lm-diag', (e) => e.textContent);
+    assert(/mass|weight/i.test(massDiag), `expected mass trap insight, got: ${massDiag}`);
+    await setRange(page, '#l9Slp', 13);
+    await page.click('[data-a="play"]');
+    await page.waitForSelector('.lm-diag.is-ok [data-m="next"]');
+    await page.click('[data-m="next"]');
+
+    // Challenge 3: Crawl at 0.25 m/s triggers crawling diagnosis, speed up to 1.5 m/s passes
+    const crawlDiag = await page.$eval('.lm-diag', (e) => e.textContent);
+    assert(/Crawling/i.test(crawlDiag), `expected crawling insight, got: ${crawlDiag}`);
+    await setRange(page, '#l9Spd', 1.5);
+    await page.click('[data-a="play"]');
+    await page.waitForSelector('.lm-diag.is-ok [data-m="summary"]');
+    await page.click('[data-m="summary"]');
     await page.waitForSelector('.lm-debrief');
     await ctx.close();
-    return '3/3 levels passed';
+    return '3/3 challenges + slip/stall/ghost verified';
   });
 
-  await check('Teacher Guide hides default passcode, Mask Readouts & Check persist, and phone layout has no sideways scroll', async () => {
+  await check('Mobile viewport (390x844): no sideways scroll on catalog or inside lab', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
-    await page.goto(`${BASE}#lab=crater&track=college`, { waitUntil: 'load' });
-    await page.click('[data-teacher-btn]');
-    const ph = await page.$eval('[data-tm-pass]', (e) => e.placeholder);
-    assert(!/apollo/i.test(ph), `placeholder leaks passcode: ${ph}`);
-    await page.fill('[data-tm-pass]', 'apollo');
-    await page.click('[data-tm-form] button[type="submit"]');
-    await page.waitForSelector('[data-tm-copy]');
-    await page.click('[data-tm-close]');
-    await page.click('[data-blind-toggle]');
-    assert(await page.$eval('[data-stage]', (e) => e.classList.contains('is-blind-masked')), 'blind mode active');
+    await page.goto(`${BASE}#lab=rover`, { waitUntil: 'load' });
+    await page.waitForSelector('.lb-controls');
     const sw = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert(sw[0] <= sw[1], `phone sideways scroll: ${sw}`);
     await ctx.close();
     return `phone ${sw[0]}/${sw[1]}`;
-  });
-
-  await check('Classroom Phases 1-4: Pre-Lab sync, Protocol, College Linearization, Practical Seed, and Batch Grader tab', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
-    const page = await ctx.newPage();
-    await page.goto(`${BASE}#lab=gravity&track=college&mode=practical&seed=SEC-A&lockTrack=1`, { waitUntil: 'load' });
-    assert(await page.$eval('[data-track="hs"]', (e) => e.disabled), 'lockTrack disables track switch');
-    // Practical mode unlocks controls immediately without 3-level mission gate
-    assert(!(await page.$('.lb-controls.lb-locked')), 'practical mode unlocks controls immediately');
-    await page.fill('[data-right-tab="investigate"] [data-n="student"]', 'Ada');
-    await page.fill('[data-right-tab="investigate"] [data-n="hypothesis"]', 'Range scales with v0^2');
-    await page.click('[data-a="log-trial"]');
-    await page.click('[data-a="log-trial"]');
-    await page.click('[data-tab="analyze"]');
-    await page.selectOption('[data-pfit]', 'exponential');
-    await page.selectOption('[data-ty]', 'ln');
-    await page.waitForSelector('.lb-plot-svg');
-    await page.click('[data-tab="check"]');
-    await page.waitForSelector('[data-prac-in]');
-    await page.click('[data-tab="report"]');
-    const syncedName = await page.$eval('[data-right-tab="report"] [data-n="student"]', (e) => e.value);
-    assert(syncedName === 'Ada', `Pre-Lab synced student name: ${syncedName}`);
-    await page.waitForSelector('.lb-ready-pill.is-ok');
-    // Verify newly-added practical lab (solar) also unlocks controls and masks efficiency
-    await page.goto(`${BASE}#lab=solar&track=college&mode=practical&seed=SEC-A`, { waitUntil: 'load' });
-    assert(await page.$eval('#l1Eff', (e) => e.disabled), 'solar practical masks efficiency slider');
-    assert(!(await page.$('.lb-controls.lb-locked')), 'solar practical unlocks controls');
-    await page.click('[data-teacher-btn]');
-    await page.fill('[data-tm-pass]', 'apollo');
-    await page.click('[data-tm-form] button[type="submit"]');
-    await page.waitForSelector('[data-tm-tab="grade"]');
-    await page.click('[data-tm-tab="grade"]');
-    await page.waitForSelector('[data-tm-drop]');
-    await ctx.close();
-    return 'Phases 1-4 E2E verified';
   });
 
   await browser.close();

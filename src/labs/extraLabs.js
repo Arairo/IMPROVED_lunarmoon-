@@ -60,7 +60,7 @@ export function labGravity() {
       { target: '.lb-playbar', title: 'Play the Launch', body: 'Press Play Launch or drag the progress slider to watch the projectile travel along its parabola.', mood: 'curious' },
       { target: '.lb-readouts', title: 'Range, Height & Hang Time', body: 'Compare Maximum Range, Peak Height, and Flight Time against the Earth baseline.', mood: 'think' },
       { target: '.lb-controls', title: 'Gravity, Speed & Angle', body: 'Switch between Moon, Mars, and Earth, and test how a 45° launch maximizes range in a vacuum.', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Hit 120+ m range, prove the 45° vacuum optimum, and compare Mars vs. Moon.', mood: 'cheer' },
+      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Try the 3 guided challenges or jump into Free Play anytime.', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky6)"/>${THUMB_STARS}<path d="M24 96 Q 116 14 214 96" fill="none" stroke="#38bdf8" stroke-width="2.5"/><path d="M24 96 Q 48 68 70 96" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.8"/><path d="M0 96 L240 96 L240 120 L0 120 Z" fill="url(#tReg6)"/><circle cx="144" cy="54" r="4.5" fill="#fef08a"/></svg>`,
     formula: 'R = v₀² · sin(2θ) / g,   H = (v₀ · sin θ)² / (2g),   T = 2 v₀ sin θ / g',
@@ -280,7 +280,7 @@ export function labThermal() {
     state: s,
     mission: THERMAL_MISSION,
     category: 'energy',
-    level: 'AP / Intro College',
+    level: 'Intro College',
     time: '15 min',
     kicker: 'Lab 7 · Thermodynamics & Radiation',
     title: 'Surface Temperature & Radiative Balance',
@@ -290,7 +290,7 @@ export function labThermal() {
       { target: '.lb-playbar', title: 'Step Through Day & Night', body: 'Press Play Cycle or scrub Day 1–30 to watch surface temperature race up and down with solar elevation.', mood: 'curious' },
       { target: '.lb-readouts', title: 'Kelvin, Celsius & Peak Swing', body: 'Watch both absolute Kelvin (K) and Celsius (°C), plus absorbed solar flux (W/m²).', mood: 'think' },
       { target: '.lb-controls', title: 'Latitude, Albedo & Emissivity', body: 'Move to the South Pole (−89°) to see mild polar temperatures, or increase Albedo to reflect more sunlight away.', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Hit equatorial noon (>110 °C), observe cryogenic polar conditions, and test high-albedo cooling.', mood: 'cheer' },
+      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Hit equatorial noon (>110 °C), test high-albedo cooling, and inspect sunset thermal lag.', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tTherm" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444" stop-opacity="0.4"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.05"/></linearGradient></defs><rect width="240" height="120" fill="#070a12"/><rect x="12" y="14" width="216" height="92" rx="8" fill="#0c1220" stroke="rgba(255,255,255,0.08)"/><path d="M16 96 C46 96 58 26 84 26 C110 26 122 96 150 96 L224 96 L224 104 L16 104 Z" fill="url(#tTherm)"/><path d="M16 96 C46 96 58 26 84 26 C110 26 122 96 150 96 L224 96" fill="none" stroke="#f97316" stroke-width="2.5"/><circle cx="84" cy="26" r="4" fill="#fbbf24"/></svg>`,
     formula: 'T = [ ((1 − A) · I₀ · cos Z + q₀) / (ε · σ) ]^(1/4),   σ = 5.67×10⁻⁸ W/m²K⁴',
@@ -465,7 +465,7 @@ export function labEclipse() {
       { target: '.lb-playbar', title: 'Watch the Crossing', body: 'Press Play Crossing to move the Moon across Earth’s shadow and watch solar power plunge inside the umbra.', mood: 'curious' },
       { target: '.lb-readouts', title: 'Eclipse Phase & Solar Power', body: 'See whether the Moon is in Totality (Blood Moon), Partial Eclipse, Penumbral, or Full Sun.', mood: 'think' },
       { target: '.lb-controls', title: 'Orbital Tilt & Distance', body: 'Adjust the Moon’s vertical offset from the ecliptic plane (Earth-Moon tilt is 5.145°) and Earth-Moon distance (apogee vs. perigee).', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Achieve a Total Eclipse, trigger a Partial Eclipse, and see why most Full Moons miss Earth’s shadow!', mood: 'cheer' },
+      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Achieve totality, graze the umbra edge, and see how distance changes shadow width.', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky8" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><radialGradient id="tEarth8" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="60%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky8)"/>${THUMB_STARS}<polygon points="64,34 240,14 240,106 64,86" fill="rgba(148,163,184,0.12)"/><polygon points="64,38 240,48 240,72 64,82" fill="rgba(2,6,23,0.78)"/><circle cx="64" cy="60" r="22" fill="url(#tEarth8)"/><circle cx="184" cy="60" r="8" fill="#b91c1c" stroke="#fca5a5" stroke-width="1"/></svg>`,
     formula: 'θ_umbra ≈ (R_⊕ / d) − (R_⊙ − R_⊕) / AU,   R_moon ≈ 0.26°',
@@ -639,9 +639,22 @@ export function labRover() {
     compact: { label: 'Compact Highland', mu: 0.48, crr: 0.04 },
     mare: { label: 'Soft Mare Dust', mu: 0.32, crr: 0.08 },
     rim: { label: 'Fluffy Crater Rim', mu: 0.22, crr: 0.12 },
-    unknown: { label: 'Unknown Regolith', mu: 0.42, crr: 0.08, hidden: true },
   };
-  const def = { soil: 'mare', massKg: 300, slopeDeg: 10, speedMs: 2.0, motorW: 500, showFbd: true, u: 0, playing: false };
+  const def = {
+    soil: 'compact',
+    massKg: 600,
+    slopeDeg: 14,
+    speedMs: 2.5,
+    motorW: 500,
+    showFbd: true,
+    u: 0,
+    playing: false,
+    runPhase: 'ready',
+    prevRun: null,
+    lastRun: null,
+    lastChanged: null,
+    triedMassOnSlip: false,
+  };
   const s = { ...def };
   let raf = 0;
 
@@ -651,41 +664,47 @@ export function labRover() {
     mission: ROVER_MISSION,
     category: 'surface',
     level: 'High School',
-    time: '15 min',
-    kicker: 'Lab 9 · Mechanics & Terramechanics',
+    time: '10–15 min',
+    kicker: 'Lab 9 · Mechanics & Traction',
     title: 'Rover Mobility & Crater Slopes',
-    sub: 'Balance traction (μ·F_N), slope gravity (m·g·sin α), and motor power (P = F·v)—push too hard and your rover slips or stalls.',
+    sub: 'Configure your rover, hit Drive Slope, and see why wheels slip or motors stall on crater walls.',
     tourSteps: [
-      { target: '.lb-canvas-box', title: 'Live Free-Body Diagram', body: 'See every force acting on the rover: Normal force (blue), uphill wheel traction (green), and downhill gravity + rolling resistance (red/orange).', why: 'If required uphill force exceeds soil traction (μ·F_N), the wheels spin in place. If required power exceeds the motor’s watt limit, the motor stalls!', mood: 'happy' },
-      { target: '[data-bars]', title: 'Traction & Motor Limits', body: 'These two meters show how close you are to losing wheel grip (slip) or overloading the drive motors (stall).', mood: 'think' },
-      { target: '.lb-playbar', title: 'Test the Climb', body: 'Press Drive Slope! If your rover slips or stalls, it gets stuck partway up the crater wall until you fix the physics.', mood: 'curious' },
-      { target: '.lb-controls', title: 'Terrain, Speed & Motor Cap', body: 'Try switching to Fluffy Crater Rim to see traction collapse, or lower Drive Speed to climb a steep hill within your motor’s watt limit (P = F·v).', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Beat a motor stall by cutting speed, find the soil slip angle, and plan a 35+ km uphill traverse.', mood: 'cheer' },
+      { target: '.lb-canvas-box', title: 'Slope Climb & Force Diagram', body: 'Watch the rover attempt the 100 m climb with live force vectors: wheel traction (green) vs. downhill gravity + rolling drag (orange). A dashed ghost shows your previous attempt.', why: 'If uphill push beats soil traction (μ·F_N), wheels spin and slide back. If power P = F·v exceeds your motor Watt cap, the motor stalls partway up!', mood: 'happy' },
+      { target: '[data-bars]', title: 'Grip & Motor Limits', body: 'See in real time which limit is about to break before or during your climb.', mood: 'think' },
+      { target: '.lb-playbar', title: 'Test Your Setup', body: 'Adjust sliders, then press Drive Slope to test whether the rover reaches the 100 m summit or breaks down on the hill.', mood: 'curious' },
+      { target: '.lb-controls', title: 'Terrain, Slope, Speed & Mass', body: 'Try adding mass when wheels slip, or lowering speed when the motor stalls, and watch what actually fixes the physics.', mood: 'happy' },
+      { target: '.lb-mission', title: '3 Discovery Challenges', body: 'Work through the 3 challenges — watch the live diagnostic box explain what just happened after every run!', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky9)"/>${THUMB_STARS}<path d="M0 105 L240 52 L240 120 L0 120 Z" fill="url(#tReg9)" stroke="#94a3b8" stroke-width="1.2"/><g transform="translate(115,69) rotate(-12.5)"><line x1="0" y1="-12" x2="34" y2="-12" stroke="#4ade80" stroke-width="2"/><line x1="0" y1="-12" x2="-26" y2="-12" stroke="#ff6961" stroke-width="2"/><rect x="-18" y="-12" width="36" height="10" rx="3" fill="#eab308"/><circle cx="-12" cy="2" r="5.5" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="12" cy="2" r="5.5" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/></g></svg>`,
-    formula: 'F_req = m·g·(sin α + C_rr·cos α) ≤ μ·m·g·cos α,   P_req = F_req·v / η + P_base ≤ P_motor',
+    formula: 'F_req = m·g·(sin α + C_rr·cos α) ≤ μ·m·g·cos α,   P_req = F_req·v / η + 65 W ≤ P_motor',
     citations: [
       'Apollo LRV mass, motor power (~745 W total), & ~20° slope limit — <a href="https://www.nasa.gov/history/alsj/lrvhand.html" target="_blank" rel="noopener">NASA Apollo Lunar Roving Vehicle Handbook</a>.',
       'Lunar regolith friction & rolling resistance — Bekker / NASA SP-289.',
     ],
-    notebookCols: ['Soil', 'Slope (°)', 'Speed (m/s)', 'Power (W)', 'Range (km)'],
-    defaultPlot: [1, 3],
-    noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
+    onChallengeSwitch: () => {
+      cancelAnimationFrame(raf);
+      s.playing = false;
+      s.u = 0;
+      s.runPhase = 'ready';
+      s.prevRun = null;
+      s.lastRun = null;
+      s.lastChanged = null;
+      s.triedMassOnSlip = false;
+    },
     cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Lunar rover free body diagram on crater slope"></svg></div>
+        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Lunar rover slope climb and free body diagram"></svg></div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Drive Slope</span></button>
           <input type="range" min="0" max="1000" step="5" value="${Math.round(s.u * 1000)}" data-scrub aria-label="Climb distance">
-          <span data-d-lbl>0 m</span>
+          <span data-d-lbl>0 m / 100 m</span>
         </div>
         <div class="lb-subchart" data-bars></div>
         <div class="lb-readouts">
           <div class="lb-stat" data-st="stat"><small>Climb status</small><b data-v="stat"></b></div>
-          <div class="lb-stat" data-st="pwr"><small>Power required</small><b data-v="pwr"></b></div>
-          <div class="lb-stat"><small>Max traction F_max</small><b data-v="fmax"></b></div>
+          <div class="lb-stat" data-st="pwr"><small>Motor power</small><b data-v="pwr"></b></div>
           <div class="lb-stat"><small>5 kWh range</small><b data-v="rng"></b></div>
         </div>`;
     },
@@ -694,16 +713,16 @@ export function labRover() {
         <div class="lb-field" data-ctl="soil">
           <div class="lb-field-top"><span>Regolith surface (μ, C_rr)</span></div>
           <div class="lb-seg" data-seg="soil">
-            ${Object.entries(SOILS).map(([k, v]) => `<button type="button" data-val="${k}" class="${s.soil === k ? 'is-on' : ''}">${v.hidden ? 'Unknown (?)' : `${v.label.split(' ')[1]} (μ=${v.mu})`}</button>`).join('')}
+            ${Object.entries(SOILS).map(([k, v]) => `<button type="button" data-val="${k}" class="${s.soil === k ? 'is-on' : ''}">${v.label.split(' ')[1]} (μ=${v.mu})</button>`).join('')}
           </div>
         </div>
         <div class="lb-field" data-ctl="slope">
           <div class="lb-field-top"><label for="l9Slp">Crater slope α (°)</label><output data-o="slp"></output></div>
-          <input id="l9Slp" type="range" min="0" max="28" step="1" value="${s.slopeDeg}">
+          <input id="l9Slp" type="range" min="0" max="26" step="1" value="${s.slopeDeg}">
         </div>
         <div class="lb-field" data-ctl="speed">
           <div class="lb-field-top"><label for="l9Spd">Drive speed v (m/s)</label><output data-o="spd"></output></div>
-          <input id="l9Spd" type="range" min="0.25" max="4.0" step="0.25" value="${s.speedMs}">
+          <input id="l9Spd" type="range" min="0.25" max="3.5" step="0.25" value="${s.speedMs}">
         </div>
         <div class="lb-field" data-ctl="mass">
           <div class="lb-field-top"><label for="l9Mass">Rover mass m (kg)</label><output data-o="mass"></output></div>
@@ -711,17 +730,16 @@ export function labRover() {
         </div>
         <div class="lb-field" data-ctl="motor">
           <div class="lb-field-top"><label for="l9Mot">Motor power limit (W)</label><output data-o="mot"></output></div>
-          <input id="l9Mot" type="range" min="200" max="1500" step="50" value="${s.motorW}">
+          <input id="l9Mot" type="range" min="200" max="1200" step="50" value="${s.motorW}">
         </div>
-        <label class="lb-toggle" data-ctl="fbd"><input type="checkbox" id="l9Fbd" ${s.showFbd ? 'checked' : ''}> Show Free-Body Force Diagram</label>`;
+        <label class="lb-toggle" data-ctl="fbd"><input type="checkbox" id="l9Fbd" ${s.showFbd ? 'checked' : ''}> Show Force Arrows (FBD)</label>`;
     },
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
 
-      const update = () => {
-        const baseSoil = SOILS[s.soil] || SOILS.compact;
-        const soil = s.soil === 'unknown' && ctx.practicalSpec ? { ...baseSoil, mu: ctx.practicalSpec.value } : baseSoil;
+      const physics = () => {
+        const soil = SOILS[s.soil] || SOILS.compact;
         const gM = 1.622, eta = 0.78, pBase = 65;
         const rad = (s.slopeDeg * Math.PI) / 180;
         const fn = s.massKg * gM * Math.cos(rad);
@@ -730,53 +748,115 @@ export function labRover() {
         const fReq = fGrav + fRoll;
         const fMax = soil.mu * fn;
         const pReq = (fReq * s.speedMs) / eta + pBase;
-
         const slipping = fReq > fMax;
         const stalled = !slipping && pReq > s.motorW;
         const blocked = slipping || stalled;
-        const effU = slipping ? Math.min(s.u, 0.2) : stalled ? Math.min(s.u, 0.35) : s.u;
-        const status = slipping ? 'Wheel Slip!' : stalled ? 'Motor Stalled!' : 'Climbing';
+        const rangeKm = blocked ? 0 : ((5000 / pReq) * 3600 * s.speedMs) / 1000;
+        return { soil, rad, fn, fReq, fMax, pReq, slipping, stalled, blocked, rangeKm };
+      };
 
-        const hours = 5000 / pReq;
-        const rangeKm = blocked ? 0 : (hours * 3600 * s.speedMs) / 1000;
+      const commitPrevRunIfTweaked = () => {
+        if (s.lastRun) {
+          s.prevRun = { ...s.lastRun };
+          s.lastRun = null;
+        }
+        s.u = 0;
+        s.runPhase = 'ready';
+      };
+
+      const update = () => {
+        const p = physics();
+        const { soil, rad, fn, fReq, fMax, pReq, slipping, stalled, blocked, rangeKm } = p;
+        const failCap = slipping ? 0.22 : stalled ? 0.36 : 1;
+        // During slip, rover spins up to ~0.26 then slides back to 0.18
+        let effU = s.u;
+        if (slipping && s.runPhase === 'driving') {
+          effU = s.u < 0.28 ? s.u : Math.max(0.18, 0.28 - (s.u - 0.28) * 1.4);
+        } else if (blocked) {
+          effU = Math.min(s.u, failCap);
+        }
+        const distM = Math.round(effU * 100);
+        const status = s.runPhase === 'passed'
+          ? 'Summit Reached!'
+          : s.runPhase === 'slipped'
+            ? 'Wheel Slip!'
+            : s.runPhase === 'stalled'
+              ? 'Motor Stalled!'
+              : s.runPhase === 'driving'
+                ? 'Climbing…'
+                : blocked
+                  ? (slipping ? 'Will Slip' : 'Will Stall')
+                  : 'Ready to Drive';
 
         ctrl.querySelector('[data-o="slp"]').textContent = `${s.slopeDeg}°`;
         ctrl.querySelector('[data-o="spd"]').textContent = `${s.speedMs.toFixed(2)} m/s`;
         ctrl.querySelector('[data-o="mass"]').textContent = `${s.massKg} kg`;
         ctrl.querySelector('[data-o="mot"]').textContent = `${s.motorW} W`;
-        stage.querySelector('[data-d-lbl]').textContent = `${Math.round(effU * 100)} m${blocked && s.u > effU ? ' (stuck!)' : ''}`;
+        stage.querySelector('[data-d-lbl]').textContent = `${distM} m / 100 m`;
         scrub.value = Math.round(s.u * 1000);
 
         stage.querySelector('[data-v="stat"]').textContent = status;
         stage.querySelector('[data-v="pwr"]').textContent = `${Math.round(pReq)} / ${s.motorW} W`;
-        stage.querySelector('[data-v="fmax"]').textContent = soil.hidden ? '? N (mystery μ)' : `${Math.round(fMax)} N`;
         stage.querySelector('[data-v="rng"]').textContent = blocked ? '0 km (stuck)' : `${rangeKm.toFixed(1)} km`;
-        stage.querySelector('[data-st="stat"]').className = `lb-stat ${blocked ? 'is-bad' : 'is-ok'}`;
+        stage.querySelector('[data-st="stat"]').className = `lb-stat ${s.runPhase === 'passed' ? 'is-ok' : (s.runPhase === 'slipped' || s.runPhase === 'stalled' || blocked) ? 'is-bad' : 'is-warn'}`;
         stage.querySelector('[data-st="pwr"]').className = `lb-stat ${stalled ? 'is-bad' : pReq > s.motorW * 0.8 ? 'is-warn' : 'is-ok'}`;
 
         const tracPct = clamp((fReq / Math.max(1, fMax)) * 100, 0, 100);
         const pwrPct = clamp((pReq / Math.max(1, s.motorW)) * 100, 0, 100);
         stage.querySelector('[data-bars]').innerHTML = `
-          <h4>Grip &amp; Motor Load (${soil.label}: ${soil.hidden ? 'μ = ?, C_rr = ?' : `μ=${soil.mu}, C_rr=${soil.crr}`})</h4>
+          <h4>Grip vs. Motor Load (${soil.label}: μ=${soil.mu}, C_rr=${soil.crr})</h4>
           <div class="lb-stack-leg" style="margin-top:0;margin-bottom:6px">
-            <span>Traction used: <b>${soil.hidden ? (slipping ? 'SLIPPING (>100%)' : 'HOLDING (≤100%)') : `${Math.round(fReq)} / ${Math.round(fMax)} N (${Math.round((fReq / Math.max(1, fMax)) * 100)}%)`}</b></span>
-            <span>Motor load: <b>${Math.round(pReq)} / ${s.motorW} W (${Math.round((pReq / Math.max(1, s.motorW)) * 100)}%)</b></span>
+            <span>Tire grip used: <b>${Math.round(fReq)} / ${Math.round(fMax)} N (${Math.round((fReq / Math.max(1, fMax)) * 100)}%)</b></span>
+            <span>Motor power: <b>${Math.round(pReq)} / ${s.motorW} W (${Math.round((pReq / Math.max(1, s.motorW)) * 100)}%)</b></span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
             <div class="lb-stack"><span style="width:${tracPct.toFixed(0)}%;background:${slipping ? '#ff453a' : tracPct > 80 ? '#f59e0b' : '#30d158'}">Grip</span></div>
             <div class="lb-stack"><span style="width:${pwrPct.toFixed(0)}%;background:${stalled ? '#ff453a' : pwrPct > 80 ? '#f59e0b' : '#38bdf8'}">Motor</span></div>
           </div>`;
 
-        const W = 700, H = 280, x0 = 60, y0 = 235, run = 580;
+        const W = 700, H = 280, x0 = 60, y0 = 238, run = 580;
         const rise = Math.tan(rad) * run * 0.42;
-        const rx = x0 + 40 + effU * (run - 90);
-        const ry = y0 - ((rx - x0) / run) * rise;
+        const posAt = (frac) => {
+          const rx = x0 + 34 + frac * (run - 84);
+          const ry = y0 - ((rx - x0) / run) * rise;
+          return { rx, ry };
+        };
+        const { rx, ry } = posAt(effU);
         const angSvg = (-Math.atan2(rise, run) * 180) / Math.PI;
         const fScale = 52 / Math.max(1, fn);
         const vecBack = Math.min(72, fReq * fScale);
         const vecUp = Math.min(72, Math.min(fReq, fMax) * fScale);
         const vecNorm = Math.min(58, fn * fScale);
-        const dust = slipping && s.playing ? `<circle cx="-22" cy="-2" r="3" fill="#94a3b8" opacity="0.65"/><circle cx="-30" cy="-5" r="2.2" fill="#94a3b8" opacity="0.45"/>` : '';
+        const isSpin = (s.runPhase === 'slipped' || (s.runPhase === 'driving' && slipping));
+        const dust = isSpin
+          ? `<circle cx="-20" cy="-2" r="3.2" fill="#94a3b8" opacity="0.7"/><circle cx="-29" cy="-6" r="2.5" fill="#94a3b8" opacity="0.5"/><circle cx="-36" cy="-3" r="1.8" fill="#cbd5e1" opacity="0.4"/>`
+          : '';
+        const stallSparks = s.runPhase === 'stalled'
+          ? `<circle cx="0" cy="-16" r="9" fill="none" stroke="#ff6961" stroke-width="1.6" stroke-dasharray="3 3"/><text x="0" y="-36" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="700">OVERLOAD</text>`
+          : '';
+
+        let ghostSvg = '';
+        if (s.prevRun) {
+          const gp = posAt(s.prevRun.u);
+          ghostSvg = `
+            <g transform="translate(${gp.rx.toFixed(1)}, ${gp.ry.toFixed(1)}) rotate(${angSvg.toFixed(2)})" opacity="0.45">
+              <rect x="-24" y="-22" width="48" height="12" rx="4" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="-15" cy="-7" r="7" fill="none" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="3 3"/>
+              <circle cx="15" cy="-7" r="7" fill="none" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="3 3"/>
+            </g>
+            <line x1="${gp.rx.toFixed(1)}" y1="${gp.ry.toFixed(1)}" x2="${gp.rx.toFixed(1)}" y2="${(gp.ry - 48).toFixed(1)}" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.7"/>
+            <text x="${gp.rx.toFixed(1)}" y="${(gp.ry - 52).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="600">Prev: ${s.prevRun.label}</text>`;
+        }
+
+        const summitX = x0 + run - 26, summitY = y0 - rise;
+        const headTone = s.runPhase === 'passed' ? '#4ade80' : (s.runPhase === 'slipped' || s.runPhase === 'stalled') ? '#fca5a5' : '#cbd5e1';
+        const headMsg = s.runPhase === 'passed'
+          ? `SUMMIT REACHED · ${Math.round(pReq)} W · ${rangeKm.toFixed(1)} km range`
+          : s.runPhase === 'slipped'
+            ? `WHEEL SLIP AT ${distM} m · F_req (${Math.round(fReq)} N) > Grip (${Math.round(fMax)} N)`
+            : s.runPhase === 'stalled'
+              ? `MOTOR STALLED AT ${distM} m · ${Math.round(pReq)} W > ${s.motorW} W cap`
+              : `${soil.label} · ${s.slopeDeg}° slope · Click Drive Slope to test`;
 
         stage.querySelector('[data-svg]').innerHTML = `
           <defs>
@@ -785,15 +865,20 @@ export function labRover() {
           </defs>
           <rect width="${W}" height="${H}" fill="url(#lbSky9)"/>
           ${STARS_SVG}
-          <text x="20" y="24" fill="${blocked ? '#fca5a5' : '#cbd5e1'}" font-size="11.5" font-weight="600">${soil.label} · ${s.slopeDeg}° slope · ${slipping ? 'WHEEL SLIP: F_req > μ·F_N!' : stalled ? 'MOTOR STALL: P_req > P_motor!' : 'Climbing cleanly'}</text>
-          <path d="M0 ${y0} L${x0} ${y0} L${x0 + run} ${(y0 - rise).toFixed(1)} L${W} ${(y0 - rise).toFixed(1)} L${W} ${H} L0 ${H} Z" fill="url(#lbReg9)" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="20" y="24" fill="${headTone}" font-size="11.5" font-weight="650">${headMsg}</text>
+          <path d="M0 ${y0} L${x0} ${y0} L${x0 + run} ${summitY.toFixed(1)} L${W} ${summitY.toFixed(1)} L${W} ${H} L0 ${H} Z" fill="url(#lbReg9)" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="${summitX}" y1="${summitY.toFixed(1)}" x2="${summitX}" y2="${(summitY - 32).toFixed(1)}" stroke="#30d158" stroke-width="2"/>
+          <polygon points="${summitX},${(summitY - 32).toFixed(1)} ${summitX + 18},${(summitY - 26).toFixed(1)} ${summitX},${(summitY - 20).toFixed(1)}" fill="#30d158"/>
+          <text x="${summitX - 4}" y="${(summitY - 36).toFixed(1)}" text-anchor="end" fill="#86efac" font-size="9.5" font-weight="700">100 m Summit</text>
+          ${ghostSvg}
           <g transform="translate(${rx.toFixed(1)}, ${ry.toFixed(1)}) rotate(${angSvg.toFixed(2)})">
             <rect x="-24" y="-22" width="48" height="12" rx="4" fill="#eab308" stroke="#fef3c7" stroke-width="0.8"/>
             <line x1="8" y1="-22" x2="12" y2="-34" stroke="#cbd5e1" stroke-width="2"/>
             <circle cx="12" cy="-35" r="3" fill="#38bdf8"/>
-            <circle cx="-15" cy="-7" r="7" fill="#334155" stroke="${slipping ? '#ff6961' : '#cbd5e1'}" stroke-width="2"/>
-            <circle cx="15" cy="-7" r="7" fill="#334155" stroke="${slipping ? '#ff6961' : '#cbd5e1'}" stroke-width="2"/>
+            <circle cx="-15" cy="-7" r="7" fill="#334155" stroke="${isSpin ? '#ff6961' : '#cbd5e1'}" stroke-width="2"/>
+            <circle cx="15" cy="-7" r="7" fill="#334155" stroke="${isSpin ? '#ff6961' : '#cbd5e1'}" stroke-width="2"/>
             ${dust}
+            ${stallSparks}
             ${s.showFbd ? `
               <line x1="0" y1="-16" x2="0" y2="${(-16 - vecNorm).toFixed(1)}" stroke="#38bdf8" stroke-width="2.2"/>
               <text x="5" y="${(-18 - vecNorm).toFixed(1)}" fill="#38bdf8" font-size="9.5" font-weight="700">F_N</text>
@@ -804,19 +889,47 @@ export function labRover() {
             ` : ''}
           </g>`;
 
-        ctx.setChallenges([
-          { done: !blocked && s.slopeDeg >= 12 && s.massKg >= 600 && s.motorW <= 500, title: '1. Heavy Haul on 500 W Cap', text: 'Haul ≥ 600 kg up a ≥ 12° slope with ≤ 500 W motor by tuning speed v without stalling or slipping.' },
-          { done: s.soil === 'unknown' && slipping, title: '2. Measure Unknown Regolith α_slip', text: 'Switch to Unknown Regolith and raise slope until Wheel Slip! starts, then solve μ ≈ tan(α_slip) + C_rr in Predict.' },
-          { done: !blocked && s.slopeDeg >= 10 && rangeKm >= 35, title: '3. Efficient Uphill Traverse', text: 'Climb a ≥ 10° slope with ≥ 35 km range on 5 kWh and zero slip or stall.' },
-        ]);
-        ctx.setSnap([soil.hidden ? 'Unknown' : soil.label.split(' ')[1], `${s.slopeDeg}°`, `${s.speedMs.toFixed(2)}`, `${Math.round(pReq)}`, `${rangeKm.toFixed(1)}`]);
-        ctx.setEquation?.(soil.hidden
-          ? `Unknown Regolith: slip occurs when tan(α) + C_rr > μ | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`
-          : `F_req = ${Math.round(fReq)} N (max ${Math.round(fMax)} N) | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`);
-        ctx.setPrediction?.(soil.hidden && !ctx.practicalSpec
-          ? { label: 'Unknown Regolith μ', value: soil.mu, unit: '' }
-          : { label: 'Power required', value: pReq, unit: 'W' });
-        ctx.setMetrics?.({ soil: s.soil, slopeDeg: s.slopeDeg, speedMs: s.speedMs, massKg: s.massKg, motorW: s.motorW, blocked, slipping, status, pReq, rangeKm });
+        ctx.setEquation?.(`F_req = ${Math.round(fReq)} N (max grip ${Math.round(fMax)} N) | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`);
+        ctx.setMetrics?.({
+          soil: s.soil,
+          slopeDeg: s.slopeDeg,
+          speedMs: s.speedMs,
+          massKg: s.massKg,
+          motorW: s.motorW,
+          blocked,
+          slipping,
+          stalled,
+          status,
+          fReq,
+          fMax,
+          pReq,
+          rangeKm,
+          runPhase: s.runPhase,
+          distM,
+          lastChanged: s.lastChanged,
+          triedMassOnSlip: s.triedMassOnSlip,
+        });
+      };
+
+      const finishRun = () => {
+        s.playing = false;
+        cancelAnimationFrame(raf);
+        const p = physics();
+        if (p.slipping) {
+          s.u = 0.18;
+          s.runPhase = 'slipped';
+          s.lastRun = { u: 0.18, distM: 18, status: 'Wheel Slip!', label: `Slipped (${s.slopeDeg}°)` };
+        } else if (p.stalled) {
+          s.u = 0.36;
+          s.runPhase = 'stalled';
+          s.lastRun = { u: 0.36, distM: 36, status: 'Motor Stalled!', label: `Stalled (${Math.round(p.pReq)} W)` };
+        } else {
+          s.u = 1;
+          s.runPhase = 'passed';
+          s.lastRun = { u: 1, distM: 100, status: 'Summit Reached!', label: `Summit (${s.speedMs.toFixed(2)} m/s)` };
+        }
+        playBtn.innerHTML = `${icon('play', 14)} <span>Drive Slope</span>`;
+        update();
       };
 
       let last = 0;
@@ -824,32 +937,79 @@ export function labRover() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.28);
+        const p = physics();
+        const target = p.slipping ? 0.35 : p.stalled ? 0.36 : 1.0;
+        const rate = p.stalled ? 0.42 : 0.72;
+        s.u = Math.min(target, s.u + dt * rate);
+        if (s.u >= target) {
+          finishRun();
+          return;
+        }
         update();
         raf = requestAnimationFrame(step);
       };
-      const stopPlay = () => { s.playing = false; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('play', 14)} <span>Drive Slope</span>`; };
+
+      const stopPlay = () => {
+        s.playing = false;
+        last = 0;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('play', 14)} <span>Drive Slope</span>`;
+      };
+
       playBtn.addEventListener('click', () => {
-        if (s.playing) stopPlay();
-        else { s.playing = true; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('pause', 14)} <span>Pause</span>`; raf = requestAnimationFrame(step); }
+        if (s.playing) { stopPlay(); return; }
+        if (s.lastRun) { s.prevRun = { ...s.lastRun }; s.lastRun = null; }
+        s.u = 0;
+        s.runPhase = 'driving';
+        if (document.documentElement.hasAttribute('data-efficient')) {
+          finishRun();
+          return;
+        }
+        s.playing = true;
+        last = 0;
+        cancelAnimationFrame(raf);
+        playBtn.innerHTML = `${icon('pause', 14)} <span>Driving…</span>`;
+        raf = requestAnimationFrame(step);
       });
-      scrub.addEventListener('input', () => { stopPlay(); s.u = Number(scrub.value) / 1000; update(); });
-      ctrl.querySelector('#l9Slp').addEventListener('input', (e) => { s.slopeDeg = Number(e.target.value); update(); });
-      ctrl.querySelector('#l9Spd').addEventListener('input', (e) => { s.speedMs = Number(e.target.value); update(); });
-      ctrl.querySelector('#l9Mass').addEventListener('input', (e) => { s.massKg = Number(e.target.value); update(); });
-      ctrl.querySelector('#l9Mot').addEventListener('input', (e) => { s.motorW = Number(e.target.value); update(); });
-      ctrl.querySelector('#l9Fbd').addEventListener('change', (e) => { s.showFbd = e.target.checked; update(); });
-      ctrl.querySelectorAll('[data-seg="soil"] button').forEach((b) => b.addEventListener('click', () => {
-        s.soil = b.dataset.val;
-        ctrl.querySelectorAll('[data-seg="soil"] button').forEach((x) => x.classList.toggle('is-on', x === b));
+
+      scrub.addEventListener('input', () => {
+        stopPlay();
+        s.u = Number(scrub.value) / 1000;
+        const p = physics();
+        const failCap = p.slipping ? 0.22 : p.stalled ? 0.36 : 1;
+        if ((!p.blocked && s.u >= 0.99) || (p.blocked && s.u >= failCap)) finishRun();
+        else { s.runPhase = 'ready'; update(); }
+      });
+
+      const onControl = (field, fn) => {
+        stopPlay();
+        commitPrevRunIfTweaked();
+        fn();
+        s.lastChanged = field;
         update();
+      };
+
+      ctrl.querySelector('#l9Slp').addEventListener('input', (e) => onControl('slope', () => { s.slopeDeg = Number(e.target.value); }));
+      ctrl.querySelector('#l9Spd').addEventListener('input', (e) => onControl('speed', () => { s.speedMs = Number(e.target.value); }));
+      ctrl.querySelector('#l9Mass').addEventListener('input', (e) => onControl('mass', () => {
+        const next = Number(e.target.value);
+        const p = physics();
+        if (p.slipping && next > s.massKg) s.triedMassOnSlip = true;
+        s.massKg = next;
       }));
+      ctrl.querySelector('#l9Mot').addEventListener('input', (e) => onControl('motor', () => { s.motorW = Number(e.target.value); }));
+      ctrl.querySelector('#l9Fbd').addEventListener('change', (e) => { s.showFbd = e.target.checked; update(); });
+      ctrl.querySelectorAll('[data-seg="soil"] button').forEach((b) => b.addEventListener('click', () => onControl('soil', () => {
+        s.soil = b.dataset.val;
+        s.triedMassOnSlip = false;
+        ctrl.querySelectorAll('[data-seg="soil"] button').forEach((x) => x.classList.toggle('is-on', x === b));
+      })));
       update();
     },
     exportRows: () => {
-      const soil = SOILS[s.soil];
+      const soil = SOILS[s.soil] || SOILS.compact;
       const rows = [['Slope (deg)', 'F_req (N)', 'F_max (N)', 'Power (W)', 'Status']];
-      for (let a = 0; a <= 28; a += 2) {
+      for (let a = 0; a <= 26; a += 2) {
         const rad = (a * Math.PI) / 180;
         const fn = s.massKg * 1.622 * Math.cos(rad);
         const fReq = s.massKg * 1.622 * (soil.crr * Math.cos(rad) + Math.sin(rad));
@@ -875,7 +1035,7 @@ export function labCrater() {
     state: s,
     mission: CRATER_MISSION,
     category: 'optics',
-    level: 'AP / Intro College',
+    level: 'Intro College',
     time: '15 min',
     kicker: 'Lab 10 · Planetary Geology',
     title: 'Impact Crater Scaling & Energy',
@@ -885,7 +1045,7 @@ export function labCrater() {
       { target: '.lb-playbar', title: 'Animate the Impact', body: 'Press Play Impact to watch the approach, flash, ejecta curtain, and final crater profile.', mood: 'curious' },
       { target: '.lb-readouts', title: 'Energy, TNT & Crater Size', body: 'Because E = ½mv², doubling impact velocity quadruples kinetic energy!', mood: 'think' },
       { target: '.lb-controls', title: 'Size, Speed & Composition', body: 'Compare porous ice/comet impactors (1,000 kg/m³) against stony (3,000 kg/m³) and iron asteroids (7,800 kg/m³).', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Form a central-peak complex crater (>15 km), test an iron asteroid, and compare speed vs. mass.', mood: 'cheer' },
+      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Form a central-peak complex crater (>15 km), test an iron asteroid, and compare speed vs. mass.', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky10)"/>${THUMB_STARS}<path d="M0 78 L58 78 L72 68 Q 120 104 168 68 L182 78 L240 78 L240 120 L0 120 Z" fill="url(#tReg10)" stroke="#94a3b8" stroke-width="1.5"/><line x1="158" y1="18" x2="120" y2="66" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 3"/><circle cx="120" cy="66" r="10" fill="#f97316" opacity="0.5"/><circle cx="158" cy="18" r="5" fill="#cbd5e1"/></svg>`,
     formula: 'E_k = ½ · (ρ · 4/3 π r³) · v²,   D_crater ≈ 1.16 · (ρ_i/ρ_t)^(1/3) · D_i^0.78 · v^0.44 · g^(−0.22)',
@@ -1116,7 +1276,7 @@ export function labTides() {
       { target: '.lb-playbar', title: 'Orbit the Moon', body: 'Press Orbit Moon or drag the Day slider to watch the tidal bulge follow the Moon around Earth.', mood: 'curious' },
       { target: '.lb-readouts', title: 'Tide Type & 1/d³ Force', body: 'Watch relative tidal strength jump dramatically at perigee (closest approach) because tidal force scales as 1/d³!', mood: 'think' },
       { target: '.lb-controls', title: 'Distance & Tidal Locking', body: 'Move the Moon closer (e.g. ancient Moon at 250,000 km) or toggle 1:1 Tidal Lock to see why non-locked moons spin unevenly.', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Create a Spring Tide, a Neap Tide, and test the 1/d³ force jump at close range.', mood: 'cheer' },
+      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Create a Spring Tide, a Neap Tide, and test the 1/d³ force jump at close range.', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky11" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><radialGradient id="tEarth11" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="60%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky11)"/>${THUMB_STARS}<ellipse cx="120" cy="60" rx="74" ry="42" fill="none" stroke="rgba(148,163,184,0.28)" stroke-dasharray="3 3"/><ellipse cx="120" cy="60" rx="34" ry="20" fill="rgba(56,189,248,0.22)" stroke="rgba(56,189,248,0.45)"/><circle cx="120" cy="60" r="15" fill="url(#tEarth11)"/><circle cx="194" cy="60" r="7" fill="#cbd5e1"/></svg>`,
     formula: 'a_tide = 2 G M R / d³   (Spring = Moon + Sun,   Neap = Moon − Sun)',
@@ -1262,7 +1422,7 @@ export function labIsru() {
     state: s,
     mission: ISRU_MISSION,
     category: 'surface',
-    level: 'AP / Intro College',
+    level: 'Intro College',
     time: '15–20 min',
     kicker: 'Lab 12 · Chemistry & Resources',
     title: 'Lunar Ice Mining & Propellant (ISRU)',
@@ -1272,7 +1432,7 @@ export function labIsru() {
       { target: '.lb-playbar', title: 'Run the Plant', body: 'Press Run Plant to animate water mining and watch the LOX/LH₂ propellant tanks fill over your campaign.', mood: 'curious' },
       { target: '.lb-readouts', title: 'Propellant & Regolith Needed', body: 'By stoichiometry, 1 kg of water yields 888 g of O₂ and 112 g of H₂—plus see how many tonnes of icy dirt must be dug!', mood: 'think' },
       { target: '.lb-controls', title: 'Power, Ice Grade & Duration', body: 'Increase plant power (kW), test LCROSS-grade 5.6% ice vs. 1% lean soil, and extend campaign days.', mood: 'happy' },
-      { target: '.lb-challenges', title: 'Classroom Challenges', body: 'Produce 1,000+ kg of propellant, test LCROSS 5.6% ice, and see the mining cost of lean 1% regolith.', mood: 'cheer' },
+      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Produce 2,000+ kg of propellant, test 6:1 hydrolox boil-off, and assay an unknown crater.', mood: 'cheer' },
     ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky12" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky12)"/>${THUMB_STARS}<rect x="26" y="42" width="44" height="46" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/><text x="48" y="69" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="700">H₂O</text><line x1="70" y1="65" x2="104" y2="65" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 3"/><rect x="104" y="42" width="42" height="46" rx="6" fill="#0c1220" stroke="#fbbf24" stroke-width="1.5"/><rect x="168" y="34" width="22" height="54" rx="5" fill="#0284c7" opacity="0.85"/><rect x="196" y="48" width="20" height="40" rx="5" fill="#f97316" opacity="0.85"/></svg>`,
     formula: '2 H₂O + ΔE → 2 H₂ + O₂   (88.8% O₂ + 11.2% H₂ by mass, ~5.5 kWh/kg H₂O)',
