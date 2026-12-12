@@ -99,7 +99,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
   // ---- Helpers ----------------------------------------------------------------------
   const isPolar = () => app.site && app.site.lat <= DRIVE_LAT;
   const vehicle = () => VEHICLES[st.vehicle];
-  const status = (t) => { $('[data-status]').textContent = t || ''; };
+  const status = (t) => { const el = $('[data-status]'); el.textContent = t || ''; if (t && !t.startsWith('Click the map or press Set') && !t.startsWith('Driving needs')) delete el.dataset.hint; };
   const goalWords = () => {
     if (!st.goal) return 'Click the map to set a destination, or:';
     const a = toSouthPolar(app.site.lat, app.site.lon), b = toSouthPolar(st.goal.lat, st.goal.lon);
@@ -124,7 +124,16 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     if (![...$('[data-leave]').options].some((o) => o.value === String(st.offsetH))) {
       const o = document.createElement('option'); o.value = String(st.offsetH); o.textContent = `${dur(st.offsetH)} after touchdown`; $('[data-leave]').appendChild(o); $('[data-leave]').value = String(st.offsetH);
     }
-    $('[data-plan]').disabled = !st.goal || st.busy || !isPolar();
+    // A disabled button is silent, so say why in the status line next to it (the busy
+    // steps write their own progress text, so leave those alone).
+    const planBtn = $('[data-plan]');
+    planBtn.disabled = !st.goal || st.busy || !isPolar();
+    const why = st.busy ? '' : !isPolar() ? 'Driving needs the 20 m south-pole terrain: pick a south-polar site in step 1.' : !st.goal ? 'Click the map or press Set first to choose a destination.' : '';
+    const statusEl = $('[data-status]');
+    if (why) { status(why); statusEl.dataset.hint = '1'; }
+    else if (statusEl.dataset.hint) { status(''); delete statusEl.dataset.hint; }
+    planBtn.setAttribute('aria-disabled', planBtn.disabled ? 'true' : 'false');
+    if (why) planBtn.title = why; else planBtn.removeAttribute('title');
     pane.querySelectorAll('[data-z]').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.z) === st.half));
     hint.innerHTML = !isPolar()
       ? 'Drive planning works near the south pole, where NASA’s 20 m terrain is loaded (within about 160 km of the pole). Pick a south-polar site in step 1.'
@@ -282,7 +291,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
 
   function verdictOf(r) {
     const { sim, study, vehicle: v } = r;
-    if (!sim.arrived) return { tone: 'red', mark: '✕', head: 'Does not get there', text: `Stopped after the ${DRIVE_LIMITS.simDays}-day drive limit (the longest one drive is simulated): it covered ${km(sim.distanceM)} of ${km(r.route.lengthM)}. ${sim.drivingH < 0.5 ? 'the start never has ' + (v.needEarth ? 'sunlight and Earth together' : 'sunlight') + ' then' : 'it keeps waiting for ' + (v.needEarth ? 'sunlight and Earth' : 'sunlight')}.` };
+    if (!sim.arrived) return { tone: 'red', mark: '✕', head: 'Does not get there', text: `Stopped after the ${DRIVE_LIMITS.simDays}-day drive limit (the longest one drive is simulated): it covered ${km(sim.distanceM)} of ${km(r.route.lengthM)}. ${sim.drivingH < 0.5 ? 'The start never has ' + (v.needEarth ? 'sunlight and Earth together' : 'sunlight') + ' then' : 'It keeps waiting for ' + (v.needEarth ? 'sunlight and Earth' : 'sunlight')}.` };
     const dark = sim.stops.find((x) => x.tooLongDark);
     if (dark) return { tone: 'red', mark: '✕', head: 'Too long in the dark', text: `A stop ${km(dark.distM)} along waits ${dur(dark.darkHours)} without sunlight; this vehicle is planned for at most ${v.maxDarkH} h in the dark.` };
     const shaky = study.sens.filter((x) => !isSafe(x.sim)).length;
