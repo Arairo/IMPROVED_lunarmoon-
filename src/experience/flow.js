@@ -76,7 +76,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     <div class="f-card">
       <b>Not sure? Let the planner find one.</b>
       <div class="f-row f-find"><button type="button" class="f-primary" data-find>Find the next good date</button>
-      <label>Sun + Earth for <select data-min><option>1</option><option selected>3</option><option>7</option><option>14</option></select> days</label></div>
+      <label><span>Sun up and Earth ≥ <span data-minclr>2°</span> for</span> <select data-min aria-label="Minimum days with the Sun up and Earth clear of the skyline"><option>1</option><option selected>3</option><option>7</option><option>14</option></select> days</label></div>
       <p class="f-note" data-find-out aria-live="polite"></p>
     </div>
     <details class="f-more"><summary>Exact time and quick jumps</summary>
@@ -321,8 +321,9 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     bestBox.querySelectorAll('[data-best]').forEach((b) => b.addEventListener('click', () => actions.selectSite(getBestSpots()[Number(b.dataset.best)].r.site)));
   }
   function renderDate() {
-    const k = `${app.windowStartMs}|${app.windowDays}`;
+    const k = `${app.windowStartMs}|${app.windowDays}|${app.config.comms.minClearanceDeg}`;
     if (k === keys.date) return;
+    s2.querySelector('[data-minclr]').textContent = `${app.config.comms.minClearanceDeg}°`;
     keys.date = k;
     s2.querySelector('[data-date]').textContent = when(app.windowStartMs);
     s2.querySelector('[data-local]').textContent = `Your local time: ${new Date(app.windowStartMs).toLocaleString()}`;

@@ -40,7 +40,7 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
     </div>
     <div class="p-row"><span class="p-lbl">Find</span>
       <button type="button" class="p-find" data-find>Next good date</button>
-      <label class="p-km">Sun + Earth for <select data-min aria-label="Minimum days with both Sun and Earth up">
+      <label class="p-km"><span>Sun up, Earth ≥ <span data-minclr>2°</span> for</span> <select data-min aria-label="Minimum days with the Sun up and Earth clear of the skyline">
         <option value="1">1</option><option value="3" selected>3</option><option value="7">7</option><option value="14">14</option>
       </select> d</label>
     </div>
@@ -195,6 +195,7 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
   let key = '', timer = 0;
   function refresh() {
     if (!app.site) return;
+    card.querySelector('[data-minclr]').textContent = `${app.config.comms.minClearanceDeg}°`;
     // Only in Professional mode: the range needs the detailed terrain, which the landing
     // page must not download. Opening Pro mode calls refresh() again.
     if (document.body.dataset.mode !== 'pro') { key = ''; return; }
