@@ -155,6 +155,8 @@ Rasyid, A., & Biswal, P. K. (2026). *Lunar Site Planner: when a Moon lander gets
 
 Version 1.0.0 on Zenodo (https://doi.org/10.5281/zenodo.24435110) was published with Ammar Rasyid as its only author; releases from v1.2 list both authors.
 
+**About the Zenodo file preview.** The archived source ZIP holds about 1,130 files (about 246 MB), of which 757 are the 20 m terrain tiles in `public/data/hires`. Zenodo's previewer shows "Too many files inside the ZIP file" for archives this large; the ZIP itself downloads and extracts normally. The tiles stay in the archive on purpose: `npm test` (`test/manifest.spec.js`) checks every data file against its checksum, so a trimmed archive would not pass its own tests. If a browsable preview matters more than a self-testing archive, move the tiles to one separate release asset and leave them out of the source ZIP.
+
 To cite the software in general (all versions, always the latest): https://doi.org/10.5281/zenodo.24435109. GitHub's "Cite this repository" button gives the same in other formats (from `CITATION.cff`).
 
 ## Team Dell Monitors
