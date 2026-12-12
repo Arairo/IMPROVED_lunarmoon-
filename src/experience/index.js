@@ -328,8 +328,13 @@ export function initExperience(api) {
    * person ticks "Don't show this again" (stored under `key`). Skip is always
    * one obvious click (or Esc).
    */
+  // Show each welcome once per visit (tab session), even when "Don't show again" is not ticked.
+  // Explorer <-> Professional is a full page load, so the flag lives in sessionStorage.
+  const shownThisVisit = (k) => { try { return sessionStorage.getItem(`${k}.shown`) === '1'; } catch { return false; } };
+  const markShown = (k) => { try { sessionStorage.setItem(`${k}.shown`, '1'); } catch {} };
   function chooser({ key, title, sub, mood = 'wow', opts, onPick }) {
-    if (document.querySelector('.xp-welcome')) return;
+    if (document.querySelector('.xp-welcome') || shownThisVisit(key)) return;
+    markShown(key);
     const returnTo = document.activeElement;
     const box = document.createElement('div');
     box.className = 'xp-welcome';
