@@ -1907,3 +1907,8 @@ html[data-theme='light'] .dv-lvl.is-high { color: #1f8a3b; } html[data-theme='li
   .xp-drive .dv-legend .dv-l-extra { display: none; }
   .xp-drive .dv-bar:not([hidden]) ~ .dv-legend, .xp-drive .dv-legend:has(~ .dv-bar:not([hidden])) { display: none; }
 }
+
+/* Header labels that only fit on wide screens (icon-only below 1440px so the top bar never wraps). */
+@media (max-width: 1440px) { .xp-hide-md { display: none; } }
+/* The Spacecraft chip is for wide screens only: on narrower ones the top bar is full, and the same dialog opens from Settings and from "Edit spacecraft" in the Check step. */
+@media (max-width: 1320px) { .xp-headtools [data-x='spacecraft'] { display: none; } }

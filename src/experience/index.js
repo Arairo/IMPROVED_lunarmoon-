@@ -107,9 +107,11 @@ export function initExperience(api) {
         <span class="lb-ava">${lumiFace()}</span><span class="lb-txt">Ask Lumi</span><span class="lb-key">${icon('sparkles', 14)}</span>
       </button>
       <button type="button" class="xp-chip" data-x="help" aria-haspopup="menu" aria-expanded="false">${icon('help', 16)}<span class="xp-hide-sm">Help</span></button>
+      <button type="button" class="xp-chip" data-x="spacecraft" title="Solar array, load, mast height and radio assumptions" aria-label="Spacecraft settings">${icon('sliders', 16)}<span class="xp-hide-md">Spacecraft</span></button>
       <button type="button" class="xp-chip xp-icon-btn" data-x="efficient">${icon('zap', 16)}</button>
       <button type="button" class="xp-chip xp-icon-btn" data-x="settings" aria-haspopup="menu" aria-expanded="false" aria-label="Settings" title="Settings">${icon('settings', 16)}</button>`;
     headerRight.prepend(tools);
+    tools.querySelector('[data-x="spacecraft"]').addEventListener('click', () => clickOld('settingsOpenBtn'));
 
     createMenu(tools.querySelector('[data-x="help"]'), () => [
       { icon: 'route', label: 'Guided tour', sub: 'Lumi shows you this screen, controls included', run: () => startTour() },

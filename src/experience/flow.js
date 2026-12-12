@@ -389,7 +389,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   function assumptionsLine() {
     const p = app.config.power, c = app.config.comms;
     const scen = matchScenario(p);
-    return `<p class="f-assume"><b>Assuming</b> ${esc((PANEL_MODES[p.mode]?.label || p.mode).toLowerCase())} solar array, ${p.areaM2} m² at ${Math.round(p.efficiency * 100)}%, a ${p.loadW} W load, battery ${Math.round((p.chargeEff ?? 0.95) * 100)}% efficient each way, ${app.config.mastHeightM} m mast; ${esc(RADIO_PRESETS[c.preset]?.label || c.preset)} at ${Math.round(c.dataRateBps / 1000)} kbps${scen !== 'custom' ? ` (${POWER_SCENARIOS[scen].label.toLowerCase()} example)` : ''}. <button type="button" class="f-linkbtn" data-assume>Change</button></p>`;
+    return `<p class="f-assume"><b>Assuming</b> ${esc((PANEL_MODES[p.mode]?.label || p.mode).toLowerCase())} solar array, ${p.areaM2} m² at ${Math.round(p.efficiency * 100)}%, a ${p.loadW} W load, battery ${Math.round((p.chargeEff ?? 0.95) * 100)}% efficient each way, ${app.config.mastHeightM} m mast; ${esc(RADIO_PRESETS[c.preset]?.label || c.preset)} at ${Math.round(c.dataRateBps / 1000)} kbps${scen !== 'custom' ? ` (${POWER_SCENARIOS[scen].label.toLowerCase()} example)` : ''}. <button type="button" class="f-linkbtn" data-assume aria-label="Edit spacecraft settings">Edit spacecraft</button></p>`;
   }
   /** How the numbers were worked out, folded away for those who want it. */
   function methodDetails() {
