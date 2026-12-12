@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { screenNow, scan, prepareSite, evaluate, DEFAULT_CONFIG } from '../src/core/analysis.js';
 import { verdicts } from '../src/experience/walk.js';
+import { timeLabel, isNearNow, fmtShortUtc } from '../src/ui/format.js';
 
 const now = (powerStatus, commsStatus, los) => ({ powerStatus, commsStatus, sun: { fraction: powerStatus === 'no-go' ? 0 : 1 }, earth: { los } });
 
@@ -28,4 +29,15 @@ test('screenNow never says GO when the Check step says NO GO for the same moment
     if (v.overall === 'red') assert.equal(n, 'red', `day ${d}`);
     if (n === 'red') assert.equal(v.overall, 'red', `day ${d}`);
   }
+});
+
+
+test('2.2: "Now" is only used for the present; a chosen touchdown time shows its date', () => {
+  const nowMs = Date.UTC(2026, 11, 12, 1, 0);
+  assert.equal(timeLabel(nowMs + 10 * 60000, nowMs), 'Now');
+  assert.equal(timeLabel(nowMs - 10 * 60000, nowMs), 'Now');
+  assert.equal(timeLabel(Date.UTC(2026, 10, 18, 12, 0), nowMs), 'At 18 Nov 12:00 UTC');
+  assert.equal(timeLabel(Date.UTC(2027, 0, 11, 18, 5), nowMs), 'At 11 Jan 18:05 UTC');
+  assert.equal(isNearNow(nowMs + 45 * 60000, nowMs), false);
+  assert.equal(fmtShortUtc(Date.UTC(2026, 10, 3, 4, 7)), '3 Nov 04:07 UTC');
 });

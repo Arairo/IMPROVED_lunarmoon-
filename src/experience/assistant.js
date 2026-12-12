@@ -5,7 +5,7 @@
 import { parseRequest } from './assistantParse.js';
 import { findNextWindow, nudgeSite, windowStats, describeChange } from '../core/planning.js';
 import { findNextTransition } from '../ui/assessment.js';
-import { fmtLatLon } from '../ui/format.js';
+import { fmtLatLon, isNearNow } from '../ui/format.js';
 import { lumiSvg } from './lumi.js';
 import { play } from './sound.js';
 import { screenNow } from '../core/analysis.js';
@@ -110,7 +110,8 @@ export function createAssistant(api) {
     const head = `At <b>${siteName()}</b>, ${when(app.timeMs)}:`;
     if (focus === 'power') return `${head}<br>${power}`;
     if (focus === 'earth') return `${head}<br>${earth}`;
-    const verdict = { green: 'GO right now ✅', amber: 'GO WITH CARE right now ⚠️', red: 'NO GO right now ⛔' }[screenNow(n)];
+    const when_ = isNearNow(app.timeMs) ? 'right now' : 'at that time';
+    const verdict = { green: `GO ${when_} ✅`, amber: `GO WITH CARE ${when_} ⚠️`, red: `NO GO ${when_} ⛔` }[screenNow(n)];
     return `${head} <b>${verdict}</b><br>${power}<br>${earth}`;
   }
   function summary30() {
