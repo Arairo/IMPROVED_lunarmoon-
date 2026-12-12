@@ -143,10 +143,10 @@ export function createAssistant(api) {
         if (r.site && r.site.id !== app.site.id) selectSite(r.site, true);
         const from = r.from ?? app.windowStartMs;
         const res = findNextWindow(site, from, app.config, { minDays: r.minDays });
-        if (!res) return add('lumi', `I searched 12 months from ${day(from)} at <b>${esc(site.name)}</b>: there is no time with the Sun and Earth up together for ${r.minDays} day${r.minDays > 1 ? 's' : ''}. ${site.lat < -85 && site.group !== 'computed' ? 'Crater floors near the pole can stay dark for years; try a ridge.' : r.minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try a shorter stay or another site.'}`,
+        if (!res) return add('lumi', `I searched 12 months from ${day(from)} at <b>${esc(site.name)}</b>: there is no time with the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${r.minDays} day${r.minDays > 1 ? 's' : ''}. ${site.lat < -85 && site.group !== 'computed' ? 'Crater floors near the pole can stay dark for years; try a ridge.' : r.minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try a shorter stay or another site.'}`,
           [{ label: 'Show me the best spot instead', run: () => ask('best spot') }]);
         const lasts = ((res.endMs - res.ms) / DAY).toFixed(1);
-        return add('lumi', `Earliest landing at <b>${esc(site.name)}</b> from ${day(from)} with the Sun and Earth up together for ${r.minDays}+ days:<br><b>${when(res.ms)}</b>, lasting ${lasts} days.`,
+        return add('lumi', `Earliest landing at <b>${esc(site.name)}</b> from ${day(from)} with the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${r.minDays}+ days:<br><b>${when(res.ms)}</b>, lasting ${lasts} days.`,
           [{ label: 'Go there', run: () => { setTime(res.ms, true); add('lumi', `Done. ${statusText()}`); } },
            { label: 'See every launch day', run: () => { setTime(res.ms, true); actions.slipCompare?.(); add('lumi', 'Here’s every launch day for the next year on one chart. Tap a bar to compare it with your plan.'); } }]);
       }

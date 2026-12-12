@@ -33,6 +33,9 @@ export function nudgeSite(site, dir, km) {
 /**
  * Headline numbers for a site over `days` from `startMs`, sampled hourly
  * (no DSN: it is the same for every lunar site).
+ * Note: this and launchDateSeries report shares of time with Earth's centre above the
+ * terrain (geometric line of sight, as in NASA PGDA "Earth visible" statistics) on
+ * purpose. They are not go / no-go tests, so they do not apply the clearance margin.
  */
 export function windowStats(site, startMs, config, days = 30, stepMs = HOUR) {
   const ctx = prepareSite(site, null, config);
@@ -71,18 +74,20 @@ export function describeChange(what, before, after) {
 
 /**
  * First time from `fromMs` (within `searchDays`) at which the Sun is up and
- * Earth's centre is above the terrain, and both stay that way for at least
- * `minDays`. Returns { ms, endMs } or null. Resolution: `stepMs` (default 2 h).
+ * Earth is at least `config.comms.minClearanceDeg` above the terrain (the Check
+ * step's rule, see earthLinkOk), and both stay that way for at least `minDays`.
+ * Returns { ms, endMs } or null. Resolution: `stepMs` (default 2 h).
  */
 export function findNextWindow(site, fromMs, config, { minDays = 3, searchDays = 365, stepMs = 2 * HOUR } = {}) {
   const ctx = prepareSite(site, null, config);
   const sc = scan(ctx, { startMs: fromMs, endMs: fromMs + (searchDays + minDays) * DAY, stepMs }, config, { withDsn: false });
-  const { times, lit, los } = sc.series;
+  const { times, lit, earthOk } = sc.series;
   const n = times.length;
   const need = Math.ceil((minDays * DAY) / stepMs);
-  // run[i] = how many consecutive samples from i onwards have both Sun and Earth up.
+  // run[i] = how many consecutive samples from i onwards have both Sun and Earth up
+  // (Earth clear of the terrain by the minimum clearance).
   const run = new Int32Array(n + 1);
-  for (let i = n - 1; i >= 0; i--) run[i] = lit[i] && los[i] ? run[i + 1] + 1 : 0;
+  for (let i = n - 1; i >= 0; i--) run[i] = lit[i] && earthOk[i] ? run[i + 1] + 1 : 0;
   const lastStart = fromMs + searchDays * DAY;
   for (let i = 0; i < n && times[i] <= lastStart; i++) {
     if (run[i] >= need) return { ms: times[i], endMs: times[Math.min(n - 1, i + run[i] - 1)] + stepMs };
@@ -113,19 +118,22 @@ export function positionRange(site, startMs, config, { metres = 250, days = 30 }
  *   both  – hours the Sun and Earth then stay up together (capped at `capDays`),
  *   sun   – whether the Sun is up at touchdown,
  *   earth – whether Earth's centre is above the terrain at touchdown,
- *   rating – 'green' (Sun + Earth for ≥ minDays), 'amber' (Sun up, Earth hidden or
- *            together for less than minDays), 'red' (Sun down: no power).
- * Same rules as "Find the next good date", sampled every `stepMs` (2 h).
+ *   earthLow – Earth is above the terrain but lower than the minimum clearance,
+ *   rating – 'green' (Sun up and Earth at least minClearanceDeg above the terrain
+ *            for ≥ minDays), 'amber' (Sun up and Earth reachable, but together for
+ *            less than minDays or Earth low), 'red' (Sun down: no power).
+ * Same rule as "Find the next good date" and the Check step (earthLinkOk), sampled
+ * every `stepMs` (2 h).
  */
 export function landingCalendar(site, fromMs, days, config, { hourUtc = 12, minDays = 3, capDays = 14, stepMs = 2 * HOUR } = {}) {
   const d0 = Math.floor(fromMs / DAY) * DAY;
   const start = d0 + hourUtc * HOUR;
   const ctx = prepareSite(site, null, config);
   const sc = scan(ctx, { startMs: start, endMs: start + (days + capDays) * DAY, stepMs }, config, { withDsn: false });
-  const { times, lit, los } = sc.series;
+  const { times, lit, los, earthOk } = sc.series;
   const n = times.length;
   const run = new Int32Array(n + 1);
-  for (let i = n - 1; i >= 0; i--) run[i] = lit[i] && los[i] ? run[i + 1] + 1 : 0;
+  for (let i = n - 1; i >= 0; i--) run[i] = lit[i] && earthOk[i] ? run[i + 1] + 1 : 0;
   const out = [];
   for (let k = 0; k < days; k++) {
     const i = Math.round((k * DAY) / stepMs);
@@ -133,8 +141,9 @@ export function landingCalendar(site, fromMs, days, config, { hourUtc = 12, minD
     const bothH = Math.min(capDays * 24, (run[i] * stepMs) / HOUR);
     const sun = !!lit[i];
     const earth = !!los[i];
+    const earthLow = earth && !earthOk[i];
     const rating = !sun ? 'red' : bothH >= minDays * 24 ? 'green' : 'amber';
-    out.push({ ms: times[i], dayMs: d0 + k * DAY, sun, earth, bothH, rating });
+    out.push({ ms: times[i], dayMs: d0 + k * DAY, sun, earth, earthLow, bothH, rating });
   }
   return out;
 }

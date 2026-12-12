@@ -91,7 +91,7 @@ export function evaluate(ms, ctx, config = DEFAULT_CONFIG, { withDsn = true } = 
     commsStatus = 'no-go';
     commsReasons.push(clearance < -earthRadius ? 'Earth is below the local horizon' : 'Earth is partly hidden by terrain');
   } else {
-    if (clearance < config.comms.minClearanceDeg) {
+    if (!earthLinkOk(clearance, config)) {
       commsStatus = 'marginal';
       commsReasons.push(`Earth only ${clearance.toFixed(1)}° above terrain (want ≥ ${config.comms.minClearanceDeg}°)`);
     }
@@ -205,6 +205,7 @@ export function scan(ctx, { startMs, endMs, stepMs = 20 * 60000 }, config = DEFA
   const margin = new Float32Array(n);
   const lit = new Uint8Array(n);
   const los = new Uint8Array(n);
+  const earthOk = new Uint8Array(n);
   const visible = new Uint8Array(n);
   const dsnAny = new Uint8Array(n);
   const dte = new Uint8Array(n);
@@ -227,6 +228,7 @@ export function scan(ctx, { startMs, endMs, stepMs = 20 * 60000 }, config = DEFA
     margin[i] = r.earth.los ? r.link.margin : -99;
     lit[i] = r.sun.fraction > 0 ? 1 : 0;
     los[i] = r.earth.los ? 1 : 0;
+    earthOk[i] = r.earth.los && earthLinkOk(r.earth.clearance, config) ? 1 : 0;
     visible[i] = r.earth.visible ? 1 : 0;
     dsnAny[i] = r.dsnAny ? 1 : 0;
     dte[i] = r.earth.los && r.dsnAny && r.link.margin >= 0 ? 1 : 0;
@@ -281,7 +283,7 @@ export function scan(ctx, { startMs, endMs, stepMs = 20 * 60000 }, config = DEFA
     startMs,
     endMs,
     stepMs,
-    series: { times, dtH, sunEl, sunAz, sunHorizon, sunFrac, watts, earthEl, earthAz, earthClear, margin, lit, los, visible, dsnAny, dte },
+    series: { times, dtH, sunEl, sunAz, sunHorizon, sunFrac, watts, earthEl, earthAz, earthClear, margin, lit, los, earthOk, visible, dsnAny, dte },
     intervals: { lit: runs(times, lit, dtMs), los: runs(times, los, dtMs), dte: runs(times, dte, dtMs) },
     stats,
   };
@@ -325,6 +327,16 @@ export function screenNow(e) {
   if (e.powerStatus === 'go' && e.commsStatus === 'go') return 'green';
   return 'amber';
 }
+
+/**
+ * Earth high enough above the terrain for a clean direct link: the Check step's rule
+ * (config.comms.minClearanceDeg, 2 degrees by default). The date finder, the landing
+ * calendar, Lumi and Check all use this one function, so a day marked "Best" cannot
+ * fail the Earth-contact check. Geometry only: `isEarthUp` (centre above terrain,
+ * clearance > 0) stays the looser test behind the "Earth in view" statistics.
+ */
+export const earthLinkOk = (clearanceDeg, config = DEFAULT_CONFIG) =>
+  clearanceDeg >= (config.comms?.minClearanceDeg ?? DEFAULT_CONFIG.comms.minClearanceDeg);
 
 export const isSunUp = (e) => e.sun.fraction > 0;
 export const isEarthUp = (e) => e.earth.los;

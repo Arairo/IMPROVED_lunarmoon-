@@ -118,12 +118,12 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     const minDays = Number(s2.querySelector('[data-min]').value);
     const out = s2.querySelector('[data-find-out]');
     const res = findNextWindow(app.site, app.windowStartMs, app.config, { minDays });
-    if (!res) { out.textContent = `No time in the next 12 months has the Sun and Earth up together for ${minDays} days here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try another site in step 1.'}`; return; }
+    if (!res) { out.textContent = `No time in the next 12 months has the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${minDays} days here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try another site in step 1.'}`; return; }
     const lasts = ((res.endMs - res.ms) / DAY).toFixed(1);
-    if (res.ms - app.windowStartMs < 2 * 3600000) { out.textContent = `Good news: this date already works. The Sun and Earth stay up together for ${lasts} days.`; play('go'); return; }
+    if (res.ms - app.windowStartMs < 2 * 3600000) { out.textContent = `Good news: this date already works. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`; play('go'); return; }
     setTime(res.ms, true);
     cal.show(res.ms);
-    out.textContent = `Found: ${when(res.ms)}. The Sun and Earth stay up together for ${lasts} days.`;
+    out.textContent = `Found: ${when(res.ms)}. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`;
     play('go');
   });
 
