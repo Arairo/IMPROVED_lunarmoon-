@@ -58,13 +58,20 @@ export function stateTable(fromMs, hours) {
 }
 
 /**
+ * The two windows the drive tool uses, shown to the user by name so they are never confused:
+ *   simDays:    how long one drive is simulated before it counts as "does not get there";
+ *   searchDays: how far ahead departure times are tried when looking for the fastest safe start.
+ */
+export const DRIVE_LIMITS = { simDays: 40, searchDays: 30 };
+
+/**
  * Play the route forward from `departMs`. Returns
  *   { arrived, departMs, arriveMs, totalH, drivingH, waitingH, darkWaitH, longestDarkH,
  *     runs: [{ mode: 'drive'|'wait', t0, t1, s0, s1, sun, earth }],
  *     stops: [{ distM, lat, lon, t0, t1, hours, darkHours, reason, tooLongDark }],
  *     track: [{ t, s }] (every step, for the replay) }
  */
-export function simulateDrive(route, checkpoints, vehicle, departMs, table, { maxDays = 40 } = {}) {
+export function simulateDrive(route, checkpoints, vehicle, departMs, table, { maxDays = DRIVE_LIMITS.simDays } = {}) {
   const L = route.lengthM, pts = route.points, step = table.step;
   const speed = (vehicle.speedKmH * 1000) / 3600000; // m per ms
   const cpAt = (s) => checkpoints[Math.min(checkpoints.length - 1, Math.max(0, Math.round((s / L) * (checkpoints.length - 1))))];
@@ -155,7 +162,7 @@ export const isSafe = (sim) => sim.arrived && !sim.stops.some((x) => x.tooLongDa
  * the best departure in the next `searchDays` (every `everyH` hours): arrives, safe,
  * earliest arrival.
  */
-export function departureStudy(route, checkpoints, vehicle, departMs, { offsetsH = [-4, -2, 0, 2, 4], searchDays = 30, everyH = 6, maxDays = 40 } = {}) {
+export function departureStudy(route, checkpoints, vehicle, departMs, { offsetsH = [-4, -2, 0, 2, 4], searchDays = DRIVE_LIMITS.searchDays, everyH = 6, maxDays = DRIVE_LIMITS.simDays } = {}) {
   const table = stateTable(departMs + Math.min(0, ...offsetsH) * HOUR, (searchDays + maxDays) * 24 + Math.max(0, ...offsetsH) - Math.min(0, ...offsetsH) + 2);
   const sens = offsetsH.map((h) => ({ offsetH: h, sim: simulateDrive(route, checkpoints, vehicle, departMs + h * HOUR, table, { maxDays }) }));
   let best = null;

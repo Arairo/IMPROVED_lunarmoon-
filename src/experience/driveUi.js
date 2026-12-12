@@ -5,7 +5,7 @@
 // Engine: src/core/route.js (where to drive) and src/core/drive.js (when to drive).
 
 import { VEHICLES, planRoute, COST } from '../core/route.js';
-import { routeCheckpoints, departureStudy, isSafe, CHECKPOINT_M, STEP_MIN, SUN_NEEDED } from '../core/drive.js';
+import { routeCheckpoints, departureStudy, isSafe, DRIVE_LIMITS, CHECKPOINT_M, STEP_MIN, SUN_NEEDED } from '../core/drive.js';
 import { runSliced } from '../core/planning.js';
 import { getSharedTerrain, ensureHiresTile } from '../core/horizon.js';
 import { destination, toSouthPolar, fromSouthPolar } from '../core/geo.js';
@@ -282,7 +282,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
 
   function verdictOf(r) {
     const { sim, study, vehicle: v } = r;
-    if (!sim.arrived) return { tone: 'red', mark: '✕', head: 'Does not get there', text: `In ${Math.round((sim.track[sim.track.length - 1].t - sim.departMs) / DAY)} days it covers ${km(sim.distanceM)} of ${km(r.route.lengthM)}: ${sim.drivingH < 0.5 ? 'the start never has ' + (v.needEarth ? 'sunlight and Earth together' : 'sunlight') + ' then' : 'it keeps waiting for ' + (v.needEarth ? 'sunlight and Earth' : 'sunlight')}.` };
+    if (!sim.arrived) return { tone: 'red', mark: '✕', head: 'Does not get there', text: `Stopped after the ${DRIVE_LIMITS.simDays}-day drive limit (the longest one drive is simulated): it covered ${km(sim.distanceM)} of ${km(r.route.lengthM)}. ${sim.drivingH < 0.5 ? 'the start never has ' + (v.needEarth ? 'sunlight and Earth together' : 'sunlight') + ' then' : 'it keeps waiting for ' + (v.needEarth ? 'sunlight and Earth' : 'sunlight')}.` };
     const dark = sim.stops.find((x) => x.tooLongDark);
     if (dark) return { tone: 'red', mark: '✕', head: 'Too long in the dark', text: `A stop ${km(dark.distM)} along waits ${dur(dark.darkHours)} without sunlight; this vehicle is planned for at most ${v.maxDarkH} h in the dark.` };
     const shaky = study.sens.filter((x) => !isSafe(x.sim)).length;
@@ -299,9 +299,9 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     const sens = study.sens.map((x) => `<tr class="${x.offsetH === 0 ? 'is-now' : ''}"><td>${x.offsetH === 0 ? 'As planned' : `${x.offsetH > 0 ? '+' : '−'}${Math.abs(x.offsetH)} h`}</td><td>${x.sim.arrived ? dur(x.sim.totalH) : '—'}</td><td>${x.sim.arrived ? dur(x.sim.longestDarkH) : '—'}</td><td>${isSafe(x.sim) ? '<span class="dv-ok">safe</span>' : '<span class="dv-bad">no</span>'}</td></tr>`).join('');
     const best = study.best;
     const bestTxt = best
-      ? (best.offsetH === 0 ? '<p class="f-note">Leaving as planned is already the fastest safe start in the next 30 days.</p>'
-        : `<p class="f-note"><b>Fastest safe start in the next 30 days:</b> leave ${when(r.departMs + best.offsetH * HOUR)}, arrive in ${dur(best.sim.totalH)}. <button type="button" class="f-linkbtn" data-best>Leave then</button></p>`)
-      : '<p class="f-note"><b>No safe start in the next 30 days</b> with these rules. Try another destination or vehicle.</p>';
+      ? (best.offsetH === 0 ? `<p class="f-note">Leaving as planned is already the fastest safe start among the departures tried over the next ${DRIVE_LIMITS.searchDays} days.</p>`
+        : `<p class="f-note"><b>Fastest safe start in the next ${DRIVE_LIMITS.searchDays} days:</b> leave ${when(r.departMs + best.offsetH * HOUR)}, arrive in ${dur(best.sim.totalH)}. <button type="button" class="f-linkbtn" data-best>Leave then</button></p>`)
+      : `<p class="f-note"><b>Tried every departure in the next ${DRIVE_LIMITS.searchDays} days: none is safe</b> with these rules (each is simulated for up to ${DRIVE_LIMITS.simDays} days). Try another destination or vehicle.</p>`;
     const stops = sim.stops.slice(0, 6).map((s, i) => `<li class="${s.tooLongDark ? 'is-bad' : ''}"><b>Stop ${i + 1}</b> · ${km(s.distM)} along · waits ${dur(s.hours)} (${s.reason})${s.darkHours > 0 ? `, ${dur(s.darkHours)} dark` : ''}</li>`).join('');
     resultEl.innerHTML = `
       <div class="f-v ${vd.tone}"><span class="f-light">${vd.mark}</span><div><b>${vd.head}</b><small>${esc(vd.text)}</small></div></div>
