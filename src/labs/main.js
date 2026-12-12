@@ -21,6 +21,8 @@ import { planFlight, flightPath, phaseTimes, siteDirection, ROUTES, LAUNCH_SITES
 import { flightTimeline } from '../experience/flightPacing.js';
 import { labGravity, labThermal, labEclipse, labRover, labCrater, labTides, labIsru } from './extraLabs.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
+import { createSolar3D } from './solar3d.js';
+import { createHorizon3D, createComms3D, createBattery3D } from './extra3d.js';
 import {
   renderHub,
   mountViewportChrome,
@@ -101,6 +103,7 @@ function labSolar() {
   };
   const s = { ...def };
   let raf = 0;
+  let solar3d = null;
 
   const sunElForLat = (latDeg, azDeg) => {
     const maxEl = clamp(90 - Math.abs(latDeg) + 1.5, 1.5, 90);
@@ -160,10 +163,21 @@ function labSolar() {
       s.playing = false;
       s.prevCfg = null;
     },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => {
+      cancelAnimationFrame(raf);
+      s.playing = false;
+      solar3d?.dispose?.();
+      solar3d = null;
+    },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 355" data-svg role="img" aria-label="Sun angle side view, top compass, and 360 degree power curve"></svg></div>
+        <div class="lb-canvas-box">
+          <svg viewBox="0 0 700 355" data-svg role="img" aria-label="Sun angle side view, top compass, and 360 degree power curve"></svg>
+          <div class="lb-solar-3d" data-solar-3d hidden>
+            <div class="lb-solar-3d-host" data-solar-3d-host></div>
+            <span class="lb-solar-badge" data-solar-badge></span>
+          </div>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Sweep Sun</span></button>
           <input type="range" min="0" max="355" step="5" value="${s.sunAzDeg}" data-scrub aria-label="Sun azimuth">
@@ -203,6 +217,15 @@ function labSolar() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const solarBox = stage.querySelector('[data-solar-3d]');
+      const solarHost = stage.querySelector('[data-solar-3d-host]');
+      const solarBadge = stage.querySelector('[data-solar-badge]');
+
+      if (hasWebGL() && solarBox && solarHost) {
+        solarBox.hidden = false;
+        solar3d = createSolar3D(solarHost);
+        stage.__vpTarget = solar3d;
+      }
 
       const applyChange = (fn) => {
         const before = snapCfg();
@@ -380,6 +403,12 @@ function labSolar() {
           <text x="${(cL + cR) / 2}" y="${cB + 15}" text-anchor="middle" fill="#94a3b8" font-size="10">180° (Sun Azimuth)</text>
           <text x="${cR}" y="${cB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">360°</text>`;
 
+        solar3d?.update({ sunEl, sunAzDeg: s.sunAzDeg, mode: s.mode, areaM2: s.areaM2, lit });
+        if (solarBadge) {
+          solarBadge.textContent = angleBadge;
+          solarBadge.style.color = angleColor;
+          solarBadge.style.borderColor = angleColor;
+        }
         ctx.setEquation?.(lit ? `P = 1361 × ${cos.toFixed(2)} × ${s.areaM2.toFixed(1)} m² × ${(s.effPct / 100).toFixed(2)} = ${Math.round(p.watts)} W | Cycle avg: ${Math.round(avgW)} W` : `Sun below horizon → P = 0 W | Cycle avg: ${Math.round(avgW)} W`);
         ctx.setMetrics?.({ watts: p.watts, avgW, mode: s.mode, latDeg: s.latDeg, areaM2: s.areaM2, sunEl, cos });
       };
@@ -437,6 +466,7 @@ function labHorizon() {
   const def = { siteId: 'ridge', mastM: 2, dayOffset: 0, month: 2, show2mGhost: true, playing: false };
   const s = { ...def };
   let raf = 0;
+  let scene3d = null;
   const startMs = () => Date.UTC(2027, s.month, 1, 12);
   return {
     id: 'horizon',
@@ -463,10 +493,18 @@ function labHorizon() {
       'Validated against LROC NAC mosaics (93.5% shadow agreement; <code>docs/VALIDATION.md</code>).',
     ],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => {
+      cancelAnimationFrame(raf);
+      s.playing = false;
+      scene3d?.dispose?.();
+      scene3d = null;
+    },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 720 300" data-svg role="img" aria-label="360 degree lunar terrain skyline with solar disk zoom"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <svg viewBox="0 0 720 300" data-svg class="lb-2d-chart" role="img" aria-label="360 degree lunar terrain skyline with solar disk zoom"></svg>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Month</span></button>
           <input type="range" min="0" max="29.5" step="0.25" value="${s.dayOffset}" data-scrub aria-label="Day in lunar month">
@@ -498,6 +536,14 @@ function labHorizon() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        scene3d = createHorizon3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
       let cachedKey = '', cachedCtx = null, cachedScan = null, baseCtx = null, baseId = '';
 
       const update = () => {
@@ -579,6 +625,20 @@ function labHorizon() {
           <text x="629" y="27" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="600">0.53° Solar Disk Zoom</text>
           <text x="629" y="280" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">${Math.round(ev.sun.fraction * 100)}% visible</text>`;
 
+        scene3d?.update({
+          siteId: site.id,
+          horizon: cachedCtx.horizon,
+          horizonAtFn: horizonAt,
+          mastM: s.mastM,
+          sunEl: ev.sun.el,
+          sunAz: ev.sun.az,
+          fraction: ev.sun.fraction,
+          show2mGhost: s.show2mGhost,
+        });
+        if (badge3d) {
+          badge3d.textContent = `${site.short || site.name} · Mast ${s.mastM.toFixed(1)} m · ${Math.round(ev.sun.fraction * 100)}% disk`;
+        }
+
         ctx.setEquation?.(`(el_sun − el_hor) / 0.266° = (${ev.sun.el.toFixed(2)}° − (${ev.sun.horizon.toFixed(2)}°)) / 0.266° = ${((ev.sun.el - ev.sun.horizon) / 0.266).toFixed(2)} → ${Math.round(ev.sun.fraction * 100)}% disk visible`);
         ctx.setMetrics?.({ siteId: site.id, mastM: s.mastM, month: s.month, litFraction: cachedScan.stats.litFraction, longestDarkH: cachedScan.stats.longestDarkH });
       };
@@ -627,6 +687,7 @@ function labComms() {
   const def = { siteId: 'ridge', preset: 's_mga', kbps: 256, dayOffset: 0, playing: false };
   const s = { ...def };
   let raf = 0;
+  let scene3d = null;
   return {
     id: 'comms',
     state: s,
@@ -652,10 +713,18 @@ function labComms() {
       'RF link budget & grazing loss model in <code>src/core/comms.js</code>.',
     ],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => {
+      cancelAnimationFrame(raf);
+      s.playing = false;
+      scene3d?.dispose?.();
+      scene3d = null;
+    },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Earth libration wobble and DSN visibility"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <svg viewBox="0 0 700 280" data-svg class="lb-2d-chart" role="img" aria-label="Earth libration wobble and DSN visibility"></svg>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Libration</span></button>
           <input type="range" min="0" max="29.5" step="0.05" value="${s.dayOffset}" data-scrub aria-label="Day of lunar month">
@@ -689,6 +758,14 @@ function labComms() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        scene3d = createComms3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
       let cachedSiteId = '', sctx = null, pts = null, refAz = 0;
       const unwrapAz = (az, ref) => {
         let a = az;
@@ -775,6 +852,21 @@ function labComms() {
             <span>Max clean rate: <b>${(ev.link.maxRateBps / 1000).toFixed(0)} kbps</b></span>
           </div>`;
 
+        scene3d?.update({
+          siteId: site.id,
+          horizon: sctx.horizon,
+          horizonAtFn: horizonAt,
+          earthAz: ev.earth.az,
+          earthEl: ev.earth.el,
+          los: ev.earth.los,
+          margin: ev.link.margin,
+          preset: s.preset,
+          librationPts: pts,
+        });
+        if (badge3d) {
+          badge3d.textContent = `${radio.band}-band · ${ev.earth.los ? `Margin ${ev.link.margin.toFixed(1)} dB` : 'Earth Blocked'}`;
+        }
+
         ctx.setEquation?.(ev.earth.los ? `Margin = EIRP(${ev.link.eirpDbw.toFixed(1)} dBW) − FSPL(${ev.link.fspl.toFixed(1)}) − Graz(${ev.link.grazing.toFixed(1)}) + G/T − rate = ${ev.link.margin.toFixed(1)} dB` : 'Line of sight blocked → No RF link');
         ctx.setMetrics?.({ siteId: site.id, los: ev.earth.los, margin: ev.link.margin, kbps: s.kbps });
       };
@@ -829,6 +921,7 @@ function labBattery() {
   const def = { siteId: 'ridge', loadW: 120, capKwh: 8, effPct: 95, cursorIdx: 0, playing: false };
   const s = { ...def };
   let raf = 0;
+  let scene3d = null;
   return {
     id: 'battery',
     state: s,
@@ -853,10 +946,18 @@ function labBattery() {
       'Energy-conserving battery state-of-charge simulator in <code>src/core/power.js</code> (verified by unit tests in <code>test/powerCommsEdges.spec.js</code>).',
     ],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => {
+      cancelAnimationFrame(raf);
+      s.playing = false;
+      scene3d?.dispose?.();
+      scene3d = null;
+    },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 340" data-svg role="img" aria-label="Dual chart of solar vs load power and battery state of charge"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <svg viewBox="0 0 700 340" data-svg class="lb-2d-chart" role="img" aria-label="Dual chart of solar vs load power and battery state of charge"></svg>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play 30 Days</span></button>
           <input type="range" min="0" max="100" step="1" value="0" data-scrub aria-label="Time in 30-day window">
@@ -891,6 +992,14 @@ function labBattery() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        scene3d = createBattery3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
       let N = 100, cachedSiteId = '', cachedSc = null, cachedSimKey = '', cachedSim = null;
 
       const update = () => {
@@ -979,6 +1088,18 @@ function labBattery() {
           <text x="${padL}" y="320" fill="#94a3b8" font-size="10">Day 1</text>
           <text x="${(padL + padR) / 2}" y="320" text-anchor="middle" fill="#94a3b8" font-size="10">Day 15</text>
           <text x="${padR}" y="320" text-anchor="end" fill="#94a3b8" font-size="10">Day 30</text>`;
+
+        const curSocFrac = clamp(sim.socWh[s.cursorIdx] / capWh, 0, 1);
+        scene3d?.update({
+          solarW: sc.series.watts[s.cursorIdx],
+          loadW: s.loadW,
+          socFrac: curSocFrac,
+          capKwh: s.capKwh,
+          emptyNow: sim.socWh[s.cursorIdx] <= 1,
+        });
+        if (badge3d) {
+          badge3d.textContent = `SOC ${Math.round(curSocFrac * 100)}% · ${s.capKwh} kWh pack · ${netNow >= 0 ? 'Charging' : 'Discharging'}`;
+        }
 
         ctx.setEquation?.(`P_net = ${Math.round(sc.series.watts[s.cursorIdx])} W − ${s.loadW} W = ${netNow >= 0 ? '+' : ''}${netNow} W | Ideal battery needed = ${sc.stats.batteryKWh.toFixed(1)} kWh`);
         ctx.setMetrics?.({ siteId: site.id, hoursEmpty: sim.hoursEmpty, minPct, capKwh: s.capKwh, effPct: s.effPct });
@@ -1147,6 +1268,7 @@ function labRocket() {
           </div>`;
 
         ctx.setEquation?.(`m_prop = ${s.dryKg} × (exp(${plan.landerDv.toFixed(2)} / ${ve.toFixed(2)}) − 1) × 1.05 = ${Math.round(propKg)} kg | λ = ${lambda.toFixed(3)}`);
+        scene3d?.setPropellantRatio?.(propKg, s.dryKg);
         ctx.setMetrics?.({ dryKg: s.dryKg, wetKg, spinBoostKms: plan.launchGeom.spinBoostKms, lambda, days: plan.doorToDoorDays });
       };
 
@@ -1181,10 +1303,12 @@ function labRocket() {
         import('../scene/flightScene.js').then(({ createFlightScene }) => {
           if (!canvas.isConnected) return;
           scene3d = createFlightScene(canvas);
+          stage.__vpTarget = scene3d;
           if (plan && path) {
             scene3d.setPlan(plan, path);
             showPos(s.u);
           }
+          update();
         });
       } else {
         showNoWebGL(canvas.parentElement, 'Trajectory 3D');
@@ -1218,8 +1342,9 @@ const root = document.getElementById('labsRoot');
 root.innerHTML = `
   <header class="lb-top">
     <div class="lb-brand">
-      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="21" cy="10" r="3" fill="#ffb300"/></svg>
-      <div><h1>Lunar Science Labs</h1><span>4-layer interactive physics · NASA LOLA &amp; JPL data</span></div>
+      <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="21" cy="10" r="3" fill="#ffb300"/></svg>
+      <div><h1>Lunar Science Labs</h1><span>Interactive physics · NASA LOLA &amp; JPL</span></div>
     </div>
     <div class="lb-layer-tabs" data-layer-tabs hidden role="navigation" aria-label="Lab layers">
       <button type="button" data-layer-view="lab" class="is-on">3D Lab</button>
@@ -1227,15 +1352,9 @@ root.innerHTML = `
       <button type="button" data-layer-view="guide">Practical Guide</button>
     </div>
     <div class="lb-actions">
-      <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
-      <div class="lb-theme-seg" role="group" aria-label="Theme">
-        <button type="button" data-theme-mode="light">Light</button>
-        <button type="button" data-theme-mode="dark">Dark</button>
-        <button type="button" data-theme-mode="system">System</button>
-      </div>
       <button type="button" class="lb-chip lb-icon-btn" data-eff-btn title="Efficient mode">${icon('zap', 15)}</button>
-      <a class="lb-chip" href="./#beginner">Beginner</a>
-      <a class="lb-chip" href="./#pro">Pro Planner</a>
+      <button type="button" class="lb-chip lb-icon-btn" data-theme-toggle aria-label="Toggle light or dark theme" title="Toggle theme"></button>
+      <a class="lb-chip" href="./#pro">Planner</a>
     </div>
   </header>
   <section class="lb-catalog" data-catalog hidden></section>
@@ -1244,15 +1363,35 @@ root.innerHTML = `
       <section class="lb-stage-card" data-stage-card></section>
       <aside class="lb-ctrl-card" data-ctrl-card></aside>
     </div>
-    <section class="lb-logger-shell" data-logger-host></section>
-    <section class="lb-meta-shell" data-meta-host></section>
+    <details class="lb-drawer">
+      <summary>Lab Notebook, Formula &amp; Sources</summary>
+      <div class="lb-drawer-body">
+        <div class="lb-formula-row">
+          <div>
+            <div class="lb-formula" data-formula-box></div>
+            <div class="lb-live-eq" data-live-eq></div>
+          </div>
+          <button type="button" class="lb-btn" data-a="csv">${icon('download', 13)} Export CSV</button>
+        </div>
+        <section class="lb-logger-shell" data-logger-host></section>
+        <section class="lb-meta-shell" data-meta-host></section>
+      </div>
+    </details>
   </main>
   <section class="lb-companion" data-companion hidden></section>`;
 
+const themeToggleBtn = root.querySelector('[data-theme-toggle]');
+const syncThemeBtn = () => {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  if (themeToggleBtn) themeToggleBtn.innerHTML = icon(isDark ? 'sun' : 'moon', 15);
+};
 applyTheme(document.documentElement.dataset.themeMode || 'dark');
 bindEfficientButton(root.querySelector('[data-eff-btn]'));
-root.querySelectorAll('[data-theme-mode]').forEach((b) => {
-  b.addEventListener('click', () => { playLabSound('click'); applyTheme(b.dataset.themeMode); });
+syncThemeBtn();
+themeToggleBtn?.addEventListener('click', () => {
+  playLabSound('click');
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  syncThemeBtn();
 });
 
 const catalogEl = root.querySelector('[data-catalog]');
@@ -1338,6 +1477,8 @@ function openLab(id) {
   const ctrlCard = root.querySelector('[data-ctrl-card]');
   const loggerHost = root.querySelector('[data-logger-host]');
   const metaHost = root.querySelector('[data-meta-host]');
+  const formulaBox = root.querySelector('[data-formula-box]');
+  if (formulaBox) formulaBox.textContent = lab.formula;
 
   stageCard.innerHTML = `
     <div class="lb-head">
@@ -1349,23 +1490,10 @@ function openLab(id) {
         <p class="lb-hook-q">${esc(lab.mission?.question || lab.sub)}</p>
       </div>
       <div class="lb-head-acts">
-        <button type="button" class="lb-btn" data-a="read" title="Switch to Easy Read primer">Read</button>
         <button type="button" class="lb-btn" data-a="reset" title="Reset this challenge">${icon('reset', 14)} Reset</button>
       </div>
     </div>
-    <div data-stage></div>
-    <details class="lb-details">
-      <summary>How the math works</summary>
-      <div class="lb-details-body">
-        <div class="lb-formula">${lab.formula}</div>
-        <div class="lb-live-eq" data-live-eq></div>
-        <div style="margin-top:8px"><button type="button" class="lb-btn" data-a="csv">${icon('download', 13)} Export Sweep CSV</button></div>
-      </div>
-    </details>
-    <details class="lb-details">
-      <summary>NASA Data &amp; Sources (${lab.citations.length})</summary>
-      <div class="lb-details-body"><ul class="lb-cites">${lab.citations.map((c) => `<li>${c}</li>`).join('')}</ul></div>
-    </details>`;
+    <div data-stage></div>`;
 
   ctrlCard.innerHTML = `
     ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
@@ -1373,7 +1501,7 @@ function openLab(id) {
 
   const stageEl = stageCard.querySelector('[data-stage]');
   const ctrlEl = ctrlCard.querySelector('[data-ctrls]');
-  const liveEqEl = stageCard.querySelector('[data-live-eq]');
+  const liveEqEl = root.querySelector('[data-live-eq]');
   const missionHost = ctrlCard.querySelector('[data-mission]');
 
   if (missionHost && window.matchMedia?.('(max-width: 960px)').matches) {
@@ -1433,7 +1561,7 @@ function openLab(id) {
     if (runner) runner.resetChallenge();
     else { lab.reset(); rebindLab(); }
   });
-  stageCard.querySelector('[data-a="csv"]').addEventListener('click', () => {
+  root.querySelector('[data-a="csv"]')?.addEventListener('click', () => {
     playLabSound('record');
     downloadCsv(`lunar-lab-${lab.id}.csv`, lab.exportRows());
   });

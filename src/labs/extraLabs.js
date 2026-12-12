@@ -1,6 +1,9 @@
 import { icon } from '../experience/icons.js';
 import { clamp } from '../core/constants.js';
 import { SOLAR_CONSTANT_W_M2 } from '../core/power.js';
+import { hasWebGL } from '../ui/webgl.js';
+import { createGravity3D, createRover3D, createCrater3D, createTides3D } from './lab3d.js';
+import { createThermal3D, createEclipse3D, createIsru3D } from './extra3d.js';
 import {
   GRAVITY_MISSION,
   THERMAL_MISSION,
@@ -43,7 +46,7 @@ export function labGravity() {
   };
   const def = { body: 'moon', v0: 14, angleDeg: 45, u: 0, playing: false, targetX: 185, mysteryGuessed: false };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   return {
     id: 'gravity',
@@ -72,10 +75,13 @@ export function labGravity() {
     defaultPlot: [1, 3],
     noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 300" data-svg role="img" aria-label="Projectile motion arc in lunar vs Earth gravity"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host is-hero" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <div class="lb-2d-alt" data-2d-alt><svg viewBox="0 0 700 300" data-svg role="img" aria-label="Projectile motion arc in lunar vs Earth gravity"></svg></div>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Launch</span></button>
           <input type="range" min="0" max="1000" step="5" value="${Math.round(s.u * 1000)}" data-scrub aria-label="Flight progress">
@@ -112,6 +118,16 @@ export function labGravity() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const alt2d = stage.querySelector('[data-2d-alt]');
+      const svgEl = stage.querySelector('[data-svg]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        if (alt2d) alt2d.hidden = true;
+        scene3d = createGravity3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const update = () => {
         const g = s.body === 'mystery' && ctx.practicalSpec ? ctx.practicalSpec.value : GRAV[s.body].g;
@@ -155,7 +171,12 @@ export function labGravity() {
         const isHit = hitErr <= 0.03;
         const tx = xOf(s.targetX);
 
-        stage.querySelector('[data-svg]').innerHTML = `
+        scene3d?.update({ g, gEarth: gE, v0: s.v0, angleDeg: s.angleDeg, u: s.u, targetX: s.targetX, body: s.body });
+        if (badge3d) {
+          badge3d.textContent = `${GRAV[s.body].label} · ${isHit ? 'TARGET HIT!' : `Target ${s.targetX} m`}`;
+        }
+        if (svgEl) {
+          svgEl.innerHTML = `
           <defs>
             <linearGradient id="lbSky6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
             <linearGradient id="lbReg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient>
@@ -173,6 +194,7 @@ export function labGravity() {
           <text x="${pL}" y="${gy + 20}" fill="#94a3b8" font-size="10">0 m</text>
           <text x="${(pL + pR) / 2}" y="${gy + 20}" text-anchor="middle" fill="#94a3b8" font-size="10">${Math.round(maxX / 2)} m</text>
           <text x="${pR}" y="${gy + 20}" text-anchor="end" fill="#94a3b8" font-size="10">${maxX} m</text>`;
+        }
 
         ctx.setChallenges([
           { done: isHit, title: '1. Hit the Target Crater', text: `Tune v₀ and θ so your landing lands within ±3% of the ${s.targetX} m crater.` },
@@ -240,7 +262,7 @@ export function labThermal() {
   const SIGMA = 5.670374e-8;
   const def = { latDeg: 0, albedo: 0.12, emiss: 0.95, dayOffset: 7.4, thermalLag: false, playing: false };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   const tempAt = (latDeg, day, albedo, emiss) => {
     const phase = (day / 29.53) * Math.PI * 2;
@@ -302,10 +324,13 @@ export function labThermal() {
     defaultPlot: [1, 4],
     noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 300" data-svg role="img" aria-label="Lunar surface temperature across a 29.5 day cycle"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <svg viewBox="0 0 700 300" data-svg class="lb-2d-chart" role="img" aria-label="Lunar surface temperature across a 29.5 day cycle"></svg>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Cycle</span></button>
           <input type="range" min="0" max="29.5" step="0.1" value="${s.dayOffset}" data-scrub aria-label="Day in synodic month">
@@ -337,6 +362,13 @@ export function labThermal() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        scene3d = createThermal3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const update = () => {
         const isPracAlb = !!ctx.practicalSpec;
@@ -395,6 +427,11 @@ export function labThermal() {
           <text x="${(pL + pR) / 2}" y="${pB + 18}" text-anchor="middle" fill="#94a3b8" font-size="10">Day 15</text>
           <text x="${pR}" y="${pB + 18}" text-anchor="end" fill="#94a3b8" font-size="10">Day 30</text>`;
 
+        scene3d?.update({ latDeg: s.latDeg, dayOffset: s.dayOffset, albedo: effAlb, tempK: cur.T, qSun: cur.qSun, thermalLag: s.thermalLag });
+        if (badge3d) {
+          badge3d.textContent = `${cur.C >= 0 ? '+' : ''}${Math.round(cur.C)} °C (${Math.round(cur.T)} K) · Albedo ${isPracAlb ? '?' : s.albedo.toFixed(2)}`;
+        }
+
         ctx.setChallenges([
           { done: Math.abs(s.latDeg) <= 10 && cur.C >= 110, title: '1. Equatorial Noon', text: 'Find lunar noon near the equator (≤ 10°) where surface temp exceeds +110 °C.' },
           { done: s.thermalLag && s.dayOffset >= 15 && cur.T > 95, title: '2. Thermal Inertia Sunset Lag', text: 'Enable Regolith Thermal Inertia and check Day 16+ to see gradual cooling after sunset.' },
@@ -448,7 +485,7 @@ export function labThermal() {
 export function labEclipse() {
   const def = { distKm: 384400, offsetDeg: 0.0, u: 0.0, playing: false };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   return {
     id: 'eclipse',
@@ -477,10 +514,13 @@ export function labEclipse() {
     defaultPlot: [1, 3],
     noiseCols: [3],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Moon crossing Earth umbra and penumbra shadow cones"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host is-hero" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <div class="lb-2d-alt" data-2d-alt><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Moon crossing Earth umbra and penumbra shadow cones"></svg></div>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Crossing</span></button>
           <input type="range" min="0" max="1000" step="5" value="${Math.round(s.u * 1000)}" data-scrub aria-label="Crossing progress">
@@ -507,6 +547,16 @@ export function labEclipse() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const alt2d = stage.querySelector('[data-2d-alt]');
+      const svgEl = stage.querySelector('[data-svg]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        if (alt2d) alt2d.hidden = true;
+        scene3d = createEclipse3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const update = () => {
         const isPracDist = !!ctx.practicalSpec;
@@ -553,7 +603,12 @@ export function labEclipse() {
         const mR = moonDeg * scale, uR = umbraDeg * scale, pR = penumDeg * scale;
         const moonFill = phase.startsWith('Total') ? '#b91c1c' : phase === 'Partial Umbral' ? '#ea580c' : '#e2e8f0';
 
-        stage.querySelector('[data-svg]').innerHTML = `
+        scene3d?.update({ distKm: effDist, offsetDeg: s.offsetDeg, xDeg, umbraDeg, penumDeg, moonDeg, phase });
+        if (badge3d) {
+          badge3d.textContent = `${phase} · ${Math.round(irr)} W/m² · Umbra ${umbraDeg.toFixed(2)}°`;
+        }
+        if (svgEl) {
+          svgEl.innerHTML = `
           <defs>
             <radialGradient id="lbUmb8"><stop offset="0%" stop-color="#450a0a" stop-opacity="0.92"/><stop offset="85%" stop-color="#020617" stop-opacity="0.95"/><stop offset="100%" stop-color="#020617" stop-opacity="0.6"/></radialGradient>
           </defs>
@@ -566,6 +621,7 @@ export function labEclipse() {
           <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mR.toFixed(1)}" fill="${moonFill}" stroke="#f8fafc" stroke-width="1.2"/>
           <text x="${cx}" y="${(cy + uR + 14).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="10">Umbra</text>
           <text x="${cx}" y="${(cy + pR + 14).toFixed(1)}" text-anchor="middle" fill="#64748b" font-size="10">Penumbra</text>`;
+        }
 
         const totSpanDeg = Math.abs(s.offsetDeg) < (umbraDeg - moonDeg)
           ? 2 * Math.sqrt(Math.max(0, (umbraDeg - moonDeg) ** 2 - s.offsetDeg ** 2))
@@ -656,7 +712,7 @@ export function labRover() {
     triedMassOnSlip: false,
   };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   return {
     id: 'rover',
@@ -692,10 +748,13 @@ export function labRover() {
       s.lastChanged = null;
       s.triedMassOnSlip = false;
     },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Lunar rover slope climb and free body diagram"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host is-hero" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <div class="lb-2d-alt" data-2d-alt><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Lunar rover slope climb and free body diagram"></svg></div>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Drive Slope</span></button>
           <input type="range" min="0" max="1000" step="5" value="${Math.round(s.u * 1000)}" data-scrub aria-label="Climb distance">
@@ -737,6 +796,16 @@ export function labRover() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const alt2d = stage.querySelector('[data-2d-alt]');
+      const svgEl = stage.querySelector('[data-svg]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        if (alt2d) alt2d.hidden = true;
+        scene3d = createRover3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const physics = () => {
         const soil = SOILS[s.soil] || SOILS.compact;
@@ -858,7 +927,23 @@ export function labRover() {
               ? `MOTOR STALLED AT ${distM} m · ${Math.round(pReq)} W > ${s.motorW} W cap`
               : `${soil.label} · ${s.slopeDeg}° slope · Click Drive Slope to test`;
 
-        stage.querySelector('[data-svg]').innerHTML = `
+        scene3d?.update({
+          slopeDeg: s.slopeDeg,
+          u: effU,
+          slip: slipping,
+          stall: stalled,
+          soil: s.soil,
+          showFbd: s.showFbd,
+          prevRun: s.prevRun,
+          runPhase: s.runPhase,
+        });
+        if (badge3d) {
+          badge3d.textContent = headMsg;
+          badge3d.style.color = headTone;
+          badge3d.style.borderColor = headTone;
+        }
+        if (svgEl) {
+          svgEl.innerHTML = `
           <defs>
             <linearGradient id="lbSky9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
             <linearGradient id="lbReg9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient>
@@ -888,6 +973,7 @@ export function labRover() {
               <text x="${(-vecBack - 4).toFixed(1)}" y="-22" text-anchor="end" fill="#fb923c" font-size="9.5" font-weight="700">mg·sinα + roll</text>
             ` : ''}
           </g>`;
+        }
 
         ctx.setEquation?.(`F_req = ${Math.round(fReq)} N (max grip ${Math.round(fMax)} N) | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`);
         ctx.setMetrics?.({
@@ -1028,7 +1114,7 @@ export function labRover() {
 export function labCrater() {
   const def = { diamM: 80, velKms: 20, densityKgM3: 3000, u: 0.25, playing: false };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   return {
     id: 'crater',
@@ -1057,10 +1143,13 @@ export function labCrater() {
     defaultPlot: [1, 3],
     noiseCols: [2, 3],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Impact crater cross-section and ejecta"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host is-hero" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <div class="lb-2d-alt" data-2d-alt><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Impact crater cross-section and ejecta"></svg></div>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Play Impact</span></button>
           <input type="range" min="0" max="1000" step="5" value="${Math.round(s.u * 1000)}" data-scrub aria-label="Impact timeline">
@@ -1093,6 +1182,16 @@ export function labCrater() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const alt2d = stage.querySelector('[data-2d-alt]');
+      const svgEl = stage.querySelector('[data-svg]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        if (alt2d) alt2d.hidden = true;
+        scene3d = createCrater3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const update = () => {
         const isPracRho = !!ctx.practicalSpec;
@@ -1180,7 +1279,18 @@ export function labCrater() {
         const phTxt = s.u < 0.22 ? 'Incoming' : s.u < 0.40 ? 'Shockwave' : s.u < 0.65 ? 'Ejecta Curtain' : complex ? 'Wall Slump & Peak' : 'Final Bowl';
         stage.querySelector('[data-ph-lbl]').textContent = phTxt;
 
-        stage.querySelector('[data-svg]').innerHTML = `
+        scene3d?.update({
+          u: s.u,
+          craterNorm: clamp(dcKm / 30, 0.08, 1),
+          complex,
+          densityKgM3: effRho,
+          diamM: s.diamM,
+        });
+        if (badge3d) {
+          badge3d.textContent = `${complex ? 'Complex Peak Crater' : 'Simple Bowl Crater'} · ${dcKm >= 1 ? `${dcKm.toFixed(2)} km` : `${Math.round(dcM)} m`}`;
+        }
+        if (svgEl) {
+          svgEl.innerHTML = `
           <defs>
             <linearGradient id="lbSky10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
             <linearGradient id="lbReg10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="45%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
@@ -1204,6 +1314,7 @@ export function labCrater() {
           ${flashR > 0 ? `<circle cx="${cx}" cy="${gy}" r="${flashR.toFixed(1)}" fill="url(#lbFlash10)"/>` : ''}
           <line x1="${(cx - cw).toFixed(1)}" y1="264" x2="${(cx + cw).toFixed(1)}" y2="264" stroke="#64748b" stroke-width="1.2"/>
           <text x="${cx}" y="275" text-anchor="middle" fill="#94a3b8" font-size="10" class="lb-maskable">Scale: ${dcKm >= 1 ? `${dcKm.toFixed(1)} km` : `${Math.round(dcM)} m`} rim-to-rim</text>`;
+        }
 
         ctx.setChallenges([
           { done: dcKm >= 14.5 && dcKm <= 16.5, title: '1. Locate 15 km Transition Energy', text: 'Tune D_i and v to bracket the simple-to-complex transition (14.5–16.5 km) and record its Mt energy.' },
@@ -1259,7 +1370,7 @@ export function labCrater() {
 export function labTides() {
   const def = { distKm: 384400, dayOffset: 0, locked: true, playing: false };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   return {
     id: 'tides',
@@ -1288,10 +1399,13 @@ export function labTides() {
     defaultPlot: [1, 3],
     noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Earth ocean tidal bulges and tidally locked Moon orbit"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host is-hero" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <div class="lb-2d-alt" data-2d-alt><svg viewBox="0 0 700 280" data-svg role="img" aria-label="Earth ocean tidal bulges and tidally locked Moon orbit"></svg></div>
+        </div>
         <div class="lb-playbar" data-ctl="day">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Orbit Moon</span></button>
           <input type="range" min="0" max="29.5" step="0.1" value="${s.dayOffset}" data-scrub aria-label="Orbital day">
@@ -1315,6 +1429,16 @@ export function labTides() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const alt2d = stage.querySelector('[data-2d-alt]');
+      const svgEl = stage.querySelector('[data-svg]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        if (alt2d) alt2d.hidden = true;
+        scene3d = createTides3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const update = () => {
         const isPracDist = !!ctx.practicalSpec;
@@ -1348,7 +1472,12 @@ export function labTides() {
         const bulgeRx = 26 + amp * 16, bulgeRy = 22 + Math.max(2, 6 - amp * 2);
         const spinDeg = s.locked ? angDeg : angDeg * 3.2;
 
-        stage.querySelector('[data-svg]').innerHTML = `
+        scene3d?.update({ phaseRad: ang, distKm: effDist, roche: effDist < 25000, locked: s.locked });
+        if (badge3d) {
+          badge3d.textContent = `${type} · ${amp.toFixed(2)}× bulge · ${s.locked ? '1:1 Locked' : 'Unlocked Spin'}`;
+        }
+        if (svgEl) {
+          svgEl.innerHTML = `
           <defs>
             <radialGradient id="lbEarth11" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="60%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient>
             <radialGradient id="lbMoon11" cx="35%" cy="35%"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="65%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></radialGradient>
@@ -1367,6 +1496,7 @@ export function labTides() {
             <circle cx="0" cy="0" r="10" fill="url(#lbMoon11)"/>
             <circle cx="6.5" cy="0" r="2.2" fill="#ef4444"/>
           </g>`;
+        }
 
         ctx.setChallenges([
           { done: type === 'Spring Tide', title: '1. Spring Tide Alignment', text: 'Align the Moon with the Sun (Day 1 or Day 15) to measure peak Spring bulge (1 + 0.46×).' },
@@ -1415,7 +1545,7 @@ export function labTides() {
 export function labIsru() {
   const def = { powerKw: 8, icePct: 3.0, days: 20, ofRatio: '6:1', boiloffPct: 8, unknownIce: false, u: 0, playing: false };
   const s = { ...def };
-  let raf = 0;
+  let raf = 0, scene3d = null;
 
   return {
     id: 'isru',
@@ -1444,10 +1574,13 @@ export function labIsru() {
     defaultPlot: [0, 3],
     noiseCols: [3, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
-    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; },
+    cleanup: () => { cancelAnimationFrame(raf); s.playing = false; scene3d?.dispose?.(); scene3d = null; },
     renderStage: (el) => {
       el.innerHTML = `
-        <div class="lb-canvas-box"><svg viewBox="0 0 700 280" data-svg role="img" aria-label="ISRU water ice mining and electrolysis propellant plant"></svg></div>
+        <div class="lb-canvas-box">
+          <div class="lb-3d-host is-hero" data-3d-host hidden><span class="lb-3d-badge" data-3d-badge></span></div>
+          <div class="lb-2d-alt" data-2d-alt><svg viewBox="0 0 700 280" data-svg role="img" aria-label="ISRU water ice mining and electrolysis propellant plant"></svg></div>
+        </div>
         <div class="lb-playbar">
           <button type="button" class="lb-btn is-primary" data-a="play">${icon('play', 14)} <span>Run Plant</span></button>
           <input type="range" min="0" max="1000" step="5" value="${Math.round(s.u * 1000)}" data-scrub aria-label="Campaign progress">
@@ -1490,6 +1623,16 @@ export function labIsru() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const alt2d = stage.querySelector('[data-2d-alt]');
+      const svgEl = stage.querySelector('[data-svg]');
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        if (alt2d) alt2d.hidden = true;
+        scene3d = createIsru3D(host3d);
+        stage.__vpTarget = scene3d;
+      }
 
       const update = () => {
         const effIce = s.unknownIce ? (ctx.practicalSpec ? ctx.practicalSpec.value : 3.4) : s.icePct;
@@ -1527,7 +1670,20 @@ export function labIsru() {
         const flowDot2 = 424 + ((s.u * 6) % 1) * 56;
         const iceLabel = s.unknownIce ? '? wt%' : `${s.icePct.toFixed(1)} wt%`;
 
-        stage.querySelector('[data-svg]').innerHTML = `
+        scene3d?.update({
+          powerKw: s.powerKw,
+          icePct: s.icePct,
+          unknownIce: s.unknownIce,
+          boiloffPct: s.boiloffPct,
+          fillFrac,
+          excessO2,
+          playing: s.playing,
+        });
+        if (badge3d) {
+          badge3d.textContent = `${s.powerKw} kW · ${iceLabel} ice · ${Math.round(curProp).toLocaleString('en-GB')} kg propellant`;
+        }
+        if (svgEl) {
+          svgEl.innerHTML = `
           <defs>
             <linearGradient id="lbSky12" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
             <linearGradient id="lbLox12" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
@@ -1559,6 +1715,7 @@ export function labIsru() {
           ${lh2H > 0 ? `<rect x="586" y="${(204 - lh2H).toFixed(1)}" width="58" height="${lh2H}" rx="6" fill="url(#lbLh212)" opacity="0.9"/>` : ''}
           <text x="615" y="164" text-anchor="middle" fill="#ffedd5" font-size="11" font-weight="700">${Math.round(lh2Kg * prog)} kg</text>
           <text x="615" y="226" text-anchor="middle" fill="#fb923c" font-size="11.5" font-weight="700">LH₂</text>`;
+        }
 
         ctx.setChallenges([
           { done: s.ofRatio === '6:1' && usableProp >= 1000 && excessO2 > 0, title: '1. 6:1 Hydrolox O:F Optimization', text: 'Burn at 6:1 O:F (with cryo boil-off) to produce ≥ 1,000 kg usable fuel and measure excess O₂.' },

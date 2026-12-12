@@ -44,7 +44,6 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
         <button type="button" class="lb-card-launch" data-lab="${l.id}">
           <div class="lb-card-thumb">
             ${l.thumb}
-            <span class="lb-card-arch">${esc(c.archetype || 'Procedural')}</span>
             <span class="lb-card-lvl ${lvlCls}">${esc(l.level)}</span>
           </div>
           <div class="lb-card-body">
@@ -57,8 +56,7 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
           <span class="lb-card-meta">${esc(l.time)}${maxStars ? ` · <span class="lb-stars" aria-label="${stars} of ${maxStars} stars">${'★'.repeat(stars)}${'☆'.repeat(maxStars - stars)}</span>` : ''}</span>
           <div class="lb-card-links">
             <button type="button" class="lb-card-mini" data-go-read="${l.id}">Easy Read</button>
-            <button type="button" class="lb-card-mini" data-go-guide="${l.id}">Guide</button>
-            <button type="button" class="lb-card-go" data-lab="${l.id}">${l.mission && missionDone(l.id) ? 'Explore →' : 'Launch →'}</button>
+            <button type="button" class="lb-card-go" data-lab="${l.id}">${l.mission && missionDone(l.id) ? 'Explore →' : 'Open →'}</button>
           </div>
         </div>
       </article>`;
@@ -67,17 +65,15 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
   container.innerHTML = `
     <div class="lb-hero">
       <div>
-        <h2>Your textbook lunar experiments on a bench you can turn and look inside. Try any of them free.</h2>
-        <p class="lb-hero-sub">Zero login required · 4-layer learning loop: Interactive Bench, Easy Read Primer, Live Data Logger, and Practical Reference Guide.</p>
+        <h2>Your textbook lunar experiments on a bench you can turn and look inside.</h2>
+        <p class="lb-hero-sub">Pick any lab to start — no login required.</p>
       </div>
       <div class="lb-cat-controls">
         <div class="lb-lvl-filters" role="group" aria-label="Filter by difficulty level">
-          <button type="button" data-lf="all" class="${levelFilter === 'all' ? 'is-on' : ''}">All Levels (${labs.length})</button>
+          <button type="button" data-lf="all" class="${levelFilter === 'all' ? 'is-on' : ''}">All (${labs.length})</button>
           <button type="button" data-lf="hs" class="${levelFilter === 'hs' ? 'is-on' : ''}">High School</button>
           <button type="button" data-lf="college" class="${levelFilter === 'college' ? 'is-on' : ''}">Intro College</button>
         </div>
-        ${activeShelf !== 'all' ? `<button type="button" class="lb-chip" data-shelf="all">← All Subjects</button>` : ''}
-        <button type="button" class="lb-chip" data-clear-all title="Clear saved stars and challenge progress">Reset Progress</button>
       </div>
     </div>
     <div class="lb-shelves">
@@ -91,13 +87,13 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
                 <h3>${esc(sh.title)}</h3>
                 <p>${esc(sh.desc)}</p>
               </div>
-              <button type="button" class="lb-shelf-all" data-shelf="${activeShelf === sh.id ? 'all' : sh.id}">
-                ${activeShelf === sh.id ? 'Show all subjects' : `View all (${items.length}) →`}
-              </button>
             </div>
             <div class="lb-grid">${items.map(renderCard).join('')}</div>
           </section>`;
       }).join('')}
+    </div>
+    <div class="lb-hub-foot">
+      <button type="button" class="lb-card-mini" data-clear-all>Reset saved stars</button>
     </div>`;
 
   container.querySelectorAll('[data-lf]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onLevelChange(b.dataset.lf); }));
@@ -111,216 +107,100 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
 // =============================================================================
 // LAYER 2: UNIVERSAL VIEWPORT CHROME & TELEMETRY
 // =============================================================================
-export function mountViewportChrome({ stageCard, lab, labIndex }) {
-  const c = LAB_CONTENT[lab.id] || {};
-  const figNum = labIndex + 1;
-
-  const figHeader = document.createElement('div');
-  figHeader.className = 'lb-fig-head';
-  figHeader.innerHTML = `
-    <div class="lb-fig-title">
-      <span class="lb-fig-num">Fig ${figNum} · ${esc(lab.title)}</span>
-      <span class="lb-fig-hint">Drag to turn · scroll to zoom</span>
-    </div>
-    <div class="lb-telemetry" data-telemetry aria-live="polite">Live telemetry ready</div>`;
-
+export function mountViewportChrome({ stageCard, lab }) {
+  const stageHost = stageCard.querySelector('[data-stage]');
   const vpControls = document.createElement('div');
   vpControls.className = 'lb-vp-bar';
-  const soundLvl = getSoundLevel();
+  vpControls.hidden = true;
   vpControls.innerHTML = `
-    <div class="lb-vp-grp" role="group" aria-label="View presets">
-      <span class="lb-vp-lbl">View</span>
-      <button type="button" data-vp="turntable">Turntable</button>
-      <button type="button" data-vp="front" class="is-on">Front</button>
-      <button type="button" data-vp="back">Back</button>
-      <button type="button" data-vp="above">From above</button>
-    </div>
-    <div class="lb-vp-grp" role="group" aria-label="Show toggles">
-      <span class="lb-vp-lbl">Show</span>
-      <button type="button" data-toggle="seethrough" aria-pressed="false">See-through</button>
-      <button type="button" data-toggle="labels" aria-pressed="false">Labels</button>
-    </div>
-    <div class="lb-vp-grp" role="group" aria-label="Speed multiplier">
-      <span class="lb-vp-lbl">Speed</span>
-      <button type="button" data-spd="1" class="is-on">1×</button>
-      <button type="button" data-spd="0.5">0.5×</button>
-      <button type="button" data-spd="0.25">0.25×</button>
-      <button type="button" data-spd="0.1">0.1×</button>
-    </div>
-    <div class="lb-vp-grp" role="group" aria-label="Zoom controls">
-      <span class="lb-vp-lbl">Zoom</span>
-      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
-      <span class="lb-vp-zoom-val" data-zoom-val>100%</span>
-      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
-      <button type="button" data-zoom="reset">Reset</button>
-    </div>
-    <div class="lb-vp-grp" role="group" aria-label="Sound level">
-      <span class="lb-vp-lbl">Sound</span>
-      ${['off', 'low', 'mid', 'high'].map((lvl) => `<button type="button" data-snd="${lvl}" class="${soundLvl === lvl ? 'is-on' : ''}">${lvl[0].toUpperCase() + lvl.slice(1)}</button>`).join('')}
+    <span class="lb-fig-hint">Drag 3D scene to turn · scroll to zoom</span>
+    <div class="lb-vp-grp" role="group" aria-label="3D view controls">
+      <button type="button" data-vp-turn aria-pressed="false">Auto-turn</button>
+      <button type="button" data-toggle="seethrough" aria-pressed="false">X-ray</button>
+      <button type="button" data-toggle="view2d" aria-pressed="false" hidden>2D Schematic</button>
+      <button type="button" data-zoom="reset">Reset view</button>
     </div>`;
 
-  const captionBox = document.createElement('div');
-  captionBox.className = 'lb-fig-caption';
-  captionBox.innerHTML = `
-    <p>${esc(c.figureCaption || lab.sub)}</p>
-    <div class="lb-fig-eq"><b>Governing law:</b> <code>${esc(lab.formula)}</code></div>`;
+  stageHost.after(vpControls);
 
-  const stageHost = stageCard.querySelector('[data-stage]');
-  stageHost.before(figHeader);
-  stageHost.after(vpControls, captionBox);
-
-  // Interactive viewport state
-  let rx = 0, ry = 0, zoom = 1, turntable = false, ttRaf = 0;
-  let dragging = false, startX = 0, startY = 0;
-
-  const applyTransform = () => {
-    const box = stageHost.querySelector('.lb-canvas-box');
-    if (!box) return;
-    let inner = box.querySelector('[data-svg], canvas');
-    if (inner) {
-      inner.style.transformOrigin = 'center center';
-      inner.style.transition = dragging || turntable ? 'none' : 'transform 0.25s ease';
-      inner.style.transform = `perspective(950px) scale(${zoom.toFixed(2)}) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+  let zoom = 1;
+  const view2dBtn = vpControls.querySelector('[data-toggle="view2d"]');
+  const turnBtn = vpControls.querySelector('[data-vp-turn]');
+  const xrayBtn = vpControls.querySelector('[data-toggle="seethrough"]');
+  let lastTarget = null;
+  const syncVisibility = () => {
+    const curTarget = stageHost.__vpTarget || null;
+    vpControls.hidden = !curTarget;
+    if (curTarget !== lastTarget) {
+      lastTarget = curTarget;
+      zoom = 1;
+      for (const b of [view2dBtn, turnBtn, xrayBtn]) {
+        b?.setAttribute('aria-pressed', 'false');
+        b?.classList.remove('is-on');
+      }
     }
-    const zv = vpControls.querySelector('[data-zoom-val]');
-    if (zv) zv.textContent = `${Math.round(zoom * 100)}%`;
-  };
-
-  const syncLabelsOverlay = (show) => {
-    const box = stageHost.querySelector('.lb-canvas-box');
-    if (!box) return;
-    let overlay = box.querySelector('.lb-vp-labels');
-    if (!show) {
-      overlay?.remove();
-      return;
-    }
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.className = 'lb-vp-labels';
-      overlay.innerHTML = (c.callouts || []).map((pt) => `<span class="lb-vp-tag" style="left:${pt.x}%;top:${pt.y}%">${esc(pt.text)}</span>`).join('');
-      box.appendChild(overlay);
+    if (view2dBtn) {
+      const hasAlt2d = !!stageHost.querySelector('.lb-2d-alt');
+      view2dBtn.hidden = !hasAlt2d;
     }
   };
-
-  const stopTurntable = () => {
-    turntable = false;
-    cancelAnimationFrame(ttRaf);
-  };
-
-  const stepTurntable = () => {
-    if (!turntable || !stageHost.isConnected) return;
-    ry = (ry + 0.35 * (window.__labSpeed || 1)) % 360;
-    applyTransform();
-    ttRaf = requestAnimationFrame(stepTurntable);
-  };
-
-  // Drag & Wheel on canvas box
-  stageHost.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.lb-canvas-box')) return;
-    stopTurntable();
-    dragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    startX = e.clientX;
-    startY = e.clientY;
-    ry = Math.max(-45, Math.min(45, ry + dx * 0.25));
-    rx = Math.max(-35, Math.min(35, rx - dy * 0.25));
-    applyTransform();
-  });
-  window.addEventListener('pointerup', () => { dragging = false; });
+  setTimeout(syncVisibility, 0);
 
   stageHost.addEventListener('wheel', (e) => {
-    if (!e.target.closest('.lb-canvas-box')) return;
+    const h3d = stageHost.querySelector('[data-3d-host]');
+    if (!stageHost.__vpTarget || (h3d && h3d.hidden) || !e.target.closest('.lb-canvas-box')) return;
     if (e.ctrlKey || Math.abs(e.deltaY) > 0) {
       e.preventDefault();
-      zoom = Math.max(0.7, Math.min(1.8, zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
-      applyTransform();
+      zoom = Math.max(0.6, Math.min(2.0, zoom + (e.deltaY < 0 ? 0.1 : -0.1)));
+      stageHost.__vpTarget?.setZoom?.(zoom);
     }
   }, { passive: false });
 
-  // View Presets
-  vpControls.querySelectorAll('[data-vp]').forEach((b) => b.addEventListener('click', () => {
+  vpControls.querySelector('[data-vp-turn]').addEventListener('click', (e) => {
     playLabSound('click');
-    vpControls.querySelectorAll('[data-vp]').forEach((x) => x.classList.toggle('is-on', x === b));
-    const mode = b.dataset.vp;
-    stopTurntable();
-    if (mode === 'turntable') {
-      turntable = true;
-      rx = 8;
-      stepTurntable();
-    } else if (mode === 'front') {
-      rx = 0; ry = 0;
-    } else if (mode === 'back') {
-      rx = 0; ry = 180;
-    } else if (mode === 'above') {
-      rx = 32; ry = 0;
-    }
-    applyTransform();
-  }));
+    const btn = e.currentTarget;
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('is-on', on);
+    stageHost.__vpTarget?.setView?.(on ? 'turntable' : 'front');
+  });
 
-  // Show Toggles
   vpControls.querySelector('[data-toggle="seethrough"]').addEventListener('click', (e) => {
     playLabSound('click');
     const btn = e.currentTarget;
     const next = btn.getAttribute('aria-pressed') !== 'true';
     btn.setAttribute('aria-pressed', String(next));
     btn.classList.toggle('is-on', next);
-    stageHost.querySelector('.lb-canvas-box')?.classList.toggle('is-seethrough', next);
+    stageHost.__vpTarget?.setSeeThrough?.(next);
   });
 
-  vpControls.querySelector('[data-toggle="labels"]').addEventListener('click', (e) => {
+  view2dBtn?.addEventListener('click', (e) => {
     playLabSound('click');
     const btn = e.currentTarget;
-    const next = btn.getAttribute('aria-pressed') !== 'true';
-    btn.setAttribute('aria-pressed', String(next));
-    btn.classList.toggle('is-on', next);
-    syncLabelsOverlay(next);
+    const show2d = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', String(show2d));
+    btn.classList.toggle('is-on', show2d);
+    const h3d = stageHost.querySelector('[data-3d-host]');
+    const alt2d = stageHost.querySelector('.lb-2d-alt');
+    if (h3d) h3d.hidden = show2d;
+    if (alt2d) alt2d.hidden = !show2d;
   });
 
-  // Speed multiplier
-  window.__labSpeed = 1;
-  vpControls.querySelectorAll('[data-spd]').forEach((b) => b.addEventListener('click', () => {
+  vpControls.querySelector('[data-zoom="reset"]').addEventListener('click', () => {
     playLabSound('tick');
-    vpControls.querySelectorAll('[data-spd]').forEach((x) => x.classList.toggle('is-on', x === b));
-    window.__labSpeed = Number(b.dataset.spd) || 1;
-  }));
-
-  // Zoom controls
-  vpControls.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
-    playLabSound('tick');
-    const act = b.dataset.zoom;
-    if (act === 'in') zoom = Math.min(1.8, zoom + 0.15);
-    else if (act === 'out') zoom = Math.max(0.7, zoom - 0.15);
-    else { zoom = 1; rx = 0; ry = 0; stopTurntable(); }
-    applyTransform();
-  }));
-
-  // Sound level
-  vpControls.querySelectorAll('[data-snd]').forEach((b) => b.addEventListener('click', () => {
-    const next = b.dataset.snd;
-    setSoundLevel(next);
-    vpControls.querySelectorAll('[data-snd]').forEach((x) => x.classList.toggle('is-on', x === b));
-  }));
+    zoom = 1;
+    const turnBtn = vpControls.querySelector('[data-vp-turn]');
+    turnBtn?.setAttribute('aria-pressed', 'false');
+    turnBtn?.classList.remove('is-on');
+    stageHost.__vpTarget?.setZoom?.(1);
+    stageHost.__vpTarget?.setView?.('front');
+  });
 
   return {
-    updateTelemetry(stageEl) {
-      const stats = [...stageEl.querySelectorAll('.lb-readouts .lb-stat')].map((st) => {
-        const k = st.querySelector('small')?.textContent?.trim() || '';
-        const v = st.querySelector('b')?.textContent?.trim() || '';
-        return v ? `${k}: ${v}` : '';
-      }).filter(Boolean);
-      const telEl = figHeader.querySelector('[data-telemetry]');
-      if (telEl && stats.length) {
-        telEl.innerHTML = stats.slice(0, 4).map((t) => `<span>${esc(t)}</span>`).join('<i aria-hidden="true">·</i>');
-      }
-    },
+    updateTelemetry() { syncVisibility(); },
     cleanup() {
-      stopTurntable();
+      stageHost.__vpTarget?.dispose?.();
+      stageHost.__vpTarget = null;
     },
   };
 }

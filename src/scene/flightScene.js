@@ -50,9 +50,41 @@ export function createFlightScene(canvas, { onHint } = {}) {
   const glow = new THREE.Mesh(new THREE.SphereGeometry((R_E * KE * 1.06) / U, 48, 32), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.16, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(glow);
 
+  // Detailed multi-stage 3D Lunar Spacecraft Stack (Crew/Lander capsule + Gold MLI propellant tank + 4 X-wing solar arrays + thrust plume)
+  const craft = new THREE.Group();
+  // Enlarged crisp spacecraft visibility at coast distances + glowing rim accents
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x334155, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.55, transparent: true, opacity: 1 });
+  const tankMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.35, roughness: 0.32, metalness: 0.72, transparent: true, opacity: 1 });
+  const pvMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.4, roughness: 0.2, metalness: 0.45 });
+  const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.8 });
+
+  const capsule = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.055, 14), hullMat);
+  capsule.position.z = 0.055;
+  capsule.rotation.x = Math.PI / 2;
+  const serviceTank = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.075, 14), tankMat);
+  serviceTank.rotation.x = Math.PI / 2;
+  const innerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.08, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  innerCore.rotation.x = Math.PI / 2;
+  const engineBell = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.028, 0.034, 12, 1, true), nozzleMat);
+  engineBell.rotation.x = Math.PI / 2;
+  engineBell.position.z = -0.054;
+  const plumeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const plume = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.14, 12), plumeMat);
+  plume.rotation.x = -Math.PI / 2;
+  plume.position.z = -0.135;
+  craft.add(capsule, serviceTank, innerCore, engineBell, plume);
+
+  for (let w = 0; w < 4; w++) {
+    const a = (w * Math.PI) / 2 + Math.PI / 4;
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.005, 0.036), pvMat);
+    wing.position.set(Math.cos(a) * 0.082, Math.sin(a) * 0.082, -0.01);
+    wing.rotation.z = a;
+    craft.add(wing);
+  }
+  scene.add(craft);
+
   const dot = (color, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color })); scene.add(m); return m; };
-  const craft = dot(0xffffff, 0.06);
-  const craftHalo = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35, depthWrite: false }));
+  const craftHalo = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.22, depthWrite: false }));
   scene.add(craftHalo);
   const siteDot = dot(0x4ade80, 0.035);
   const padDot = dot(0xfbbf24, 0.06);
@@ -183,10 +215,12 @@ export function createFlightScene(canvas, { onHint } = {}) {
   const camOffset = new THREE.Vector3(), goalOffset = new THREE.Vector3();
   const target = new THREE.Vector3();
   let goalDist = 8;
+  let autoTurn = false, baseFitDist = 8;
   function fit() {
     let maxR = 0;
     for (const s of path) maxR = Math.max(maxR, Math.hypot(...s.pos) / U);
-    goalDist = Math.max(55, maxR * 2.2);
+    baseFitDist = Math.max(55, maxR * 2.2);
+    goalDist = baseFitDist;
   }
   function setIndex(i, frac = 0) {
     if (!path) return;
@@ -228,10 +262,21 @@ export function createFlightScene(canvas, { onHint } = {}) {
       const ang = (performance.now() / 1000) * Math.PI * 1.6;
       const ca = Math.cos(ang) * orbR, sa = Math.sin(ang) * orbR;
       craft.position.set(mcs.x + ca * orbU1.x + sa * orbU2.x, mcs.y + ca * orbU1.y + sa * orbU2.y, mcs.z + ca * orbU1.z + sa * orbU2.z);
+      const tx = -Math.sin(ang) * orbU1.x + Math.cos(ang) * orbU2.x;
+      const ty = -Math.sin(ang) * orbU1.y + Math.cos(ang) * orbU2.y;
+      const tz = -Math.sin(ang) * orbU1.z + Math.cos(ang) * orbU2.z;
+      craft.lookAt(craft.position.x + tx, craft.position.y + ty, craft.position.z + tz);
       craftHalo.position.copy(craft.position);
     } else {
       craft.position.copy(pos);
+      const ahead = posAtSample(Math.min(path.length - 1, cur + 1), tmpP2);
+      if (ahead.distanceToSquared(pos) > 1e-8) craft.lookAt(ahead);
       craftHalo.position.copy(pos);
+    }
+    const burning = s.phase === 'launch' || s.phase === 'ascent' || s.phase === 'descent';
+    plume.visible = burning;
+    if (burning) {
+      plume.scale.set(1, 1, 0.8 + 0.4 * Math.sin(performance.now() * 0.03));
     }
     // Keep the blue/cyan path visible up until descent starts; hide both orbit and descent lines once landing begins.
     const pathEnd = descentStart >= 0 ? descentStart : path.length;
@@ -388,10 +433,14 @@ export function createFlightScene(canvas, { onHint } = {}) {
       yaw += dy * 0.10; pitch += (goalPitch - pitch) * 0.10;
       turning = Math.abs(dy) + Math.abs(goalPitch - pitch) > 0.002;
     }
+    if (autoTurn) {
+      yaw += 0.008 * (window.__labSpeed || 1);
+      turning = true;
+    }
     camera.position.set(target.x + dist * Math.cos(pitch) * Math.sin(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.cos(yaw));
     camera.lookAt(target);
-    const k = Math.max(0.045, dist / 28);
-    craft.scale.setScalar(k * 1.3);
+    const k = Math.max(0.08, dist / 20);
+    craft.scale.setScalar(k * 5.2);
     craftHalo.scale.setScalar(k * (1.8 + 0.25 * Math.sin(performance.now() / 150)));
     padDot.scale.setScalar(Math.min(1, k));
     siteDot.scale.setScalar(Math.min(1.2, Math.max(0.25, dist / 12)));
@@ -452,6 +501,39 @@ export function createFlightScene(canvas, { onHint } = {}) {
     },
     /** Fast-forwarding through many orbits: keep the craft visible and smoothly orbiting at a readable pace. */
     setFastForward(on) { fastFwd = !!on; craft.visible = craftHalo.visible = true; },
+    setPropellantRatio(propKg, dryKg) {
+      const ratio = Math.max(0.55, Math.min(2.2, 0.7 + (propKg / Math.max(100, dryKg)) * 0.24));
+      serviceTank.scale.set(1, ratio, 1);
+    },
+    setView(preset) {
+      autoTurn = false;
+      if (preset === 'turntable') {
+        follow = false;
+        autoTurn = true;
+        scheduleRender();
+      } else if (preset === 'front') {
+        this.resetView();
+      } else if (preset === 'back') {
+        follow = false;
+        yaw += Math.PI;
+        render();
+      } else if (preset === 'above') {
+        follow = false;
+        pitch = 1.35;
+        render();
+      }
+    },
+    setZoom(z) {
+      follow = false;
+      goalDist = Math.max(1.8, Math.min(400, (baseFitDist || 55) / Math.max(0.4, z)));
+      dist = goalDist;
+      render();
+    },
+    setSeeThrough(flag) {
+      hullMat.opacity = flag ? 0.28 : 1;
+      tankMat.opacity = flag ? 0.28 : 1;
+      render();
+    },
     /** Free GPU memory and the WebGL context now, instead of waiting for garbage collection. */
     dispose() {
       disposed = true;

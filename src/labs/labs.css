@@ -453,50 +453,57 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .lb-fig-head {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  padding: 8px 12px; margin-bottom: 8px; border-radius: 12px;
-  background: var(--lb-surface-2); border: 1px solid var(--lb-line);
+  padding: 6px 10px; margin-bottom: 6px;
 }
-.lb-fig-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.lb-fig-num { font: 700 12px var(--lb-mono); color: var(--lb-ink); }
+.lb-fig-num { font: 700 12px var(--lb-mono); color: var(--lb-ink-2); }
 .lb-fig-hint { font: 500 11.5px var(--lb-font); color: var(--lb-ink-3); }
-.lb-telemetry {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  font: 600 11.5px var(--lb-mono); color: var(--lb-accent);
-}
-.lb-telemetry i { font-style: normal; color: var(--lb-ink-3); }
 
 .lb-vp-bar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-top: 10px; padding: 8px 10px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding: 6px 10px; border-radius: 12px;
   background: var(--lb-surface-2); border: 1px solid var(--lb-line);
 }
-.lb-vp-grp { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-.lb-vp-lbl { font: 700 10.5px var(--lb-font); text-transform: uppercase; letter-spacing: 0.05em; color: var(--lb-ink-3); margin-right: 3px; }
+.lb-vp-grp { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .lb-vp-grp button {
   border: 1px solid var(--lb-line-strong); background: var(--lb-surface); color: var(--lb-ink-2);
-  padding: 4px 8px; border-radius: 8px; font: 600 11px var(--lb-font); cursor: pointer;
+  padding: 4px 9px; border-radius: 8px; font: 600 11.5px var(--lb-font); cursor: pointer;
 }
 .lb-vp-grp button.is-on { background: var(--lb-accent-fill); border-color: transparent; color: #fff; }
-.lb-vp-zoom-val { font: 600 11px var(--lb-mono); color: var(--lb-ink-2); padding: 0 4px; }
 
 .lb-canvas-box { position: relative; overflow: hidden; }
-.lb-canvas-box.is-seethrough svg, .lb-canvas-box.is-seethrough canvas { opacity: 0.72; filter: saturate(1.25) contrast(1.08); }
+.lb-canvas-box.is-seethrough svg, .lb-canvas-box.is-seethrough canvas { opacity: 0.85; }
 .lb-vp-labels { position: absolute; inset: 0; pointer-events: none; }
 .lb-vp-tag {
   position: absolute; transform: translate(-50%, -50%);
   padding: 3px 8px; border-radius: 999px;
-  background: rgba(7, 10, 18, 0.88); border: 1px solid rgba(56, 189, 248, 0.6);
-  color: #f8fafc; font: 600 11px var(--lb-font); white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  background: rgba(11, 17, 32, 0.88); border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #f8fafc; font: 600 11px var(--lb-font); white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
 }
 
 .lb-fig-caption {
-  margin-top: 10px; padding: 11px 14px; border-radius: 12px;
+  margin-top: 8px; padding: 9px 12px; border-radius: 10px;
   background: var(--lb-surface-2); border: 1px solid var(--lb-line);
-  font: 400 12.5px/1.55 var(--lb-font); color: var(--lb-ink-2);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  font: 400 12.5px/1.45 var(--lb-font); color: var(--lb-ink-2);
 }
-.lb-fig-caption p { margin: 0; }
-.lb-fig-eq { margin-top: 6px; font-size: 12px; color: var(--lb-ink); }
-.lb-fig-eq code { font-family: var(--lb-mono); color: var(--lb-accent); }
+.lb-fig-caption code { font: 600 11.5px var(--lb-mono); color: var(--lb-accent); }
+
+.lb-drawer {
+  border-radius: 16px; border: 1px solid var(--lb-line-strong); background: var(--lb-surface);
+  overflow: hidden;
+}
+.lb-drawer > summary {
+  padding: 13px 18px; cursor: pointer; font: 700 14px var(--lb-font); color: var(--lb-ink);
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+}
+.lb-drawer > summary::after { content: '+'; font: 600 16px var(--lb-mono); color: var(--lb-ink-3); }
+.lb-drawer[open] > summary::after { content: '−'; }
+.lb-drawer > summary:hover { background: var(--lb-surface-2); }
+.lb-drawer-body { padding: 16px 18px; border-top: 1px solid var(--lb-line); display: grid; gap: 18px; }
+.lb-formula-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lb-drawer .lb-logger { border: 1px solid var(--lb-line); border-radius: 14px; box-shadow: none; }
+.lb-drawer .lb-meta-grid { padding: 0; border-top: 0; }
+.lb-hub-foot { margin-top: 32px; display: flex; justify-content: center; }
 
 /* Layer 2C: Observation Table & Live Plot */
 .lb-logger {
@@ -639,4 +646,37 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 960px) {
   .lb-logger-grid { grid-template-columns: 1fr; }
+}
+
+/* Lab 1: 3D Lander sub-viewport (top-left slot only; 2D compass & curve stay flat) */
+.lb-solar-3d {
+  position: absolute; left: 0; top: 0; width: 64.57%; height: 56.9%;
+  border-radius: 12px 0 12px 0; overflow: hidden; background: #060a14;
+  border-right: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.lb-solar-3d-host, .lb-solar-3d-host canvas { width: 100%; height: 100%; display: block; }
+.lb-solar-badge {
+  position: absolute; left: 10px; top: 10px; pointer-events: none;
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(7, 10, 18, 0.82); border: 1px solid rgba(255, 255, 255, 0.25);
+  font: 700 11px var(--lb-font);
+}
+
+/* Dedicated 3D WebGL stage hosts for Labs 2-12 */
+.lb-3d-host {
+  position: relative; width: 100%; height: 270px; background: #060a14; overflow: hidden;
+}
+.lb-3d-host.is-hero { height: 355px; }
+.lb-3d-host + .lb-2d-chart {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.lb-3d-badge {
+  position: absolute; left: 12px; top: 10px; z-index: 2; pointer-events: none;
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(7, 10, 18, 0.82); border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #e2e8f0; font: 650 11px var(--lb-font);
+}
+@media (max-width: 720px) {
+  .lb-3d-host { height: 215px; }
+  .lb-3d-host.is-hero { height: 265px; }
 }
