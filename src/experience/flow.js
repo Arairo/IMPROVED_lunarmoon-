@@ -292,6 +292,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     next.innerHTML = i === STEPS.length - 1 ? 'Start again' : `Next: ${STEPS[i + 1].title} ${icon('chevronRight', 16)}`;
     next.onclick = i === STEPS.length - 1 ? () => { visited.clear(); go(0); } : null;
     rail.querySelector('.f-body').scrollTop = 0;
+    rail.scrollTop = 0; // on short screens the whole rail is the scroller (see experience.css)
     keys.best = keys.date = keys.verdict = '';
     refresh(true);
     if (!quiet) play('tick');
