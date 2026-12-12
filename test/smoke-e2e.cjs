@@ -222,6 +222,14 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     const reach = await page.$eval('[data-reach]', (e) => e.innerText);
     assert(/up to 15 km/.test(reach), `reach ${reach}`);
     assert(await page.$eval('[data-qd] option[value="20"]', (o) => o.disabled), 'a 20 km quick distance is disabled for a 15 km vehicle');
+    // Before any destination is set the button looks inactive, but pressing it says what to do.
+    assert(await page.$eval('[data-plan]', (b) => b.getAttribute('aria-disabled') === 'true'), 'Plan the drive is aria-disabled with no destination');
+    assert(/Click the map or press Set/.test(await page.$eval('[data-status]', (e) => e.textContent)), 'the status line already says what to do');
+    await page.$eval('[data-status]', (e) => { e.textContent = ''; });
+    await page.$eval('[data-plan]', (b) => b.click());
+    const pressed = await page.$eval('[data-status]', (e) => e.textContent);
+    assert(/Set a destination first/.test(pressed), `pressing Plan the drive with no destination: "${pressed}"`);
+    assert(!(await page.$('[data-result] .f-v')), 'nothing was planned');
     await page.$eval('[data-veh="ltvCrew"]', (b) => b.click());
     await page.selectOption('[data-qd]', '1');
     await page.selectOption('[data-qa]', '270');

@@ -1912,3 +1912,11 @@ html[data-theme='light'] .dv-lvl.is-high { color: #1f8a3b; } html[data-theme='li
 @media (max-width: 1440px) { .xp-hide-md { display: none; } }
 /* The Spacecraft chip (icon only below 1440px) fits everywhere except a narrow band where the top bar is one row with no room to spare: measured 1253-1303px wide, so hide it from 1250 to 1310px. The same dialog opens from Settings and from "Edit spacecraft" in the Check step. */
 @media (min-width: 1250px) and (max-width: 1310px) { .xp-headtools [data-x='spacecraft'] { display: none; } }
+
+/* Drive: "Plan the drive" with no destination looks inactive but can still be pressed, to explain itself. */
+.xp-flow .f-primary.is-blocked { opacity: 0.55; cursor: not-allowed; }
+.xp-flow .f-primary.is-blocked:hover { transform: none; filter: none; }
+.dv-status.is-flash { animation: dv-flash 0.9s ease; }
+@keyframes dv-flash { 0%, 100% { color: inherit; } 30% { color: var(--xp-warn-ink, #9a5b00); } }
+@media (prefers-reduced-motion: reduce) { .dv-status.is-flash { animation: none; font-weight: 600; } }
+html[data-efficient] .dv-status.is-flash { animation: none; font-weight: 600; }

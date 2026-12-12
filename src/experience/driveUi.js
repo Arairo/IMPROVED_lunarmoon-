@@ -126,13 +126,17 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     }
     // A disabled button is silent, so say why in the status line next to it (the busy
     // steps write their own progress text, so leave those alone).
+    // Only truly disabled while planning. With no destination (or off the pole) the button
+    // stays pressable so that pressing it can explain itself, and is marked aria-disabled.
     const planBtn = $('[data-plan]');
-    planBtn.disabled = !st.goal || st.busy || !isPolar();
+    const blocked = !st.goal || !isPolar();
+    planBtn.disabled = st.busy;
+    planBtn.classList.toggle('is-blocked', blocked && !st.busy);
     const why = st.busy ? '' : !isPolar() ? 'Driving needs the 20 m south-pole terrain: pick a south-polar site in step 1.' : !st.goal ? 'Click the map or press Set first to choose a destination.' : '';
     const statusEl = $('[data-status]');
     if (why) { status(why); statusEl.dataset.hint = '1'; }
     else if (statusEl.dataset.hint) { status(''); delete statusEl.dataset.hint; }
-    planBtn.setAttribute('aria-disabled', planBtn.disabled ? 'true' : 'false');
+    planBtn.setAttribute('aria-disabled', planBtn.disabled || blocked ? 'true' : 'false');
     if (why) planBtn.title = why; else planBtn.removeAttribute('title');
     pane.querySelectorAll('[data-z]').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.z) === st.half));
     hint.innerHTML = !isPolar()
@@ -436,7 +440,19 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     setGoal(destination(app.site.lat, app.site.lon, azLocal, dkm * 1000));
   });
   $('[data-leave]').addEventListener('change', (e) => { st.offsetH = Number(e.target.value); if (st.result) retime(); });
-  $('[data-plan]').addEventListener('click', () => plan());
+  $('[data-plan]').addEventListener('click', () => {
+    const btn = $('[data-plan]');
+    if (btn.getAttribute('aria-disabled') === 'true' && !btn.disabled) {
+      // Pressed with nothing to plan: say what is missing, and flash the message.
+      const el = $('[data-status]');
+      status(isPolar() ? 'Set a destination first: click the map or press Set.' : 'Driving needs the 20 m south-pole terrain: pick a south-polar site in step 1.');
+      el.dataset.hint = '1';
+      el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+      if (isPolar()) $('[data-qset]')?.focus();
+      return;
+    }
+    plan();
+  });
   pane.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => { st.half = Number(b.dataset.z); ensureArea(); renderControls(); }));
 
   // ---- Opening the step: from the Moon down to the map ---------------------------------
