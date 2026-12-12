@@ -239,6 +239,8 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     assert(/Arrives|Does not get there|Too long in the dark/.test(verdict), `verdict ${verdict}`);
     const charts = await page.$$eval('[data-result] figure.rc', (f) => f.length);
     assert(charts === 2, `charts ${charts}`);
+    // The 30-day departure search and the 40-day drive limit are explained next to each other.
+    assert(/Why 30 and 40 days\?/.test(await page.$eval('[data-result] .dv-windows', (e) => e.textContent)), 'drive windows are explained');
     // How sure: the wobble test finishes with a level and says what it did.
     await page.waitForFunction(() => document.querySelector('[data-sure] .dv-lvl'), null, { timeout: 120000 });
     const sure = await page.$eval('[data-sure]', (e) => e.innerText.replace(/\s+/g, ' '));

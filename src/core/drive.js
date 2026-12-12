@@ -59,10 +59,14 @@ export function stateTable(fromMs, hours) {
 
 /**
  * The two windows the drive tool uses, shown to the user by name so they are never confused:
- *   simDays:    how long one drive is simulated before it counts as "does not get there";
- *   searchDays: how far ahead departure times are tried when looking for the fastest safe start.
+ *   searchDays: how far ahead departure times are tried (every `everyH` hours) when looking for the
+ *               fastest safe start. 30 days is one lunar day (29.5 days), so every kind of
+ *               lighting at the start is tried once.
+ *   simDays:    how long each of those drives is followed before it counts as "does not get there".
+ *               It is longer than searchDays so a drive that must wait out a full lunar night
+ *               (about two weeks) still has time to arrive.
  */
-export const DRIVE_LIMITS = { simDays: 40, searchDays: 30 };
+export const DRIVE_LIMITS = { simDays: 40, searchDays: 30, everyH: 6 };
 
 /**
  * Play the route forward from `departMs`. Returns
@@ -162,7 +166,7 @@ export const isSafe = (sim) => sim.arrived && !sim.stops.some((x) => x.tooLongDa
  * the best departure in the next `searchDays` (every `everyH` hours): arrives, safe,
  * earliest arrival.
  */
-export function departureStudy(route, checkpoints, vehicle, departMs, { offsetsH = [-4, -2, 0, 2, 4], searchDays = DRIVE_LIMITS.searchDays, everyH = 6, maxDays = DRIVE_LIMITS.simDays } = {}) {
+export function departureStudy(route, checkpoints, vehicle, departMs, { offsetsH = [-4, -2, 0, 2, 4], searchDays = DRIVE_LIMITS.searchDays, everyH = DRIVE_LIMITS.everyH, maxDays = DRIVE_LIMITS.simDays } = {}) {
   const table = stateTable(departMs + Math.min(0, ...offsetsH) * HOUR, (searchDays + maxDays) * 24 + Math.max(0, ...offsetsH) - Math.min(0, ...offsetsH) + 2);
   const sens = offsetsH.map((h) => ({ offsetH: h, sim: simulateDrive(route, checkpoints, vehicle, departMs + h * HOUR, table, { maxDays }) }));
   let best = null;
