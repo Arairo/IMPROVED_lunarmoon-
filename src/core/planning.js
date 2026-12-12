@@ -120,8 +120,9 @@ export function positionRange(site, startMs, config, { metres = 250, days = 30 }
  *   earth – whether Earth's centre is above the terrain at touchdown,
  *   earthLow – Earth is above the terrain but lower than the minimum clearance,
  *   rating – 'green' (Sun up and Earth at least minClearanceDeg above the terrain
- *            for ≥ minDays), 'amber' (Sun up and Earth reachable, but together for
- *            less than minDays or Earth low), 'red' (Sun down: no power).
+ *            for ≥ minDays), 'amber' (Sun up and Earth above the terrain, but low or
+ *            together for less than minDays), 'power' (Sun up, Earth hidden: power
+ *            but no direct radio), 'red' (Sun down: no power).
  * Same rule as "Find the next good date" and the Check step (earthLinkOk), sampled
  * every `stepMs` (2 h).
  */
@@ -142,7 +143,7 @@ export function landingCalendar(site, fromMs, days, config, { hourUtc = 12, minD
     const sun = !!lit[i];
     const earth = !!los[i];
     const earthLow = earth && !earthOk[i];
-    const rating = !sun ? 'red' : bothH >= minDays * 24 ? 'green' : 'amber';
+    const rating = !sun ? 'red' : !earth ? 'power' : bothH >= minDays * 24 ? 'green' : 'amber';
     out.push({ ms: times[i], dayMs: d0 + k * DAY, sun, earth, earthLow, bothH, rating });
   }
   return out;

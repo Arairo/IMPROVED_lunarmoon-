@@ -1,7 +1,10 @@
 // Landing calendar: a month view where each day is coloured by how good a
-// touchdown at the chosen site would be that day (green: Sun and Earth up
-// together for 3+ days; amber: Sun up but Earth hidden or together for less;
-// red: Sun down, no power). Click a day to pick it.
+// touchdown at the chosen site would be that day. Four colours, each in the legend:
+//   green: Sun up and Earth clear of the terrain (the Check step's minimum) for 3+ days;
+//   amber: Sun up and Earth above the terrain, but low or for less than 3 days;
+//   power: Sun up, Earth hidden (power, but no direct radio);
+//   red:   Sun down, no power.
+// Click a day to pick it.
 
 import { landingCalendar } from '../core/planning.js';
 import { icon } from './icons.js';
@@ -12,9 +15,10 @@ const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric',
 const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const fmtRun = (h) => (h >= 14 * 24 ? '14+ days' : h >= 48 ? `${(h / 24).toFixed(1)} days` : `${Math.round(h)} h`);
 
-export function describeDay(d) {
+export function describeDay(d, minClearanceDeg = 2) {
   if (d.rating === 'red') return 'Sun down at touchdown: no solar power';
-  if (!d.earth) return 'Sun up, but Earth hidden: no direct radio link';
+  if (d.rating === 'power' || !d.earth) return 'Sun up, but Earth hidden: power only, no direct radio link';
+  if (d.earthLow) return `Sun up, but Earth is less than ${minClearanceDeg}° above the skyline: a weak radio link`;
   return d.rating === 'green' ? `Sun and Earth up together for ${fmtRun(d.bothH)}` : `Sun and Earth together for only ${fmtRun(d.bothH)}`;
 }
 
@@ -33,7 +37,7 @@ export function createCalendar({ getSite, getConfig, getSelectedMs, onPick, onHo
     </div>
     <div class="c-week">${WEEK.map((w) => `<span>${w.slice(0, compact ? 1 : 3)}</span>`).join('')}</div>
     <div class="c-grid" role="grid"></div>
-    <div class="c-legend"><span><i class="green"></i>Best</span><span><i class="amber"></i>Power only</span><span><i class="red"></i>No sunlight</span></div>
+    <div class="c-legend"><span><i class="green"></i>Best: power and radio for 3+ days</span><span><i class="amber"></i>Short or low Earth</span><span><i class="power"></i>Power only: no radio</span><span><i class="red"></i>No sunlight</span></div>
     <p class="c-tip" aria-live="polite"></p>`;
   const grid = el.querySelector('.c-grid');
   grid.addEventListener('mouseleave', () => onHover?.(null));
@@ -74,18 +78,18 @@ export function createCalendar({ getSite, getConfig, getSelectedMs, onPick, onHo
       const dn = Math.floor(d.dayMs / DAY);
       const bar = Math.min(1, d.bothH / (14 * 24));
       html += `<button type="button" class="c-day ${d.rating}${dn === selDay ? ' is-sel' : ''}${dn === today ? ' is-today' : ''}" data-i="${i}" role="gridcell"
-        aria-label="${LONG.format(d.dayMs)}: ${describeDay(d)}" title="${LONG.format(d.dayMs)} · ${describeDay(d)}">
+        aria-label="${LONG.format(d.dayMs)}: ${describeDay(d, getConfig().comms?.minClearanceDeg)}" title="${LONG.format(d.dayMs)} · ${describeDay(d, getConfig().comms?.minClearanceDeg)}">
         <span class="c-n">${i + 1}</span><span class="c-bar"><span style="width:${Math.round(bar * 100)}%"></span></span></button>`;
     });
     grid.innerHTML = html;
     grid.querySelectorAll('.c-day').forEach((b) => {
       const d = cal[Number(b.dataset.i)];
-      b.addEventListener('mouseenter', () => { tip.textContent = `${LONG.format(d.dayMs)}: ${describeDay(d)}`; onHover?.(d.ms); });
-      b.addEventListener('focus', () => { tip.textContent = `${LONG.format(d.dayMs)}: ${describeDay(d)}`; });
-      b.addEventListener('click', () => { onPick(d.ms); tip.textContent = `Picked ${LONG.format(d.dayMs)}: ${describeDay(d)}`; });
+      b.addEventListener('mouseenter', () => { tip.textContent = `${LONG.format(d.dayMs)}: ${describeDay(d, getConfig().comms?.minClearanceDeg)}`; onHover?.(d.ms); });
+      b.addEventListener('focus', () => { tip.textContent = `${LONG.format(d.dayMs)}: ${describeDay(d, getConfig().comms?.minClearanceDeg)}`; });
+      b.addEventListener('click', () => { onPick(d.ms); tip.textContent = `Picked ${LONG.format(d.dayMs)}: ${describeDay(d, getConfig().comms?.minClearanceDeg)}`; });
     });
     const sd = cal.find((d) => Math.floor(d.dayMs / DAY) === selDay);
-    if (!tip.textContent || force) tip.textContent = sd ? `${LONG.format(sd.dayMs)}: ${describeDay(sd)}` : 'Hover a day to see why it has that colour.';
+    if (!tip.textContent || force) tip.textContent = sd ? `${LONG.format(sd.dayMs)}: ${describeDay(sd, getConfig().comms?.minClearanceDeg)}` : 'Hover a day to see why it has that colour.';
   }
   /** Jump the view to the month that contains `ms`. */
   function show(ms) { month = firstOfMonth(ms); refresh(true); }

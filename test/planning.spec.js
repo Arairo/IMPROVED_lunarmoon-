@@ -83,8 +83,11 @@ test('landingCalendar rates each day with the same rules as findNextWindow', asy
   const cal = landingCalendar(RIDGE, T0, 35, DEFAULT_CONFIG, { hourUtc: 22 });
   assert.equal(cal.length, 35);
   for (const d of cal) {
-    assert.ok(['green', 'amber', 'red'].includes(d.rating));
+    assert.ok(['green', 'amber', 'power', 'red'].includes(d.rating));
     if (d.rating === 'red') assert.equal(d.sun, false);
+    if (d.rating === 'power') assert.ok(d.sun && !d.earth, 'power-only day: Sun up, Earth hidden');
+    if (d.sun && !d.earth) assert.equal(d.rating, 'power');
+    if (d.rating === 'amber') assert.ok(d.sun && d.earth, 'amber day: Sun and Earth both above the terrain');
     if (d.rating === 'green') assert.ok(d.sun && d.earth && d.bothH >= 72);
   }
   // Day 0 matches findNextWindow from the same instant.

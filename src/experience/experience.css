@@ -817,9 +817,12 @@ body:not([data-mode='pro']) #xp-lumi { display: none; }
 .xp-cal .c-week span { text-align: center; font: 600 10px var(--xp-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--xp-ink-3); padding-bottom: 2px; }
 .xp-cal .c-day { position: relative; aspect-ratio: 1 / 1; min-height: 34px; border: 0; border-radius: 10px; padding: 4px 3px 5px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; cursor: pointer; font: 600 12.5px var(--xp-font); font-variant-numeric: tabular-nums; color: var(--xp-ink); transition: transform 0.25s var(--xp-spring), box-shadow 0.2s; }
 .xp-cal .c-day:hover { transform: scale(1.09); z-index: 1; box-shadow: var(--xp-shadow-sm); }
-.xp-cal .c-day.green { background: color-mix(in srgb, var(--xp-ok) 40%, transparent); }
-.xp-cal .c-day.amber { background: color-mix(in srgb, var(--xp-warn) 16%, transparent); }
-.xp-cal .c-day.red { background: color-mix(in srgb, var(--xp-bad) 12%, transparent); color: var(--xp-ink-3); }
+/* One fill per state, shared by the day cells and the legend swatches so they always match. */
+.xp-cal { --cal-green: color-mix(in srgb, var(--xp-ok) 40%, transparent); --cal-amber: color-mix(in srgb, var(--xp-warn) 32%, transparent); --cal-power: color-mix(in srgb, #6f8fc4 24%, transparent); --cal-red: color-mix(in srgb, var(--xp-bad) 14%, transparent); }
+.xp-cal .c-day.green { background: var(--cal-green); }
+.xp-cal .c-day.amber { background: var(--cal-amber); }
+.xp-cal .c-day.power { background: var(--cal-power); outline: 1.5px dashed color-mix(in srgb, #6f8fc4 70%, transparent); outline-offset: -2px; }
+.xp-cal .c-day.red { background: var(--cal-red); color: var(--xp-ink-3); }
 .xp-cal .c-day.is-today .c-n { text-decoration: underline; text-underline-offset: 3px; }
 .xp-cal .c-day.is-sel { box-shadow: 0 0 0 2px var(--xp-accent), 0 4px 14px color-mix(in srgb, var(--xp-accent) 35%, transparent); }
 .xp-cal .c-bar { width: 78%; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--xp-ink) 10%, transparent); overflow: hidden; }
@@ -827,9 +830,11 @@ body:not([data-mode='pro']) #xp-lumi { display: none; }
 .xp-cal .c-day.amber .c-bar span { background: var(--xp-warn); }
 .xp-cal .c-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font: 500 11.5px var(--xp-font); color: var(--xp-ink-2); }
 .xp-cal .c-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.xp-cal .c-legend i.green { background: var(--xp-ok); }
-.xp-cal .c-legend i.amber { background: var(--xp-warn); }
-.xp-cal .c-legend i.red { background: color-mix(in srgb, var(--xp-bad) 55%, transparent); }
+.xp-cal .c-legend i { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xp-ink) 22%, transparent); }
+.xp-cal .c-legend i.green { background: var(--cal-green); }
+.xp-cal .c-legend i.amber { background: var(--cal-amber); }
+.xp-cal .c-legend i.power { background: var(--cal-power); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, #6f8fc4 70%, transparent); outline-offset: -1px; }
+.xp-cal .c-legend i.red { background: var(--cal-red); }
 .xp-cal .c-tip { margin: 8px 0 0; min-height: 17px; font: 500 12px/1.4 var(--xp-font); color: var(--xp-ink-2); }
 .xp-cal.is-compact .c-day { min-height: 30px; font-size: 12px; }
 .xp-flow .f-sub { display: block; font: 400 12px var(--xp-font); color: var(--xp-ink-3); margin-top: 2px; }
