@@ -43,6 +43,17 @@ test('1.3: "best date at the ridge in 2027" asks the same question the Date step
   assert.ok(res.endMs - res.ms >= 3 * 86400000);
 });
 
+test('3.2: general lunar questions reach an explanation, and "how does it work" still opens the tour', () => {
+  for (const q of ['how do lunar nights work?', 'how does a lunar night work', 'what happens during the lunar night', 'lunar night']) {
+    assert.deepEqual(ask(q), { type: 'explain', term: 'lunarday' }, q);
+  }
+  assert.deepEqual(ask('how does libration work?'), { type: 'explain', term: 'libration' });
+  assert.deepEqual(ask('why 30 days?'), { type: 'explain', term: 'window30' });
+  assert.deepEqual(ask('why a 30-day window'), { type: 'explain', term: 'window30' });
+  assert.equal(ask('how does it work').type, 'tour');
+  assert.equal(ask('how do i work this').type !== 'explain', true);
+});
+
 test('Ask Lumi understands planning requests', () => {
   let r = ask('best date at the ridge in 2027 for 7 days');
   assert.equal(r.type, 'bestDate');
