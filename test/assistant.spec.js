@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sites from '../src/data/sites.js';
+import { findNextWindow } from '../src/core/planning.js';
+import { DEFAULT_CONFIG } from '../src/core/analysis.js';
 import { parseRequest, findCoords, findDate, findSites } from '../src/experience/assistantParse.js';
 
 const NOW = Date.UTC(2026, 10, 16, 22);
@@ -27,6 +29,18 @@ test('Ask Lumi reads coordinates and dates', () => {
   assert.equal(iso(findDate('in 2027', NOW)), '2027-01-01');
   assert.equal(findDate('tomorrow', NOW), NOW + 86400000);
   assert.equal(findDate('no date here', NOW), null);
+});
+
+test('1.3: "best date at the ridge in 2027" asks the same question the Date step asks', () => {
+  const r = ask('best date at the ridge in 2027');
+  assert.equal(r.type, 'bestDate');
+  assert.equal(r.site.id, 'ridge');
+  assert.equal(r.from, Date.UTC(2027, 0, 1));
+  assert.equal(r.minDays, 3);
+  // Lumi calls findNextWindow(site, from, config, { minDays }) exactly like the Date step's Find button.
+  const res = findNextWindow(r.site, r.from, DEFAULT_CONFIG, { minDays: r.minDays });
+  assert.ok(res && res.ms >= r.from);
+  assert.ok(res.endMs - res.ms >= 3 * 86400000);
 });
 
 test('Ask Lumi understands planning requests', () => {
