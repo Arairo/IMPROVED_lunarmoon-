@@ -150,6 +150,13 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     const { ctx, page, errors } = await open(browser, '#pro&id=ridge&t=2027-03-01T00:00Z');
     await page.waitForFunction(() => /GO|CARE/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });
     const out = { site: await sub(page, 'site'), verdict: await sub(page, 'check') };
+    // The Help menu says which build this is, so a stale tab can be told from a fresh one.
+    await page.$eval('[data-x="help"]', (b) => b.click());
+    await page.waitForSelector('.m-head', { state: 'attached' });
+    const stamp = await page.$$eval('.m-head', (els) => els.map((e) => e.textContent).find((t) => /^Version /.test(t)) || '');
+    assert(/^Version \d+\.\d+\.\d+/.test(stamp), `build stamp in Help menu: "${stamp}"`);
+    assert(await page.evaluate(() => /^\d+\.\d+\.\d+$/.test(window.LSP_BUILD?.version || '')), 'window.LSP_BUILD is set');
+    await page.keyboard.press('Escape');
     // Change the date in the Date step.
     await goStep(page, 1);
     await page.$eval('[data-dt]', (i) => { i.value = '2027-06-15T12:00'; i.dispatchEvent(new Event('change', { bubbles: true })); });

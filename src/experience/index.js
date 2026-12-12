@@ -23,6 +23,7 @@ import { mountPlanCard } from './plan.js';
 import { mountFlow } from './flow.js';
 import { createAssistant } from './assistant.js';
 import { prepareSite, evaluate } from '../core/analysis.js';
+import { BUILD } from '../core/buildInfo.js';
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -120,8 +121,12 @@ export function initExperience(api) {
       { icon: 'check', label: 'Accuracy, data and sources', sub: 'How we know the numbers are right', run: () => import('./trust.js').then((m) => m.openTrust({ sites })) },
       { icon: 'graduation', label: 'Classroom Labs (PhET-style)', sub: '12 interactive physics & astronomy labs', run: () => { location.href = './labs.html'; } },
       { sep: true },
-      { icon: 'info', label: 'About this project', sub: 'Team, data, the 60-second promo', run: () => openAbout({ onVideo: openVideo }) },
+      { icon: 'info', label: 'About this project', sub: `Team, data, the 60-second promo · v${BUILD.version}${BUILD.commit ? ` · ${BUILD.commit.slice(0, 7)}` : ''}`, run: () => openAbout({ onVideo: openVideo }) },
+      { sep: true },
+      // So a tester can tell which build of the site they are looking at (a tab left open keeps old code).
+      { head: `Version ${BUILD.version}${BUILD.commit ? ` · ${BUILD.commit.slice(0, 7)}` : ''}${BUILD.builtAt ? ` · built ${String(BUILD.builtAt).slice(0, 10)}` : ''}` },
     ]);
+    window.LSP_BUILD = BUILD;
     bindEfficientButton(tools.querySelector('[data-x="efficient"]'));
     createMenu(tools.querySelector('[data-x="settings"]'), () => {
       const dark = document.documentElement.dataset.theme === 'dark';
