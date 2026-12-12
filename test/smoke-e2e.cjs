@@ -266,6 +266,46 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return `${verdict.slice(0, 60)}… · Terrain 3D: ${sum.slice(0, 50)}…`;
   });
 
+  await check('QA 2026-12-11: finder, Check, labels, calendar legend, Lumi', async () => {
+    const { ctx, page, errors } = await open(browser, '#pro&id=ridge&t=2026-11-16T22:00Z');
+    await page.waitForFunction(() => /GO|CARE/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });
+    // Date step: every calendar colour has a legend entry, and the finder label states the 2 degree rule.
+    await goStep(page, 1);
+    const legend = await page.$eval('.xp-cal .c-legend', (e) => e.textContent);
+    for (const w of ['Best', 'Short or low Earth', 'Power only', 'No sunlight']) assert(legend.includes(w), `legend lacks "${w}": ${legend}`);
+    const classes = await page.$$eval('.xp-cal .c-day', (els) => [...new Set(els.map((e) => e.className.split(' ')[1]))]);
+    assert(classes.every((c) => ['green', 'amber', 'power', 'red'].includes(c)), `calendar classes ${classes}`);
+    assert(classes.includes('power') && classes.includes('green'), `calendar shows both power-only and best days: ${classes}`);
+    assert(/Earth ≥ 2°/.test(await page.$eval('.f-find label', (e) => e.textContent)), 'the finder label says Earth ≥ 2°');
+    // "Find the next good date" must not return a day the Check step rejects for Earth clearance.
+    await page.$eval('[data-find]', (b) => b.click());
+    await page.waitForFunction(() => /Found:|already works/.test(document.querySelector('[data-find-out]')?.textContent || ''), null, { timeout: 60000 });
+    await goStep(page, 2);
+    await page.waitForFunction(() => document.querySelector('[data-verdict] .f-overall'), null, { timeout: 60000 });
+    const verdict = await page.$eval('[data-verdict] .f-overall', (e) => e.innerText.replace(/\s+/g, ' '));
+    const assess = await page.$eval('#assessmentRoot', (e) => e.innerText);
+    assert(!/Earth only [\d.]+° above terrain/.test(assess), `Check rejects the finder's date for low Earth: ${verdict}`);
+    assert(/^GO/.test(verdict), `verdict at the finder's date: ${verdict}`);
+    // The status label says "Now" only for the present: this date is in the past or future, so it must show the date.
+    const labels = await page.$$eval('#assessmentRoot *', (els) => els.filter((e) => !e.children.length).map((e) => e.textContent.trim()).filter((t) => /· (GO|NO GO)/.test(t)));
+    assert(labels.length && labels.every((t) => /^At \d+ \w+ \d\d:\d\d UTC · /.test(t)), `status labels ${JSON.stringify(labels)}`);
+    // Ask Lumi: a general question, and the best-date wording.
+    await page.$eval('[data-x="lumi"]', (b) => b.click());
+    const ask = async (q) => {
+      const n = await page.$$eval('.l-msg.lumi', (m) => m.length);
+      await page.$eval('.l-form input', (i, q) => { i.value = q; i.form.requestSubmit(); }, q);
+      await page.waitForFunction((n) => document.querySelectorAll('.l-msg.lumi').length > n, n, { timeout: 30000 });
+      return page.$$eval('.l-msg.lumi .l-bub', (m) => m[m.length - 1].textContent);
+    };
+    const nights = await ask('how do lunar nights work?');
+    assert(/29\.5 Earth days/.test(nights), `Lumi on lunar nights: ${nights.slice(0, 120)}`);
+    const best = await ask('best date at the ridge in 2027');
+    assert(/in a row/.test(best) && /Check step then looks at the next/.test(best), `Lumi best date: ${best.slice(0, 200)}`);
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return `${verdict.slice(0, 24)} · legend ${classes.join('/')}`;
+  });
+
   await check('Lunar Science Labs: opens directly with unlocked controls, runs Solar challenge, no phone overflow', async () => {
     const { ctx, page, errors } = await open(browser, '');
     await page.goto(BASE.replace(/\/?$/, '/') + 'labs.html#lab=solar', { waitUntil: 'load' });
