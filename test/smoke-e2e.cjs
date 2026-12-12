@@ -308,6 +308,54 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return `${verdict.slice(0, 24)} · legend ${classes.join('/')}`;
   });
 
+  await check('QA 2026-12-12 at 768x493: welcome once, mode toggle state, Spacecraft label, legend reachable', async () => {
+    // The tester's window. No `quiet` here: the Professional welcome must show once, then not again.
+    const ctx = await browser.newContext({ viewport: { width: 768, height: 493 } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('lsp.controlsSeen', '1'); localStorage.setItem('lsp.introSeen', '1'); } catch {} });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(60000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(BASE + '#pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
+    await page.waitForSelector('.xp-welcome', { timeout: 30000 });
+    await page.$eval('.xp-welcome [data-w="skip"]', (b) => b.click());
+    await page.waitForFunction(() => !document.querySelector('.xp-welcome'), null, { timeout: 5000 });
+    // Mission Explorer | Compare is a toggle: the one you are in is marked as pressed.
+    const pressed = () => page.$$eval('nav[aria-label="Workspace modes"] > button', (bs) => bs.map((b) => b.getAttribute('aria-pressed')).join(','));
+    assert(await pressed() === 'true,false', `toggle at start: ${await pressed()}`);
+    await page.$eval('#modeCompareBtn', (b) => b.click());
+    await page.waitForTimeout(600);
+    assert(await pressed() === 'false,true', `toggle on Compare: ${await pressed()}`);
+    await page.keyboard.press('Escape');
+    await page.$eval('#modeExplorerBtn', (b) => b.click());
+    await page.waitForTimeout(800);
+    assert(await pressed() === 'true,false', `toggle back: ${await pressed()}`);
+    assert(!(await page.$('.xp-welcome .wl-card h2#xpWelcomeTitle:text("Professional")')), 'welcome came back after Compare -> Mission Explorer');
+    // The Spacecraft chip is visible and says so in words at this width.
+    const chip = await page.$eval('[data-x="spacecraft"]', (b) => ({ txt: b.innerText.trim(), w: b.getBoundingClientRect().width }));
+    assert(chip.w > 0 && chip.txt === 'Spacecraft', `spacecraft chip ${JSON.stringify(chip)}`);
+    // Terrain 3D -> Back to Professional: still no welcome (same visit).
+    await page.goto(BASE + 'planner.html#from=pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
+    assert(await page.$eval('#settingsBtn', (b) => b.getBoundingClientRect().width > 0), 'Terrain 3D Spacecraft button visible at 768');
+    await Promise.all([page.waitForURL(/#pro/, { timeout: 60000 }), page.$eval('a.mode-link', (a) => a.click())]);
+    await page.waitForFunction(() => document.querySelector('[data-sub="site"]'), null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
+    assert(!(await page.$('.xp-welcome')), 'welcome came back after Terrain 3D -> Back to Professional');
+    // Date step: the calendar legend can be scrolled into view, and Next stays on screen.
+    // Below 1024px the steps sit behind the "Steps" tab at the bottom.
+    await page.$eval('[data-mob="site"]', (b) => b.click());
+    await goStep(page, 1);
+    await page.waitForSelector('.xp-cal .c-legend', { state: 'attached' });
+    await page.$eval('.xp-cal .c-legend', (e) => e.scrollIntoView({ block: 'center' }));
+    const lg = await page.$eval('.xp-cal .c-legend', (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+    assert(lg.bottom > lg.top && lg.top >= 0 && lg.bottom <= 493, `legend not reachable: ${JSON.stringify(lg)}`);
+    const nav = await page.$eval('#paneSite .f-nav', (e) => { const r = e.getBoundingClientRect(); return r.bottom <= 493 + 1 && r.height > 0; });
+    assert(nav, 'Back/Next not visible with the legend in view');
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return 'welcome once, toggle ok, Spacecraft labelled, legend reachable';
+  });
+
   await check('Lunar Science Labs: opens directly with unlocked controls, runs Solar challenge, no phone overflow', async () => {
     const { ctx, page, errors } = await open(browser, '');
     await page.goto(BASE.replace(/\/?$/, '/') + 'labs.html#lab=solar', { waitUntil: 'load' });

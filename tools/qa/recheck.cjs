@@ -10,7 +10,7 @@
 // Expected results for the current main are listed in FIX_INSTRUCTIONS_ROUND2.md.
 const { chromium } = require('playwright');
 const BASE = (process.argv[2] || 'https://arairo.github.io/IMPROVED_lunarmoon-/').replace(/\/?$/, '/');
-const W = [[1458, 812], [1024, 768], [768, 1024], [390, 844]];
+const W = [[1458, 812], [1024, 768], [768, 1024], [768, 493], [390, 844]];
 const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'missing'; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return (r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none') ? 'visible' : 'hidden'; }, sel);
 const txt = (page, sel) => page.evaluate((s) => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 230), sel);
 const clickJs = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);

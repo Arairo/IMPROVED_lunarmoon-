@@ -52,10 +52,10 @@
       </div>
 
       <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" aria-label="Workspace modes">
-        <button type="button" id="modeExplorerBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm">
+        <button type="button" id="modeExplorerBtn" aria-pressed="true" title="Mission Explorer: the 3D Moon and the six planning steps (the view you start in)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm">
           <svg class="xp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.5"/><circle cx="15" cy="15" r="2"/></svg> <span>Mission Explorer</span>
         </button>
-        <button type="button" id="modeCompareBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+        <button type="button" id="modeCompareBtn" aria-pressed="false" title="Compare: your saved plans side by side" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
           <svg class="xp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/></svg> <span>Compare</span>
           <span id="headerCompareCount" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 font-bold mono text-[10px]">0</span>
         </button>
