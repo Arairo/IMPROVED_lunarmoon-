@@ -877,7 +877,7 @@ body:not([data-mode='pro']) #xp-lumi { display: none; }
 .xp-i { flex: none; }
 @media (max-width: 720px) {
   .xp-hide-sm { display: none; }
-  .xp-headtools .xp-chip[data-x='help'] { width: 34px; padding: 0; justify-content: center; }
+  .xp-headtools .xp-chip[data-x='help'], .xp-headtools .xp-chip[data-x='spacecraft'] { width: 34px; padding: 0; justify-content: center; }
   .xp-lumi-btn { height: 34px; }
   .xp-lumi-btn .lb-ava { width: 26px; height: 26px; }
 }
@@ -1910,5 +1910,5 @@ html[data-theme='light'] .dv-lvl.is-high { color: #1f8a3b; } html[data-theme='li
 
 /* Header labels that only fit on wide screens (icon-only below 1440px so the top bar never wraps). */
 @media (max-width: 1440px) { .xp-hide-md { display: none; } }
-/* The Spacecraft chip is for wide screens only: on narrower ones the top bar is full, and the same dialog opens from Settings and from "Edit spacecraft" in the Check step. */
-@media (max-width: 1320px) { .xp-headtools [data-x='spacecraft'] { display: none; } }
+/* The Spacecraft chip (icon only below 1440px) fits everywhere except a narrow band where the top bar is one row with no room to spare: measured 1253-1303px wide, so hide it from 1250 to 1310px. The same dialog opens from Settings and from "Edit spacecraft" in the Check step. */
+@media (min-width: 1250px) and (max-width: 1310px) { .xp-headtools [data-x='spacecraft'] { display: none; } }
