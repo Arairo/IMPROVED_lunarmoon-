@@ -5,8 +5,10 @@ import { mountDiscovery, missionStars, missionDone, clearMissionProgress } from 
 import { SOLAR_MISSION, HORIZON_MISSION, MONTHS } from './missions.js';
 import { COMMS_MISSION, BATTERY_MISSION, ROCKET_MISSION } from './extraMissions.js';
 import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/700.css';
 
@@ -953,7 +955,7 @@ function labBattery() {
       { target: '.lb-controls', title: 'Size Your Power System', body: 'Try switching from Connecting Ridge to Apollo 11 to see how a 14-day equatorial night changes battery size.', mood: 'happy' },
       { target: '.lb-mission', title: 'Discovery Challenges', body: 'Complete the 3 challenges or explore freely.', mood: 'cheer' },
     ],
-    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSoc4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#30d158" stop-opacity="0.35"/><stop offset="100%" stop-color="#30d158" stop-opacity="0.02"/></linearGradient></defs><rect width="240" height="120" fill="#070a12"/><rect x="12" y="14" width="216" height="92" rx="8" fill="#0c1220" stroke="rgba(255,255,255,0.08)"/><line x1="16" y1="90" x2="224" y2="90" stroke="#ffd60a" stroke-dasharray="4 4" opacity=".45"/><path d="M16 42 L68 42 L106 94 L148 46 L195 46 L224 72 L224 102 L16 102 Z" fill="url(#tSoc4)"/><path d="M16 42 L68 42 L106 94 L148 46 L195 46 L224 72" fill="none" stroke="#30d158" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 26 L72 26 L108 88 L146 30 L198 30 L224 58" fill="none" stroke="#ffb300" stroke-width="1.5" opacity="0.65"/><circle cx="148" cy="46" r="3.5" fill="#30d158" stroke="#070a12" stroke-width="1.2"/></svg>`,
+    thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tSoc4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#30d158" stop-opacity="0.38"/><stop offset="100%" stop-color="#30d158" stop-opacity="0.02"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky4)"/>${THUMB_STARS}<line x1="0" y1="96" x2="240" y2="96" stroke="#ffd60a" stroke-dasharray="4 4" opacity=".45"/><path d="M0 44 L56 44 L102 98 L150 48 L202 48 L240 76 L240 120 L0 120 Z" fill="url(#tSoc4)"/><path d="M0 44 L56 44 L102 98 L150 48 L202 48 L240 76" fill="none" stroke="#30d158" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 26 L60 26 L104 92 L148 30 L204 30 L240 60" fill="none" stroke="#ffb300" stroke-width="1.5" opacity="0.65"/><circle cx="150" cy="48" r="3.5" fill="#30d158" stroke="#070a12" stroke-width="1.2"/></svg>`,
     formula: 'ΔE_batt = (P_solar − P_load)·η_chg·Δt  (charging)  |  −(P_load − P_solar)/η_dis·Δt  (discharging)',
     citations: [
       '30-day solar power series from NASA LRO LOLA skylines + ephemeris.',
@@ -1379,7 +1381,7 @@ root.innerHTML = `
     <div class="lb-brand">
       <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="21" cy="10" r="3" fill="#ffb300"/></svg>
-      <div><h1 data-brand-title>Lunar Science Labs</h1><span data-brand-sub>Interactive physics · NASA LOLA &amp; JPL</span></div>
+      <div class="lb-brand-copy"><h1 data-brand-title>Lunar Science Labs</h1><span data-brand-sub>Interactive physics · NASA LOLA &amp; JPL</span></div>
     </div>
     <div class="lb-layer-tabs" data-layer-tabs hidden role="navigation" aria-label="Lab modes">
       <button type="button" data-layer-view="lab" class="is-on">Lab</button>
@@ -1391,7 +1393,7 @@ root.innerHTML = `
     <div class="lb-actions">
       <button type="button" class="lb-chip lb-icon-btn" data-eff-btn title="Efficient mode">${icon('zap', 15)}</button>
       <button type="button" class="lb-chip lb-icon-btn" data-theme-toggle aria-label="Toggle light or dark theme" title="Toggle theme"></button>
-      <a class="lb-chip" href="./#pro">Planner</a>
+      <a class="lb-chip is-cta" href="./#pro">Planner</a>
     </div>
   </header>
   <section class="lb-catalog" data-catalog hidden></section>
@@ -1441,6 +1443,7 @@ const allLabsBtn = root.querySelector('[data-all-labs]');
 const layerTabsEl = root.querySelector('[data-layer-tabs]');
 
 let activeLab = null, activeView = 'lab', activeVpChrome = null, activeShelf = 'all', levelFilter = 'all';
+let lastCatalogScrollY = 0;
 
 function syncLabTabLabel(lab) {
   const labTabBtn = layerTabsEl.querySelector('[data-layer-view="lab"]');
@@ -1476,7 +1479,7 @@ layerTabsEl.querySelectorAll('[data-layer-view]').forEach((b) => {
   });
 });
 
-function openCatalog() {
+function openCatalog({ restoreScroll = false } = {}) {
   activeVpChrome?.cleanup?.();
   activeVpChrome = null;
   activeLab?.cleanup?.();
@@ -1498,6 +1501,7 @@ function openCatalog() {
     onLevelChange: (lvl) => { levelFilter = lvl; openCatalog(); },
     onShelfChange: (sh) => { activeShelf = sh; openCatalog(); },
     onOpenLab: (id, view) => {
+      if (!catalogEl.hidden) lastCatalogScrollY = window.scrollY || 0;
       location.hash = view === 'lab' ? `lab=${id}` : `lab=${id}&view=${view}`;
     },
     onResetProgress: () => {
@@ -1505,6 +1509,12 @@ function openCatalog() {
       openCatalog();
     },
   });
+
+  if (restoreScroll && lastCatalogScrollY > 0) {
+    const targetY = lastCatalogScrollY;
+    lastCatalogScrollY = 0;
+    requestAnimationFrame(() => window.scrollTo({ top: targetY, behavior: 'instant' }));
+  }
 }
 
 function parseHash() {
@@ -1517,6 +1527,7 @@ function parseHash() {
 }
 
 function openLab(id) {
+  if (!catalogEl.hidden && window.scrollY > 0) lastCatalogScrollY = window.scrollY;
   activeVpChrome?.cleanup?.();
   activeVpChrome = null;
   activeLab?.cleanup?.();
@@ -1535,6 +1546,7 @@ function openLab(id) {
   catalogEl.hidden = true;
   companionEl.hidden = true;
   workShellEl.hidden = false;
+  window.scrollTo({ top: 0, behavior: 'instant' });
 
   const stageCard = root.querySelector('[data-stage-card]');
   const ctrlCard = root.querySelector('[data-ctrl-card]');
@@ -1675,7 +1687,7 @@ function openCompanion(id, view) {
   else renderPracticalGuide({ container: companionEl, lab, onNavigate });
 }
 
-allLabsBtn.addEventListener('click', () => { playLabSound('click'); openCatalog(); });
+allLabsBtn.addEventListener('click', () => { playLabSound('click'); openCatalog({ restoreScroll: true }); });
 function route() {
   const parsed = parseHash();
   if (parsed.labId && LABS.some((l) => l.id === parsed.labId)) {

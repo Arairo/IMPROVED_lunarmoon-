@@ -41,15 +41,18 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
     const maxStars = l.mission ? 2 * l.mission.levels.length : 0;
     const quiz = getQuizScore(l.id);
     const lvlCls = isCollege(l.level) ? 'is-college' : 'is-hs';
+    const thumbSvg = String(l.thumb || '').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
     return `
       <article class="lb-card" data-lab-card="${l.id}">
         <button type="button" class="lb-card-launch" data-lab="${l.id}">
           <div class="lb-card-thumb">
-            ${l.thumb}
-            <span class="lb-card-lvl ${lvlCls}">${esc(l.level)}</span>
+            <div class="lb-card-thumb-stage">${thumbSvg}</div>
           </div>
           <div class="lb-card-body">
-            <small>${esc(l.kicker)}</small>
+            <div class="lb-card-kicker-row">
+              <small>${esc(l.kicker)}</small>
+              <span class="lb-card-lvl ${lvlCls}">${esc(l.level)}</span>
+            </div>
             <h3>${esc(l.title)}</h3>
             <p class="lb-card-desc">${esc(l.sub)}</p>
           </div>
@@ -57,8 +60,8 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
         <div class="lb-card-foot">
           <span class="lb-card-meta">
             <span>${esc(l.time)}</span>
-            ${maxStars ? `· <span class="lb-stars" aria-label="${stars} of ${maxStars} stars">${'★'.repeat(stars)}${'☆'.repeat(maxStars - stars)}</span>` : ''}
-            ${quiz.answered ? `· <span>Quiz ${quiz.correct}/${quiz.total}</span>` : ''}
+            ${maxStars ? `· <span class="lb-stars" aria-label="${stars} of ${maxStars} stars" title="${stars} of ${maxStars} stars">${stars > 0 ? '★' : '☆'} ${stars}/${maxStars}</span>` : ''}
+            ${quiz.answered ? `<span title="Quiz score">· ${quiz.correct}/${quiz.total} Q</span>` : ''}
           </span>
           <div class="lb-card-links">
             <button type="button" class="lb-card-mini" data-go-read="${l.id}">Easy Read</button>
@@ -71,30 +74,30 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
   container.innerHTML = `
     <section class="lb-hero">
       <div class="lb-hero-top">
-        <div>
-          <span class="lb-hero-kicker">Zero login · Real NASA LOLA &amp; JPL datasets</span>
-          <h2>Explore lunar physics through real mission experiments.</h2>
-          <p class="lb-hero-sub">Twelve interactive simulations with progressive challenges, live trial logging, and built-in quizzes—built straight on the Moon data driving Artemis planning.</p>
-        </div>
-      </div>
-      <div class="lb-hero-bar">
-        <div class="lb-filters" role="group" aria-label="Filter by category">
-          <button type="button" data-shelf="all" class="${activeShelf === 'all' ? 'is-on' : ''}">All Topics</button>
-          ${SHELVES.map((sh) => `<button type="button" data-shelf="${sh.id}" class="${activeShelf === sh.id ? 'is-on' : ''}">${esc(sh.title)}</button>`).join('')}
-        </div>
-        <div class="lb-cat-controls">
-          <div class="lb-lvl-filters" role="group" aria-label="Filter by difficulty level">
-            <button type="button" data-lf="all" class="${levelFilter === 'all' ? 'is-on' : ''}">All (${labs.length})</button>
-            <button type="button" data-lf="hs" class="${levelFilter === 'hs' ? 'is-on' : ''}">High School</button>
-            <button type="button" data-lf="college" class="${levelFilter === 'college' ? 'is-on' : ''}">Intro College</button>
-          </div>
-        </div>
+        <span class="lb-hero-kicker">Zero login · Real NASA LOLA &amp; JPL datasets</span>
+        <h2>Explore lunar physics through real mission experiments.</h2>
+        <p class="lb-hero-sub">Twelve interactive simulations with progressive challenges, live trial logging, and built-in quizzes—built straight on the Moon data driving Artemis planning.</p>
       </div>
     </section>
+    <div class="lb-hero-bar">
+      <div class="lb-filters" role="group" aria-label="Filter by category">
+        <button type="button" data-shelf="all" class="${activeShelf === 'all' ? 'is-on' : ''}">All Topics</button>
+        ${SHELVES.map((sh) => `<button type="button" data-shelf="${sh.id}" class="${activeShelf === sh.id ? 'is-on' : ''}">${esc(sh.title)}</button>`).join('')}
+      </div>
+      <div class="lb-cat-controls">
+        <div class="lb-lvl-filters" role="group" aria-label="Filter by difficulty level">
+          <button type="button" data-lf="all" class="${levelFilter === 'all' ? 'is-on' : ''}">All (${labs.length})</button>
+          <button type="button" data-lf="hs" class="${levelFilter === 'hs' ? 'is-on' : ''}">High School</button>
+          <button type="button" data-lf="college" class="${levelFilter === 'college' ? 'is-on' : ''}">Intro College</button>
+        </div>
+      </div>
+    </div>
     <div class="lb-shelves">
       ${shelvesToShow.map((sh) => {
         const items = filtered.filter((l) => l.category === sh.id);
         if (!items.length) return '';
+        const pillAction = activeShelf === sh.id ? 'all' : sh.id;
+        const pillLabel = activeShelf === sh.id ? `← View all ${labs.length}` : `${items.length} ${items.length === 1 ? 'lab' : 'labs'} →`;
         return `
           <section class="lb-shelf">
             <div class="lb-shelf-head">
@@ -102,17 +105,57 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
                 <h3>${esc(sh.title)}</h3>
                 <p>${esc(sh.desc)}</p>
               </div>
+              <button type="button" class="lb-shelf-pill" data-shelf="${pillAction}">${pillLabel}</button>
             </div>
             <div class="lb-grid">${items.map(renderCard).join('')}</div>
           </section>`;
       }).join('')}
     </div>
-    <div class="lb-hub-foot">
-      <button type="button" class="lb-card-mini" data-clear-all>Reset saved progress</button>
-    </div>`;
+    <footer class="lb-footer">
+      <div class="lb-footer-grid">
+        <div>
+          <div class="lb-footer-brand">
+            <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="21" cy="10" r="3" fill="#ffb300"/></svg>
+            <span>Lunar Science Labs</span>
+          </div>
+          <p class="lb-footer-note">Interactive lunar physics and engineering experiments grounded in NASA LOLA altimetry and JPL ephemerides for Artemis-era exploration.</p>
+          <span class="lb-footer-pill">Zero login required · Works offline after load</span>
+        </div>
+        <div>
+          <h4>Lab Tracks</h4>
+          <div class="lb-footer-links">
+            ${SHELVES.map((sh) => `<button type="button" data-footer-shelf="${sh.id}">${esc(sh.title)}</button>`).join('')}
+          </div>
+        </div>
+        <div>
+          <h4>Tools &amp; Attribution</h4>
+          <div class="lb-footer-links">
+            <a href="./#pro">Mission Site Planner →</a>
+            <button type="button" data-footer-theme>Toggle Light / Dark Theme</button>
+            <button type="button" data-footer-eff>Toggle Efficient Mode</button>
+          </div>
+          <p class="lb-footer-attr">Data grounded in NASA LRO LOLA terrain grids and JPL Horizons ephemerides.</p>
+        </div>
+      </div>
+      <div class="lb-footer-bottom">
+        <span>Lunar Science Labs · Open physics &amp; engineering curriculum toolkit</span>
+        <button type="button" class="lb-footer-reset" data-clear-all>Reset saved progress</button>
+      </div>
+    </footer>`;
 
   container.querySelectorAll('[data-lf]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onLevelChange(b.dataset.lf); }));
   container.querySelectorAll('[data-shelf]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onShelfChange(b.dataset.shelf); }));
+  container.querySelectorAll('[data-footer-shelf]').forEach((b) => b.addEventListener('click', () => {
+    playLabSound('click');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    onShelfChange(b.dataset.footerShelf);
+  }));
+  container.querySelector('[data-footer-theme]')?.addEventListener('click', () => {
+    document.querySelector('[data-theme-toggle]')?.click();
+  });
+  container.querySelector('[data-footer-eff]')?.addEventListener('click', () => {
+    document.querySelector('[data-eff-btn]')?.click();
+  });
   container.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onOpenLab(b.dataset.lab, 'lab'); }));
   container.querySelectorAll('[data-go-read]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onOpenLab(b.dataset.goRead, 'read'); }));
   container.querySelectorAll('[data-go-guide]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onOpenLab(b.dataset.goGuide, 'guide'); }));
