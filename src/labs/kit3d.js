@@ -248,12 +248,14 @@ export function makeScene3D(container, {
         controls.autoRotate = false;
         if (preset === 'turntable') {
           controls.autoRotate = true;
-        } else if (preset === 'front') {
+        } else if (preset === 'front' || preset === 'iso') {
           setCamSpherical(baseTheta, basePhi, baseDist / desiredZoom);
         } else if (preset === 'back') {
           setCamSpherical(baseTheta + Math.PI, basePhi, baseDist / desiredZoom);
-        } else if (preset === 'above') {
-          setCamSpherical(0.01, 0.24, baseDist / desiredZoom);
+        } else if (preset === 'above' || preset === 'top') {
+          setCamSpherical(0.01, 0.22, baseDist / desiredZoom);
+        } else if (preset === 'side') {
+          setCamSpherical(Math.PI / 2, Math.PI / 2 - 0.12, baseDist / desiredZoom);
         }
         controls.update();
       },

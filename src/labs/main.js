@@ -30,7 +30,10 @@ import {
   renderMetadataBlock,
   renderEasyRead,
   renderPracticalGuide,
+  applyProgressiveDisclosure,
+  getLabSpeed,
 } from './layers.js';
+import { renderQuiz, renderKeyCards } from './studyLoop.js';
 import { playLabSound } from './soundKit.js';
 
 const DAY = 86400000;
@@ -139,6 +142,8 @@ function labSolar() {
     kicker: 'Lab 1 · Energy & Geometry',
     title: 'Solar Power & Panel Geometry',
     sub: 'Compare side elevation and top-down Sun angle to see why polar landers need upright tracking wings while Apollo used flat panels.',
+    notebookCols: ['Lat (°)', 'Mode', 'Area (m²)', 'Power (W)', 'Avg (W)'],
+    defaultPlot: [0, 3],
     tourSteps: [
       { target: '.lb-canvas-box', title: 'Side View, Top Compass & 360° Curve', body: 'Top-left: side view showing the Sun angle vs. panel normal (⊥). Top-right: overhead compass showing the Sun orbiting 360° around the lander. Bottom: full-day power curve with your previous try as a dashed ghost.', why: 'At the South Pole the Sun stays ~1.5° above the horizon, grazing across a flat roof. Standing the panel upright turns a 3% catch into 100%!', mood: 'happy' },
       { target: '.lb-playbar', title: 'Sweep the Sun', body: 'Press Sweep Sun (or drag the slider) to watch the Sun orbit around the compass and see when a fixed panel goes dark.', mood: 'curious' },
@@ -410,6 +415,7 @@ function labSolar() {
           solarBadge.style.borderColor = angleColor;
         }
         ctx.setEquation?.(lit ? `P = 1361 × ${cos.toFixed(2)} × ${s.areaM2.toFixed(1)} m² × ${(s.effPct / 100).toFixed(2)} = ${Math.round(p.watts)} W | Cycle avg: ${Math.round(avgW)} W` : `Sun below horizon → P = 0 W | Cycle avg: ${Math.round(avgW)} W`);
+        ctx.setSnap?.([String(s.latDeg), PANEL_MODES[s.mode]?.label.split(',')[0] || s.mode, s.areaM2.toFixed(1), String(Math.round(p.watts)), String(Math.round(avgW))]);
         ctx.setMetrics?.({ watts: p.watts, avgW, mode: s.mode, latDeg: s.latDeg, areaM2: s.areaM2, sunEl, cos });
       };
 
@@ -418,7 +424,7 @@ function labSolar() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.sunAzDeg = (s.sunAzDeg + dt * 80) % 360;
+        s.sunAzDeg = (s.sunAzDeg + dt * 80 * getLabSpeed()) % 360;
         update();
         raf = requestAnimationFrame(step);
       };
@@ -478,6 +484,8 @@ function labHorizon() {
     kicker: 'Lab 2 · Terrain & Optics',
     title: 'Horizons, Shadows & Mast Height',
     sub: 'Watch the 0.53° solar disk skim real NASA LOLA crater rims and see how raising a mast clears nearby hills.',
+    notebookCols: ['Site', 'Mast (m)', 'Month', 'Disk (%)', '30d Sun (%)'],
+    defaultPlot: [1, 4],
     tourSteps: [
       { target: '.lb-canvas-box', title: '360° Horizon & Solar Zoom', body: 'Left: the 360° mountain skyline around your lander from real NASA LOLA laser scans. Right: a 10× zoom showing how much of the 0.53° Sun disk clears the ridge.', why: 'The Sun isn’t a single point—it’s 0.53° wide. At the poles, a ridge often slices the Sun in half for hours!', mood: 'happy' },
       { target: '.lb-playbar', title: 'Watch a full lunar month', body: 'Press Play Month (or scrub Day 1–30) to watch the Sun circle the horizon and dip behind crater rims.', mood: 'curious' },
@@ -640,6 +648,7 @@ function labHorizon() {
         }
 
         ctx.setEquation?.(`(el_sun − el_hor) / 0.266° = (${ev.sun.el.toFixed(2)}° − (${ev.sun.horizon.toFixed(2)}°)) / 0.266° = ${((ev.sun.el - ev.sun.horizon) / 0.266).toFixed(2)} → ${Math.round(ev.sun.fraction * 100)}% disk visible`);
+        ctx.setSnap?.([site.short || site.name, s.mastM.toFixed(1), MONTHS[s.month].slice(0, 3), String(Math.round(ev.sun.fraction * 100)), String(Math.round(cachedScan.stats.litFraction * 100))]);
         ctx.setMetrics?.({ siteId: site.id, mastM: s.mastM, month: s.month, litFraction: cachedScan.stats.litFraction, longestDarkH: cachedScan.stats.longestDarkH });
       };
 
@@ -648,7 +657,7 @@ function labHorizon() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.dayOffset = (s.dayOffset + dt * 6) % 29.5;
+        s.dayOffset = (s.dayOffset + dt * 6 * getLabSpeed()) % 29.5;
         update();
         raf = requestAnimationFrame(step);
       };
@@ -698,6 +707,8 @@ function labComms() {
     kicker: 'Lab 3 · Radio & Ephemeris',
     title: 'Earth Libration & RF Link Budget',
     sub: 'Watch Earth wobble across the polar horizon, track Deep Space Network handoffs, and balance your RF link budget.',
+    notebookCols: ['Site', 'Band', 'Rate (kbps)', 'Margin (dB)', 'LOS'],
+    defaultPlot: [2, 3],
     tourSteps: [
       { target: '.lb-canvas-box', title: 'Earth’s 28-Day Wobble', body: 'This tracks Earth’s position in the lunar sky over 28 days relative to local mountains, plus which NASA Deep Space Network dish can see it.', why: 'Even though the same side of the Moon faces Earth, optical libration makes Earth bob ±7°—enough for polar hills to block your radio!', mood: 'happy' },
       { target: '[data-waterfall]', title: 'RF Link Budget', body: 'See every decibel in your radio connection: transmitter power (EIRP), 384,000 km distance loss (FSPL), and terrain grazing loss.', mood: 'think' },
@@ -868,6 +879,7 @@ function labComms() {
         }
 
         ctx.setEquation?.(ev.earth.los ? `Margin = EIRP(${ev.link.eirpDbw.toFixed(1)} dBW) − FSPL(${ev.link.fspl.toFixed(1)}) − Graz(${ev.link.grazing.toFixed(1)}) + G/T − rate = ${ev.link.margin.toFixed(1)} dB` : 'Line of sight blocked → No RF link');
+        ctx.setSnap?.([site.short || site.name, radio.label, String(s.kbps), ev.earth.los ? ev.link.margin.toFixed(1) : 'Blocked', ev.earth.los ? 'Clear' : 'Blocked']);
         ctx.setMetrics?.({ siteId: site.id, los: ev.earth.los, margin: ev.link.margin, kbps: s.kbps });
       };
 
@@ -876,7 +888,7 @@ function labComms() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.dayOffset = (s.dayOffset + dt * 4) % 29.5;
+        s.dayOffset = (s.dayOffset + dt * 4 * getLabSpeed()) % 29.5;
         update();
         raf = requestAnimationFrame(step);
       };
@@ -932,6 +944,8 @@ function labBattery() {
     kicker: 'Lab 4 · Conservation of Energy',
     title: 'Energy Balance & Battery Sizing',
     sub: 'Track solar surplus and night-time deficit across 30 days to size a survival battery with round-trip losses.',
+    notebookCols: ['Site', 'Load (W)', 'Cap (kWh)', 'Eff (%)', 'Min SOC (%)'],
+    defaultPlot: [2, 4],
     tourSteps: [
       { target: '.lb-canvas-box', title: 'Solar Power vs. Battery Level', body: 'Top chart: incoming solar power (gold) vs. constant rover power draw (dashed). Bottom chart: your battery’s state of charge (0–100%) over 30 days.', why: 'When the Sun sets, solar power drops to 0 W. If your battery hits 0%, the rover freezes—unless you pick a sunny polar ridge or carry a bigger battery.', mood: 'happy' },
       { target: '.lb-playbar', title: 'Play the 30-Day Cycle', body: 'Press Play 30 Days or drag the scrubber to watch the battery charge during sunlight and drain during shadow.', mood: 'curious' },
@@ -1102,6 +1116,7 @@ function labBattery() {
         }
 
         ctx.setEquation?.(`P_net = ${Math.round(sc.series.watts[s.cursorIdx])} W − ${s.loadW} W = ${netNow >= 0 ? '+' : ''}${netNow} W | Ideal battery needed = ${sc.stats.batteryKWh.toFixed(1)} kWh`);
+        ctx.setSnap?.([site.short || site.name, String(s.loadW), String(s.capKwh), String(s.effPct), String(minPct)]);
         ctx.setMetrics?.({ siteId: site.id, hoursEmpty: sim.hoursEmpty, minPct, capKwh: s.capKwh, effPct: s.effPct });
       };
 
@@ -1110,7 +1125,7 @@ function labBattery() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        cursorFloat = (cursorFloat + dt * 360) % N;
+        cursorFloat = (cursorFloat + dt * 360 * getLabSpeed()) % N;
         s.cursorIdx = Math.floor(cursorFloat) % N;
         update();
         raf = requestAnimationFrame(step);
@@ -1161,6 +1176,8 @@ function labRocket() {
     kicker: 'Lab 5 · Orbital Mechanics',
     title: 'Rocket Equation & Lunar Trajectories',
     sub: 'Animate real Earth-to-Moon transfer trajectories, launch-pad spin boosts, and exponential propellant mass.',
+    notebookCols: ['Route', 'Launch Pad', 'Isp (s)', 'Prop (kg)', 'λ Fraction'],
+    defaultPlot: [2, 3],
     tourSteps: [
       { target: '.lb-canvas-box', title: '3D Earth-to-Moon Trajectory', body: 'Drag to rotate this live 3D transfer orbit from Earth to the Moon’s South Pole.', why: 'Different transfer routes trade flight time for fuel: Direct takes 3–4 days with big braking burns, while Low-Energy uses Sun gravity over ~100 days to save fuel!', mood: 'happy' },
       { target: '.lb-playbar', title: 'Fly the Mission', body: 'Press Fly Trajectory or drag the scrubber to watch launch, translunar injection, lunar orbit insertion, and touchdown.', mood: 'curious' },
@@ -1267,7 +1284,9 @@ function labRocket() {
             <span style="width:${propPct}%;background:#f59e0b">${propPct}% Propellant</span>
           </div>`;
 
+        const padName = LAUNCH_SITES.find((p) => p.id === s.launchSite)?.name || s.launchSite;
         ctx.setEquation?.(`m_prop = ${s.dryKg} × (exp(${plan.landerDv.toFixed(2)} / ${ve.toFixed(2)}) − 1) × 1.05 = ${Math.round(propKg)} kg | λ = ${lambda.toFixed(3)}`);
+        ctx.setSnap?.([ROUTES[s.route]?.label || s.route, padName, String(s.isp), String(Math.round(propKg)), lambda.toFixed(3)]);
         scene3d?.setPropellantRatio?.(propKg, s.dryKg);
         ctx.setMetrics?.({ dryKg: s.dryKg, wetKg, spinBoostKms: plan.launchGeom.spinBoostKms, lambda, days: plan.doorToDoorDays });
       };
@@ -1276,7 +1295,7 @@ function labRocket() {
       const step = (ts) => {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
-        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt / tl.duration);
+        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + (dt * getLabSpeed()) / tl.duration);
         showPos(s.u);
         raf = requestAnimationFrame(step);
       };
@@ -1338,18 +1357,36 @@ const isCollegeLevel = (lvl) => /college/i.test(String(lvl || ''));
 const levelLabel = (lvl) => (isCollegeLevel(lvl) ? 'Intro College' : 'High School');
 const levelCls = (lvl) => (isCollegeLevel(lvl) ? 'is-college' : 'is-hs');
 
+const HERO_3D_LABS = new Set(['rocket', 'gravity', 'eclipse', 'rover', 'crater', 'tides', 'isru']);
+const CORE_BY_LEVEL = {
+  solar: { 0: ['mode', 'lat', 'ghost'], 1: ['mode', 'lat', 'ghost'] },
+  horizon: { 0: ['month', 'site'], 1: ['month', 'mast', 'ghost', 'site'], 2: ['site', 'month'] },
+  comms: { 0: ['site'], 1: ['preset', 'kbps', 'site'] },
+  battery: { 0: ['cap', 'load'], 1: ['site', 'load', 'cap'] },
+  rocket: { 0: ['dry', 'isp'], 1: ['pad', 'route'] },
+  gravity: { 0: ['angle', 'body'], 1: ['v0', 'angle', 'target'] },
+  thermal: { 0: ['lat'], 1: ['lat', 'albedo'] },
+  eclipse: { 0: ['offset'], 1: ['offset', 'dist'], 2: ['dist', 'offset'] },
+  rover: { 0: ['speed', 'slope'], 1: ['soil', 'slope', 'mass'] },
+  crater: { 0: ['diam', 'vel'] },
+  tides: { 0: ['dist'], 1: ['dist'] },
+  isru: { 0: ['power', 'ice', 'days'], 1: ['of', 'boil', 'power', 'days'] },
+};
+
 const root = document.getElementById('labsRoot');
 root.innerHTML = `
   <header class="lb-top">
     <div class="lb-brand">
       <button type="button" class="lb-chip" data-all-labs hidden>${icon('chevronLeft', 14)} All Labs</button>
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="21" cy="10" r="3" fill="#ffb300"/></svg>
-      <div><h1>Lunar Science Labs</h1><span>Interactive physics · NASA LOLA &amp; JPL</span></div>
+      <div><h1 data-brand-title>Lunar Science Labs</h1><span data-brand-sub>Interactive physics · NASA LOLA &amp; JPL</span></div>
     </div>
-    <div class="lb-layer-tabs" data-layer-tabs hidden role="navigation" aria-label="Lab layers">
-      <button type="button" data-layer-view="lab" class="is-on">3D Lab</button>
+    <div class="lb-layer-tabs" data-layer-tabs hidden role="navigation" aria-label="Lab modes">
+      <button type="button" data-layer-view="lab" class="is-on">Lab</button>
       <button type="button" data-layer-view="read">Easy Read</button>
       <button type="button" data-layer-view="guide">Practical Guide</button>
+      <button type="button" data-layer-view="quiz">Quiz</button>
+      <button type="button" data-layer-view="cards">Key Cards</button>
     </div>
     <div class="lb-actions">
       <button type="button" class="lb-chip lb-icon-btn" data-eff-btn title="Efficient mode">${icon('zap', 15)}</button>
@@ -1363,24 +1400,27 @@ root.innerHTML = `
       <section class="lb-stage-card" data-stage-card></section>
       <aside class="lb-ctrl-card" data-ctrl-card></aside>
     </div>
+    <section class="lb-readings-shell" data-logger-host></section>
     <details class="lb-drawer">
-      <summary>Lab Notebook, Formula &amp; Sources</summary>
+      <summary>Background, Standards &amp; Full Sweep Export</summary>
       <div class="lb-drawer-body">
         <div class="lb-formula-row">
           <div>
             <div class="lb-formula" data-formula-box></div>
             <div class="lb-live-eq" data-live-eq></div>
           </div>
-          <button type="button" class="lb-btn" data-a="csv">${icon('download', 13)} Export CSV</button>
+          <button type="button" class="lb-btn" data-a="csv">${icon('download', 13)} Export Sweep CSV</button>
         </div>
-        <section class="lb-logger-shell" data-logger-host></section>
         <section class="lb-meta-shell" data-meta-host></section>
+        <ul class="lb-cites" data-cites-list></ul>
       </div>
     </details>
   </main>
   <section class="lb-companion" data-companion hidden></section>`;
 
 const themeToggleBtn = root.querySelector('[data-theme-toggle]');
+const brandTitleEl = root.querySelector('[data-brand-title]');
+const brandSubEl = root.querySelector('[data-brand-sub]');
 const syncThemeBtn = () => {
   const isDark = document.documentElement.dataset.theme === 'dark';
   if (themeToggleBtn) themeToggleBtn.innerHTML = icon(isDark ? 'sun' : 'moon', 15);
@@ -1400,14 +1440,32 @@ const companionEl = root.querySelector('[data-companion]');
 const allLabsBtn = root.querySelector('[data-all-labs]');
 const layerTabsEl = root.querySelector('[data-layer-tabs]');
 
-let activeLab = null, activeVpChrome = null, activeShelf = 'all', levelFilter = 'all';
+let activeLab = null, activeView = 'lab', activeVpChrome = null, activeShelf = 'all', levelFilter = 'all';
 
-function setLayerTabs(activeView) {
+function syncLabTabLabel(lab) {
+  const labTabBtn = layerTabsEl.querySelector('[data-layer-view="lab"]');
+  if (!labTabBtn || !lab) return;
+  const isEff = document.documentElement.hasAttribute('data-efficient');
+  const usesHero3D = HERO_3D_LABS.has(lab.id) && hasWebGL() && !isEff;
+  labTabBtn.textContent = usesHero3D ? '3D Lab' : 'Interactive Lab';
+}
+
+function setLayerTabs(view, lab) {
+  activeView = view;
   layerTabsEl.hidden = false;
+  syncLabTabLabel(lab || activeLab);
   layerTabsEl.querySelectorAll('[data-layer-view]').forEach((b) => {
-    b.classList.toggle('is-on', b.dataset.layerView === activeView);
+    b.classList.toggle('is-on', b.dataset.layerView === view);
   });
 }
+
+window.addEventListener('lsp-efficient', () => {
+  if (!activeLab) return;
+  syncLabTabLabel(activeLab);
+  if (activeView === 'quiz' || activeView === 'cards') {
+    openCompanion(activeLab.id, activeView);
+  }
+});
 
 layerTabsEl.querySelectorAll('[data-layer-view]').forEach((b) => {
   b.addEventListener('click', () => {
@@ -1423,6 +1481,8 @@ function openCatalog() {
   activeVpChrome = null;
   activeLab?.cleanup?.();
   activeLab = null;
+  if (brandTitleEl) brandTitleEl.textContent = 'Lunar Science Labs';
+  if (brandSubEl) brandSubEl.textContent = 'Interactive physics · NASA LOLA & JPL';
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
   allLabsBtn.hidden = true;
   layerTabsEl.hidden = true;
@@ -1464,11 +1524,14 @@ function openLab(id) {
   const lab = LABS[labIdx] || LABS[0];
   activeLab = lab;
 
+  if (brandTitleEl) brandTitleEl.textContent = lab.title;
+  if (brandSubEl) brandSubEl.textContent = `${lab.kicker} · NASA LOLA & JPL`;
+
   const nextHash = `lab=${encodeURIComponent(lab.id)}`;
   if (location.hash !== `#${nextHash}`) history.replaceState(null, '', `#${nextHash}`);
 
   allLabsBtn.hidden = false;
-  setLayerTabs('lab');
+  setLayerTabs('lab', lab);
   catalogEl.hidden = true;
   companionEl.hidden = true;
   workShellEl.hidden = false;
@@ -1478,7 +1541,9 @@ function openLab(id) {
   const loggerHost = root.querySelector('[data-logger-host]');
   const metaHost = root.querySelector('[data-meta-host]');
   const formulaBox = root.querySelector('[data-formula-box]');
+  const citesList = root.querySelector('[data-cites-list]');
   if (formulaBox) formulaBox.textContent = lab.formula;
+  if (citesList) citesList.innerHTML = (lab.citations || []).map((ct) => `<li>${ct}</li>`).join('');
 
   stageCard.innerHTML = `
     <div class="lb-head">
@@ -1509,23 +1574,39 @@ function openLab(id) {
   }
 
   activeVpChrome = mountViewportChrome({ stageCard, lab, labIndex: labIdx });
+  const dataLogger = mountDataLogger({ host: loggerHost, lab, downloadCsv });
 
   let runner = null;
+  let lastLoggedSolveKey = '';
   const labCtx = {
     setChallenges: () => {},
-    setSnap: () => {},
+    setSnap: (arr) => dataLogger?.setSnap(arr),
     setPrediction: () => {},
-    setEquation: (txt) => { if (liveEqEl) liveEqEl.textContent = txt; },
+    autoLogTrial: () => dataLogger?.autoLog(),
+    setEquation: (txt) => {
+      if (liveEqEl) liveEqEl.textContent = txt;
+      dataLogger?.setEquation(txt);
+    },
     setMetrics: (x) => {
+      const wasSolved = runner?.solvedNow;
       runner?.setMetrics(x);
+      if (runner?.solvedNow && !wasSolved) {
+        const key = `${lab.id}:${runner.levelIdx}`;
+        if (key !== lastLoggedSolveKey) {
+          lastLoggedSolveKey = key;
+          dataLogger?.autoLog();
+        }
+      }
       activeVpChrome?.updateTelemetry(stageEl);
     },
   };
 
   function rebindLab() {
     lab.cleanup?.();
+    lastLoggedSolveKey = '';
     lab.renderStage(stageEl);
     lab.renderControls(ctrlEl);
+    applyProgressiveDisclosure({ ctrlEl, lab, runner, coreByLevel: CORE_BY_LEVEL });
     lab.bind(stageEl, ctrlEl, labCtx);
     activeVpChrome?.updateTelemetry(stageEl);
   }
@@ -1542,10 +1623,10 @@ function openLab(id) {
 
   lab.renderStage(stageEl);
   lab.renderControls(ctrlEl);
+  applyProgressiveDisclosure({ ctrlEl, lab, runner, coreByLevel: CORE_BY_LEVEL });
   lab.bind(stageEl, ctrlEl, labCtx);
   activeVpChrome?.updateTelemetry(stageEl);
 
-  mountDataLogger({ host: loggerHost, lab });
   renderMetadataBlock({
     host: metaHost,
     lab,
@@ -1574,8 +1655,11 @@ function openCompanion(id, view) {
   const lab = LABS.find((l) => l.id === id) || LABS[0];
   activeLab = lab;
 
+  if (brandTitleEl) brandTitleEl.textContent = lab.title;
+  if (brandSubEl) brandSubEl.textContent = `${lab.kicker} · NASA LOLA & JPL`;
+
   allLabsBtn.hidden = false;
-  setLayerTabs(view);
+  setLayerTabs(view, lab);
   catalogEl.hidden = true;
   workShellEl.hidden = true;
   companionEl.hidden = false;
@@ -1586,6 +1670,8 @@ function openCompanion(id, view) {
   };
 
   if (view === 'read') renderEasyRead({ container: companionEl, lab, onNavigate });
+  else if (view === 'quiz') renderQuiz({ container: companionEl, lab, onNavigate });
+  else if (view === 'cards') renderKeyCards({ container: companionEl, lab, onNavigate });
   else renderPracticalGuide({ container: companionEl, lab, onNavigate });
 }
 
@@ -1593,7 +1679,7 @@ allLabsBtn.addEventListener('click', () => { playLabSound('click'); openCatalog(
 function route() {
   const parsed = parseHash();
   if (parsed.labId && LABS.some((l) => l.id === parsed.labId)) {
-    if (parsed.view === 'read' || parsed.view === 'guide') openCompanion(parsed.labId, parsed.view);
+    if (['read', 'guide', 'quiz', 'cards'].includes(parsed.view)) openCompanion(parsed.labId, parsed.view);
     else openLab(parsed.labId);
   } else {
     openCatalog();

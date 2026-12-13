@@ -1,6 +1,7 @@
 // 4-Layer Interactive Learning System renderers:
-//   Layer 1: Labs Hub (categorized shelves, View all, compact card anatomy)
-//   Layer 2: Universal 3D Viewport Chrome, Live Data Logger & Plot, Below-the-Fold Metadata
+//   Layer 1: Labs Hub (clean hero, topic shelves, compact decluttered cards)
+//   Layer 2: Universal Bench Chrome, Camera Presets, Callout Labels, Playbar Enhancer,
+//            Progressive Disclosure, Live Readings Trial Log & Plot, Metadata Cards
 //   Layer 3: Easy Read Companion (9-part template + sticky 1-of-9 progress bar)
 //   Layer 4: Full Practical Guide (Quick Answers, Theory, Worked Tables, Viva Q&A)
 
@@ -8,7 +9,8 @@ import { icon } from '../experience/icons.js';
 import { LAB_CONTENT } from './labContent.js';
 import { LAB_ACADEMIC, LAB_TEACHER_META, renderScatterPlot } from './academic.js';
 import { missionStars, missionDone } from './challenge.js';
-import { getSoundLevel, setSoundLevel, playLabSound } from './soundKit.js';
+import { playLabSound } from './soundKit.js';
+import { getQuizScore } from './studyLoop.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -35,9 +37,9 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
     : SHELVES.filter((sh) => sh.id === activeShelf);
 
   const renderCard = (l) => {
-    const c = LAB_CONTENT[l.id] || {};
     const stars = missionStars(l.id);
     const maxStars = l.mission ? 2 * l.mission.levels.length : 0;
+    const quiz = getQuizScore(l.id);
     const lvlCls = isCollege(l.level) ? 'is-college' : 'is-hs';
     return `
       <article class="lb-card" data-lab-card="${l.id}">
@@ -49,33 +51,46 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
           <div class="lb-card-body">
             <small>${esc(l.kicker)}</small>
             <h3>${esc(l.title)}</h3>
-            <p class="lb-card-tags">${esc(c.conceptTags || l.sub)}</p>
+            <p class="lb-card-desc">${esc(l.sub)}</p>
           </div>
         </button>
         <div class="lb-card-foot">
-          <span class="lb-card-meta">${esc(l.time)}${maxStars ? ` · <span class="lb-stars" aria-label="${stars} of ${maxStars} stars">${'★'.repeat(stars)}${'☆'.repeat(maxStars - stars)}</span>` : ''}</span>
+          <span class="lb-card-meta">
+            <span>${esc(l.time)}</span>
+            ${maxStars ? `· <span class="lb-stars" aria-label="${stars} of ${maxStars} stars">${'★'.repeat(stars)}${'☆'.repeat(maxStars - stars)}</span>` : ''}
+            ${quiz.answered ? `· <span>Quiz ${quiz.correct}/${quiz.total}</span>` : ''}
+          </span>
           <div class="lb-card-links">
             <button type="button" class="lb-card-mini" data-go-read="${l.id}">Easy Read</button>
-            <button type="button" class="lb-card-go" data-lab="${l.id}">${l.mission && missionDone(l.id) ? 'Explore →' : 'Open →'}</button>
+            <button type="button" class="lb-card-go" data-lab="${l.id}">${l.mission && missionDone(l.id) ? 'Explore →' : 'Open Lab →'}</button>
           </div>
         </div>
       </article>`;
   };
 
   container.innerHTML = `
-    <div class="lb-hero">
-      <div>
-        <h2>Your textbook lunar experiments on a bench you can turn and look inside.</h2>
-        <p class="lb-hero-sub">Pick any lab to start — no login required.</p>
-      </div>
-      <div class="lb-cat-controls">
-        <div class="lb-lvl-filters" role="group" aria-label="Filter by difficulty level">
-          <button type="button" data-lf="all" class="${levelFilter === 'all' ? 'is-on' : ''}">All (${labs.length})</button>
-          <button type="button" data-lf="hs" class="${levelFilter === 'hs' ? 'is-on' : ''}">High School</button>
-          <button type="button" data-lf="college" class="${levelFilter === 'college' ? 'is-on' : ''}">Intro College</button>
+    <section class="lb-hero">
+      <div class="lb-hero-top">
+        <div>
+          <span class="lb-hero-kicker">Zero login · Real NASA LOLA &amp; JPL datasets</span>
+          <h2>Explore lunar physics through real mission experiments.</h2>
+          <p class="lb-hero-sub">Twelve interactive simulations with progressive challenges, live trial logging, and built-in quizzes—built straight on the Moon data driving Artemis planning.</p>
         </div>
       </div>
-    </div>
+      <div class="lb-hero-bar">
+        <div class="lb-filters" role="group" aria-label="Filter by category">
+          <button type="button" data-shelf="all" class="${activeShelf === 'all' ? 'is-on' : ''}">All Topics</button>
+          ${SHELVES.map((sh) => `<button type="button" data-shelf="${sh.id}" class="${activeShelf === sh.id ? 'is-on' : ''}">${esc(sh.title)}</button>`).join('')}
+        </div>
+        <div class="lb-cat-controls">
+          <div class="lb-lvl-filters" role="group" aria-label="Filter by difficulty level">
+            <button type="button" data-lf="all" class="${levelFilter === 'all' ? 'is-on' : ''}">All (${labs.length})</button>
+            <button type="button" data-lf="hs" class="${levelFilter === 'hs' ? 'is-on' : ''}">High School</button>
+            <button type="button" data-lf="college" class="${levelFilter === 'college' ? 'is-on' : ''}">Intro College</button>
+          </div>
+        </div>
+      </div>
+    </section>
     <div class="lb-shelves">
       ${shelvesToShow.map((sh) => {
         const items = filtered.filter((l) => l.category === sh.id);
@@ -93,7 +108,7 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
       }).join('')}
     </div>
     <div class="lb-hub-foot">
-      <button type="button" class="lb-card-mini" data-clear-all>Reset saved stars</button>
+      <button type="button" class="lb-card-mini" data-clear-all>Reset saved progress</button>
     </div>`;
 
   container.querySelectorAll('[data-lf]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onLevelChange(b.dataset.lf); }));
@@ -105,16 +120,31 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
 }
 
 // =============================================================================
-// LAYER 2: UNIVERSAL VIEWPORT CHROME & TELEMETRY
+// LAYER 2: UNIVERSAL VIEWPORT CHROME, CAMERA PRESETS, PLAYBAR SPEED & LABELS
 // =============================================================================
+const LAB_SPEEDS = [0.25, 0.5, 1];
+let currentLabSpeed = 1;
+if (typeof window !== 'undefined' && window.__labSpeed == null) {
+  window.__labSpeed = 1;
+}
+
+export function getLabSpeed() {
+  return currentLabSpeed;
+}
+
 export function mountViewportChrome({ stageCard, lab }) {
   const stageHost = stageCard.querySelector('[data-stage]');
+  const content = LAB_CONTENT[lab.id] || {};
   const vpControls = document.createElement('div');
   vpControls.className = 'lb-vp-bar';
   vpControls.hidden = true;
   vpControls.innerHTML = `
-    <span class="lb-fig-hint">Drag 3D scene to turn · scroll to zoom</span>
-    <div class="lb-vp-grp" role="group" aria-label="3D view controls">
+    <span class="lb-fig-hint" data-vp-hint>Drag 3D scene to orbit · scroll to zoom</span>
+    <div class="lb-vp-grp" role="group" aria-label="Bench camera and display controls">
+      <button type="button" data-vp-preset="iso" title="Isometric view">Iso</button>
+      <button type="button" data-vp-preset="top" title="Top-down view">Top</button>
+      <button type="button" data-vp-preset="side" title="Side view">Side</button>
+      <span class="lb-vp-sep" aria-hidden="true"></span>
       <button type="button" data-vp-turn aria-pressed="false">Auto-turn</button>
       <button type="button" data-toggle="seethrough" aria-pressed="false">X-ray</button>
       <button type="button" data-toggle="view2d" aria-pressed="false" hidden>2D Schematic</button>
@@ -124,27 +154,165 @@ export function mountViewportChrome({ stageCard, lab }) {
   stageHost.after(vpControls);
 
   let zoom = 1;
+  let labelsOn = false;
+  let userManual2D = null;
+  let lastTarget = null;
+
   const view2dBtn = vpControls.querySelector('[data-toggle="view2d"]');
   const turnBtn = vpControls.querySelector('[data-vp-turn]');
   const xrayBtn = vpControls.querySelector('[data-toggle="seethrough"]');
-  let lastTarget = null;
+  const labelsBtn = vpControls.querySelector('[data-toggle="labels"]');
+  const hintEl = vpControls.querySelector('[data-vp-hint]');
+  const presetBtns = vpControls.querySelectorAll('[data-vp-preset]');
+
+  const syncLabelsOverlay = () => {
+    const box = stageHost.querySelector('.lb-canvas-box');
+    if (!box) return;
+    let overlay = box.querySelector('[data-vp-labels]');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.className = 'lb-vp-labels';
+      overlay.dataset.vpLabels = '';
+      overlay.hidden = true;
+      const callouts = content.callouts || [];
+      overlay.innerHTML = callouts.map((c) => `<span class="lb-vp-tag" style="left:${c.x}%;top:${c.y}%">${esc(c.text)}</span>`).join('');
+      box.appendChild(overlay);
+    }
+    overlay.hidden = !labelsOn;
+    box.classList.toggle('has-labels', labelsOn);
+    stageHost.querySelectorAll('[data-toggle="labels"]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(labelsOn));
+      b.classList.toggle('is-on', labelsOn);
+    });
+  };
+
+  const apply2dFallback = () => {
+    const isEff = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-efficient');
+    const h3d = stageHost.querySelector('[data-3d-host]');
+    const hasCanvas3d = !!h3d?.querySelector('canvas');
+    const solar3dBox = stageHost.querySelector('[data-solar-3d]');
+    const hasSolarCanvas = !!solar3dBox?.querySelector('canvas');
+    const alt2d = stageHost.querySelector('.lb-2d-alt');
+    const show2d = userManual2D !== null ? userManual2D : isEff;
+
+    if (h3d && alt2d) {
+      h3d.hidden = !hasCanvas3d || show2d;
+      alt2d.hidden = !hasCanvas3d ? false : !show2d;
+    } else if (h3d && isEff) {
+      h3d.hidden = true;
+    } else if (h3d && !isEff && userManual2D === null) {
+      h3d.hidden = !hasCanvas3d;
+    }
+    if (solar3dBox) {
+      solar3dBox.hidden = !hasSolarCanvas || isEff;
+    }
+
+    if (view2dBtn) {
+      view2dBtn.setAttribute('aria-pressed', String(show2d && !!alt2d));
+      view2dBtn.classList.toggle('is-on', show2d && !!alt2d);
+    }
+    if (hintEl) {
+      hintEl.textContent = (show2d && alt2d) || isEff
+        ? '2D clean schematic view (Efficient / 2D)'
+        : 'Drag 3D scene to orbit · scroll to zoom';
+    }
+    const showCamBtns = !(show2d && alt2d) && !(isEff && h3d?.hidden);
+    presetBtns.forEach((b) => { b.hidden = !showCamBtns; });
+    if (turnBtn) turnBtn.hidden = !showCamBtns;
+    if (xrayBtn) xrayBtn.hidden = !showCamBtns;
+  };
+
+  const enhancePlaybar = () => {
+    const bar = stageHost.querySelector('.lb-playbar');
+    if (!bar) return;
+    if (!bar.querySelector('[data-play-reset]')) {
+      const rstBtn = document.createElement('button');
+      rstBtn.type = 'button';
+      rstBtn.className = 'lb-btn lb-play-reset';
+      rstBtn.dataset.playReset = '';
+      rstBtn.title = 'Rewind timeline to start';
+      rstBtn.textContent = 'Reset';
+      rstBtn.addEventListener('click', () => {
+        playLabSound('tick');
+        const playBtn = bar.querySelector('[data-a="play"]');
+        if (playBtn && /Pause|Driving/i.test(playBtn.textContent || '')) playBtn.click();
+        const scrub = bar.querySelector('[data-scrub]');
+        if (scrub) {
+          scrub.value = scrub.min || '0';
+          scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      const playBtn = bar.querySelector('[data-a="play"]');
+      if (playBtn) playBtn.after(rstBtn);
+      else bar.prepend(rstBtn);
+    }
+
+    if (!bar.querySelector('[data-speed-seg]')) {
+      const spdWrap = document.createElement('div');
+      spdWrap.className = 'lb-speed-seg';
+      spdWrap.dataset.speedSeg = '';
+      spdWrap.setAttribute('role', 'group');
+      spdWrap.setAttribute('aria-label', 'Playback speed');
+      spdWrap.innerHTML = LAB_SPEEDS.map((sp) => (
+        `<button type="button" data-spd="${sp}" class="${currentLabSpeed === sp ? 'is-on' : ''}">${sp}×</button>`
+      )).join('');
+      spdWrap.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          playLabSound('click');
+          currentLabSpeed = Number(b.dataset.spd);
+          if (typeof window !== 'undefined') window.__labSpeed = currentLabSpeed;
+          stageHost.querySelectorAll('[data-speed-seg] button').forEach((x) => x.classList.toggle('is-on', Number(x.dataset.spd) === currentLabSpeed));
+        });
+      });
+      bar.appendChild(spdWrap);
+    } else {
+      bar.querySelectorAll('[data-speed-seg] button').forEach((x) => x.classList.toggle('is-on', Number(x.dataset.spd) === currentLabSpeed));
+    }
+
+    if (!bar.querySelector('[data-toggle="labels"]') && (content.callouts || []).length) {
+      const lblBtn = document.createElement('button');
+      lblBtn.type = 'button';
+      lblBtn.className = 'lb-btn lb-play-reset';
+      lblBtn.dataset.toggle = 'labels';
+      lblBtn.setAttribute('aria-pressed', String(labelsOn));
+      lblBtn.textContent = 'Labels';
+      lblBtn.addEventListener('click', () => {
+        playLabSound('click');
+        labelsOn = !labelsOn;
+        syncLabelsOverlay();
+      });
+      bar.appendChild(lblBtn);
+    }
+  };
+
   const syncVisibility = () => {
     const curTarget = stageHost.__vpTarget || null;
     vpControls.hidden = !curTarget;
     if (curTarget !== lastTarget) {
       lastTarget = curTarget;
       zoom = 1;
+      userManual2D = null;
       for (const b of [view2dBtn, turnBtn, xrayBtn]) {
         b?.setAttribute('aria-pressed', 'false');
         b?.classList.remove('is-on');
       }
+      presetBtns.forEach((b) => b.classList.remove('is-on'));
     }
     if (view2dBtn) {
       const hasAlt2d = !!stageHost.querySelector('.lb-2d-alt');
       view2dBtn.hidden = !hasAlt2d;
     }
+    enhancePlaybar();
+    syncLabelsOverlay();
+    apply2dFallback();
   };
   setTimeout(syncVisibility, 0);
+
+  const onEffChange = () => {
+    userManual2D = null;
+    syncVisibility();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('lsp-efficient', onEffChange);
 
   stageHost.addEventListener('wheel', (e) => {
     const h3d = stageHost.querySelector('[data-3d-host]');
@@ -156,42 +324,51 @@ export function mountViewportChrome({ stageCard, lab }) {
     }
   }, { passive: false });
 
-  vpControls.querySelector('[data-vp-turn]').addEventListener('click', (e) => {
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playLabSound('click');
+      const preset = btn.dataset.vpPreset;
+      turnBtn?.setAttribute('aria-pressed', 'false');
+      turnBtn?.classList.remove('is-on');
+      presetBtns.forEach((b) => b.classList.toggle('is-on', b === btn));
+      stageHost.__vpTarget?.setView?.(preset);
+    });
+  });
+
+  turnBtn.addEventListener('click', (e) => {
     playLabSound('click');
     const btn = e.currentTarget;
     const on = btn.getAttribute('aria-pressed') !== 'true';
     btn.setAttribute('aria-pressed', String(on));
     btn.classList.toggle('is-on', on);
+    if (on) presetBtns.forEach((b) => b.classList.remove('is-on'));
     stageHost.__vpTarget?.setView?.(on ? 'turntable' : 'front');
   });
 
-  vpControls.querySelector('[data-toggle="seethrough"]').addEventListener('click', (e) => {
+  xrayBtn.addEventListener('click', (e) => {
     playLabSound('click');
     const btn = e.currentTarget;
     const next = btn.getAttribute('aria-pressed') !== 'true';
     btn.setAttribute('aria-pressed', String(next));
     btn.classList.toggle('is-on', next);
+    stageHost.querySelector('.lb-canvas-box')?.classList.toggle('is-seethrough', next);
     stageHost.__vpTarget?.setSeeThrough?.(next);
   });
 
-  view2dBtn?.addEventListener('click', (e) => {
+  view2dBtn?.addEventListener('click', () => {
     playLabSound('click');
-    const btn = e.currentTarget;
-    const show2d = btn.getAttribute('aria-pressed') !== 'true';
-    btn.setAttribute('aria-pressed', String(show2d));
-    btn.classList.toggle('is-on', show2d);
-    const h3d = stageHost.querySelector('[data-3d-host]');
     const alt2d = stageHost.querySelector('.lb-2d-alt');
-    if (h3d) h3d.hidden = show2d;
-    if (alt2d) alt2d.hidden = !show2d;
+    const currently2d = alt2d ? !alt2d.hidden : false;
+    userManual2D = !currently2d;
+    apply2dFallback();
   });
 
   vpControls.querySelector('[data-zoom="reset"]').addEventListener('click', () => {
     playLabSound('tick');
     zoom = 1;
-    const turnBtn = vpControls.querySelector('[data-vp-turn]');
     turnBtn?.setAttribute('aria-pressed', 'false');
     turnBtn?.classList.remove('is-on');
+    presetBtns.forEach((b) => b.classList.remove('is-on'));
     stageHost.__vpTarget?.setZoom?.(1);
     stageHost.__vpTarget?.setView?.('front');
   });
@@ -199,6 +376,7 @@ export function mountViewportChrome({ stageCard, lab }) {
   return {
     updateTelemetry() { syncVisibility(); },
     cleanup() {
+      if (typeof window !== 'undefined') window.removeEventListener('lsp-efficient', onEffChange);
       stageHost.__vpTarget?.dispose?.();
       stageHost.__vpTarget = null;
     },
@@ -206,50 +384,135 @@ export function mountViewportChrome({ stageCard, lab }) {
 }
 
 // =============================================================================
-// LAYER 2C: AUTO-POPULATING OBSERVATION TABLE, PROTOCOL TRACKER & LIVE PLOT
+// PROGRESSIVE DISCLOSURE (Challenge core parameters vs. "More parameters")
 // =============================================================================
-export function mountDataLogger({ host, lab }) {
+export function applyProgressiveDisclosure({ ctrlEl, lab, runner, coreByLevel }) {
+  if (!ctrlEl) return;
+  const allCtls = [...ctrlEl.querySelectorAll('[data-ctl]')];
+  if (allCtls.length <= 2) return;
+
+  // Preserve open state across slider updates if already mounted
+  const prevDetails = ctrlEl.querySelector('.lb-more-params');
+  const wasOpen = prevDetails ? prevDetails.open : false;
+  if (prevDetails) {
+    allCtls.forEach((node) => ctrlEl.appendChild(node));
+    prevDetails.remove();
+  }
+
+  if (!runner || runner.mode !== 'challenge') return;
+  const idx = runner.levelIdx ?? 0;
+  const coreKeys = coreByLevel?.[lab.id]?.[idx] || lab.mission?.levels?.[idx]?.reveal;
+  if (!Array.isArray(coreKeys) || !coreKeys.length) return;
+
+  const coreSet = new Set(coreKeys);
+  const secondary = allCtls.filter((el) => !coreSet.has(el.dataset.ctl));
+  if (!secondary.length) return;
+
+  const details = document.createElement('details');
+  details.className = 'lb-more-params';
+  if (wasOpen) details.open = true;
+  details.innerHTML = `<summary>More parameters (${secondary.length})</summary><div class="lb-more-params-body"></div>`;
+  const body = details.querySelector('.lb-more-params-body');
+  secondary.forEach((el) => body.appendChild(el));
+  ctrlEl.appendChild(details);
+}
+
+// =============================================================================
+// LAYER 2C: LIVE READINGS TRIAL LOG, GOVERNING FORMULA, CSV EXPORT & PLOT
+// =============================================================================
+export function mountDataLogger({ host, lab, downloadCsv }) {
   const acad = LAB_ACADEMIC[lab.id] || {};
-  const cols = lab.notebookCols || ['Trial', 'Reading 1', 'Reading 2', 'Result'];
+  const cols = lab.notebookCols || ['Reading 1', 'Reading 2', 'Reading 3', 'Result'];
   const rows = [];
+  let latestSnap = null;
+  let autoLogEnabled = true;
 
   host.innerHTML = `
-    <div class="lb-logger">
-      <div class="lb-logger-head">
-        <div>
-          <h4>Observation Table &amp; Live Plot</h4>
-          <p>Record readings directly from the bench to populate your observation table, check protocol rules, and plot relationships.</p>
+    <details class="lb-drawer lb-readings-card" open>
+      <summary>
+        <span>Readings &amp; Trial Log</span>
+        <span class="lb-drawer-summary-meta" data-log-count>0 trials logged</span>
+      </summary>
+      <div class="lb-drawer-body">
+        <div class="lb-formula-card">
+          <span class="lb-formula-lbl">Governing Equation &amp; Live Substitution</span>
+          <div class="lb-formula">${esc(lab.formula)}</div>
+          <div class="lb-live-eq" data-log-live-eq>Adjust sliders on the bench to evaluate live values.</div>
         </div>
-        <div class="lb-logger-acts">
-          <button type="button" class="lb-btn is-primary" data-log-add>+ Record Reading</button>
-          <button type="button" class="lb-btn" data-log-clear>Clear</button>
+        <div class="lb-logger">
+          <div class="lb-logger-head">
+            <div>
+              <h4>Experiment Trials &amp; Regression Plot</h4>
+              <p>Capture current bench parameters &amp; outputs, inspect protocol rules, and export your logged runs to CSV.</p>
+            </div>
+            <div class="lb-logger-acts">
+              <label class="lb-toggle" style="margin-right:4px"><input type="checkbox" data-log-auto checked> Auto-log runs</label>
+              <button type="button" class="lb-btn is-primary" data-log-add>+ Log Trial</button>
+              <button type="button" class="lb-btn" data-log-clear>Clear Table</button>
+              <button type="button" class="lb-btn" data-log-csv>${icon('download', 13)} Export CSV</button>
+            </div>
+          </div>
+          <div class="lb-protocol" data-protocol></div>
+          <div class="lb-logger-grid">
+            <div class="lb-table-wrap">
+              <table class="lb-obs-table">
+                <thead><tr><th>#</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+                <tbody data-obs-body><tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls on the bench and click <b>+ Log Trial</b> to record your first run.</td></tr></tbody>
+              </table>
+            </div>
+            <div class="lb-plot-box">
+              <div class="lb-plot-ctrl" data-plot-ctrl></div>
+              <div data-plot-box>
+                <div class="lb-plot-empty">Log ≥ 2 trials to plot relationships and fit R².</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="lb-protocol" data-protocol></div>
-      <div class="lb-logger-grid">
-        <div class="lb-table-wrap">
-          <table class="lb-obs-table">
-            <thead><tr><th>#</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-            <tbody data-obs-body><tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls on the bench and click <b>+ Record Reading</b> to log your first trial.</td></tr></tbody>
-          </table>
-        </div>
-        <div class="lb-plot-box" data-plot-box>
-          <div class="lb-plot-empty">Log ≥ 2 readings to generate the live graph and regression fit.</div>
-        </div>
-      </div>
-    </div>`;
+    </details>`;
 
   const bodyEl = host.querySelector('[data-obs-body]');
   const protoEl = host.querySelector('[data-protocol]');
   const plotEl = host.querySelector('[data-plot-box]');
+  const plotCtrlEl = host.querySelector('[data-plot-ctrl]');
+  const countEl = host.querySelector('[data-log-count]');
+  const liveEqEl = host.querySelector('[data-log-live-eq]');
+  const autoBox = host.querySelector('[data-log-auto]');
+
   const plotCols = lab.defaultPlot || [0, cols.length - 1];
+  let plotX = plotCols[0] ?? 0;
+  let plotY = plotCols[1] ?? Math.max(0, cols.length - 1);
+  let fitType = 'linear';
+
+  const renderPlotControls = () => {
+    const opts = cols.map((c, i) => `<option value="${i}">${esc(c)}</option>`).join('');
+    plotCtrlEl.innerHTML = `
+      <span>X:</span><select data-px aria-label="Plot X column">${opts}</select>
+      <span>Y:</span><select data-py aria-label="Plot Y column">${opts}</select>
+      <span>Fit:</span>
+      <select data-pfit aria-label="Regression fit model">
+        <option value="linear">Linear</option>
+        <option value="quadratic">Quadratic</option>
+        <option value="power">Power Law</option>
+        <option value="exponential">Exponential</option>
+      </select>`;
+    const sx = plotCtrlEl.querySelector('[data-px]');
+    const sy = plotCtrlEl.querySelector('[data-py]');
+    const sf = plotCtrlEl.querySelector('[data-pfit]');
+    if (sx) sx.value = String(plotX);
+    if (sy) sy.value = String(plotY);
+    if (sf) sf.value = fitType;
+    sx?.addEventListener('change', (e) => { plotX = Number(e.target.value); renderTableAndPlot(); });
+    sy?.addEventListener('change', (e) => { plotY = Number(e.target.value); renderTableAndPlot(); });
+    sf?.addEventListener('change', (e) => { fitType = e.target.value; renderTableAndPlot(); });
+  };
 
   const renderProtocol = () => {
     const checks = acad.protocol || [];
     if (!checks.length) { protoEl.hidden = true; return; }
     const doneCount = checks.filter((p) => { try { return p.check(rows); } catch { return false; } }).length;
     protoEl.innerHTML = `
-      <div class="lb-proto-top"><b>Standards &amp; Protocol Tracker</b><span>${doneCount} / ${checks.length} complete</span></div>
+      <div class="lb-proto-top"><b>Experimental Protocol Checks</b><span>${doneCount} / ${checks.length} complete</span></div>
       <div class="lb-proto-list">
         ${checks.map((p) => {
           let ok = false;
@@ -260,42 +523,71 @@ export function mountDataLogger({ host, lab }) {
   };
 
   const renderTableAndPlot = () => {
+    if (countEl) countEl.textContent = `${rows.length} ${rows.length === 1 ? 'trial' : 'trials'} logged`;
     if (!rows.length) {
-      bodyEl.innerHTML = `<tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls on the bench and click <b>+ Record Reading</b> to log your first trial.</td></tr>`;
-      plotEl.innerHTML = `<div class="lb-plot-empty">Log ≥ 2 readings to generate the live graph and regression fit.</div>`;
+      bodyEl.innerHTML = `<tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls on the bench and click <b>+ Log Trial</b> to record your first run.</td></tr>`;
+      plotEl.innerHTML = `<div class="lb-plot-empty">Log ≥ 2 trials to generate the live scatter plot and regression fit.</div>`;
     } else {
       bodyEl.innerHTML = rows.map((r, idx) => `<tr><td>${idx + 1}</td>${r.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('');
       if (rows.length >= 2) {
-        const numericCols = cols.map((_, ci) => ci).filter((ci) => rows.some((r) => Number.isFinite(parseFloat(String(r[ci]).replace(/[^0-9eE.+-]/g, '')))));
-        const xi = numericCols.includes(plotCols[0]) ? plotCols[0] : (numericCols[0] ?? 0);
-        const yi = numericCols.includes(plotCols[1]) ? plotCols[1] : (numericCols[numericCols.length - 1] ?? 1);
-        plotEl.innerHTML = renderScatterPlot(rows, cols, xi, yi, 'linear', 'none', 'none');
+        plotEl.innerHTML = renderScatterPlot(cols, rows, plotX, plotY, fitType);
       } else {
-        plotEl.innerHTML = `<div class="lb-plot-empty">Log 1 more reading to plot ${esc(cols[plotCols[1]] || 'output')} vs. ${esc(cols[plotCols[0]] || 'input')}.</div>`;
+        plotEl.innerHTML = `<div class="lb-plot-empty">Log 1 more trial to plot ${esc(cols[plotY] || 'output')} vs. ${esc(cols[plotX] || 'input')}.</div>`;
       }
     }
     renderProtocol();
   };
 
-  const recordCurrent = () => {
-    const exported = lab.exportRows ? lab.exportRows() : [];
-    const sample = exported[1] || [];
+  const buildRow = () => {
+    if (Array.isArray(latestSnap) && latestSnap.length) {
+      return cols.map((_, i) => String(latestSnap[i] ?? '—'));
+    }
     const stats = [...document.querySelectorAll('.lb-readouts .lb-stat b')].map((b) => b.textContent.trim());
     const ctrlVals = [...document.querySelectorAll('.lb-controls output, .lb-controls select, .lb-controls .lb-seg button.is-on')].map((el) => el.value || el.textContent.trim());
-    const row = cols.map((_, i) => stats[i] || ctrlVals[i] || sample[i] || '—');
+    return cols.map((_, i) => stats[i] || ctrlVals[i] || '—');
+  };
+
+  const recordCurrent = ({ dedupe = false } = {}) => {
+    const row = buildRow();
+    if (dedupe && rows.length) {
+      const prev = rows[rows.length - 1];
+      if (prev.length === row.length && prev.every((v, idx) => v === row[idx])) return;
+    }
     rows.push(row);
-    playLabSound('record');
+    if (!dedupe) playLabSound('record');
     renderTableAndPlot();
   };
 
-  host.querySelector('[data-log-add]').addEventListener('click', recordCurrent);
+  autoBox?.addEventListener('change', (e) => { autoLogEnabled = e.target.checked; });
+  host.querySelector('[data-log-add]').addEventListener('click', () => recordCurrent({ dedupe: false }));
   host.querySelector('[data-log-clear]').addEventListener('click', () => {
     rows.length = 0;
     playLabSound('click');
     renderTableAndPlot();
   });
+  host.querySelector('[data-log-csv]').addEventListener('click', () => {
+    playLabSound('record');
+    const dataRows = rows.length ? [cols, ...rows] : (lab.exportRows ? lab.exportRows() : [cols]);
+    downloadCsv?.(`lunar-readings-${lab.id}.csv`, dataRows);
+  });
 
+  renderPlotControls();
   renderTableAndPlot();
+
+  return {
+    setSnap(arr) {
+      if (Array.isArray(arr)) latestSnap = arr;
+    },
+    setEquation(txt) {
+      if (liveEqEl && txt) liveEqEl.textContent = txt;
+    },
+    autoLog() {
+      if (autoLogEnabled) recordCurrent({ dedupe: true });
+    },
+    getRows() {
+      return rows;
+    },
+  };
 }
 
 // =============================================================================
@@ -326,18 +618,20 @@ export function renderMetadataBlock({ host, lab, onNavigate }) {
         <p>${esc(m.whoFor || t.standards || '')}</p>
       </section>
       <section class="lb-meta-card is-guide-cta">
-        <small>04 · Companions</small>
-        <h4>Written Guides</h4>
-        <p>Need an intuitive walkthrough or a formal exam-ready manual with worked tables and viva Q&amp;As?</p>
+        <small>04 · Study &amp; Guides</small>
+        <h4>Companions &amp; Study Loop</h4>
+        <p>Switch tabs above or jump right to an illustrated primer, formal manual, quiz check, or flip flashcards.</p>
         <div class="lb-meta-btns">
-          <button type="button" class="lb-btn" data-open-read>Easy Read Primer →</button>
-          <button type="button" class="lb-btn is-primary" data-open-guide>Full Practical Guide →</button>
+          <button type="button" class="lb-btn" data-open-read>Easy Read →</button>
+          <button type="button" class="lb-btn" data-open-guide>Practical Guide →</button>
+          <button type="button" class="lb-btn is-primary" data-open-quiz>Quiz →</button>
         </div>
       </section>
     </div>`;
 
   host.querySelector('[data-open-read]').addEventListener('click', () => { playLabSound('click'); onNavigate('read'); });
   host.querySelector('[data-open-guide]').addEventListener('click', () => { playLabSound('click'); onNavigate('guide'); });
+  host.querySelector('[data-open-quiz]').addEventListener('click', () => { playLabSound('click'); onNavigate('quiz'); });
 }
 
 // =============================================================================
@@ -377,7 +671,7 @@ export function renderEasyRead({ container, lab, onNavigate }) {
           <h1>${esc(lab.title)}</h1>
           <p class="er-hook">${esc(er.hook)}</p>
           <div class="er-hero-acts">
-            <button type="button" class="lb-btn is-primary" data-go-lab>Do it in the 3D lab →</button>
+            <button type="button" class="lb-btn is-primary" data-go-lab>Open in Interactive Lab →</button>
             <button type="button" class="lb-btn" data-scroll-steps>Read the steps ↓</button>
           </div>
         </section>
@@ -478,8 +772,9 @@ export function renderEasyRead({ container, lab, onNavigate }) {
               </details>`).join('')}
           </div>
           <div class="er-footer-cta">
-            <button type="button" class="lb-btn is-primary" data-go-lab>Open the 3D Lab →</button>
-            <button type="button" class="lb-btn" data-go-guide>Read the Formal Practical Guide →</button>
+            <button type="button" class="lb-btn is-primary" data-go-lab>Open the Lab Bench →</button>
+            <button type="button" class="lb-btn" data-go-quiz>Take Concept Quiz →</button>
+            <button type="button" class="lb-btn" data-go-guide>Practical Guide →</button>
           </div>
           <ul class="lb-cites">${lab.citations.map((ct) => `<li>${ct}</li>`).join('')}</ul>
         </section>
@@ -488,6 +783,7 @@ export function renderEasyRead({ container, lab, onNavigate }) {
 
   container.querySelectorAll('[data-go-lab]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onNavigate('lab'); }));
   container.querySelectorAll('[data-go-guide]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onNavigate('guide'); }));
+  container.querySelectorAll('[data-go-quiz]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onNavigate('quiz'); }));
   container.querySelector('[data-scroll-steps]')?.addEventListener('click', () => {
     document.getElementById('erSteps')?.scrollIntoView({ behavior: 'smooth' });
   });
@@ -523,13 +819,14 @@ export function renderPracticalGuide({ container, lab, onNavigate }) {
     <div class="pg-wrap">
       <div class="pg-head">
         <div>
-          <span class="er-badge">Layer 4 · Formal Practical &amp; Reference Manual</span>
+          <span class="er-badge">Practical &amp; Reference Manual</span>
           <h1>${esc(lab.title)}</h1>
           <p>${esc(c.meta?.aimFormal || lab.sub)}</p>
         </div>
         <div class="pg-head-acts">
           <button type="button" class="lb-btn" data-go-read>Easy Read Primer</button>
-          <button type="button" class="lb-btn is-primary" data-go-lab>Launch 3D Lab →</button>
+          <button type="button" class="lb-btn" data-go-quiz>Quiz →</button>
+          <button type="button" class="lb-btn is-primary" data-go-lab>Open Lab Bench →</button>
         </div>
       </div>
 
@@ -599,4 +896,5 @@ export function renderPracticalGuide({ container, lab, onNavigate }) {
 
   container.querySelector('[data-go-lab]')?.addEventListener('click', () => { playLabSound('click'); onNavigate('lab'); });
   container.querySelector('[data-go-read]')?.addEventListener('click', () => { playLabSound('click'); onNavigate('read'); });
+  container.querySelector('[data-go-quiz]')?.addEventListener('click', () => { playLabSound('click'); onNavigate('quiz'); });
 }

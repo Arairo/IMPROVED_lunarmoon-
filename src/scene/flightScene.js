@@ -513,13 +513,23 @@ export function createFlightScene(canvas, { onHint } = {}) {
         scheduleRender();
       } else if (preset === 'front') {
         this.resetView();
+      } else if (preset === 'iso') {
+        follow = false;
+        yaw = 0.65;
+        pitch = 0.52;
+        render();
+      } else if (preset === 'side') {
+        follow = false;
+        yaw = Math.PI / 2;
+        pitch = 0.08;
+        render();
       } else if (preset === 'back') {
         follow = false;
         yaw += Math.PI;
         render();
-      } else if (preset === 'above') {
+      } else if (preset === 'above' || preset === 'top') {
         follow = false;
-        pitch = 1.35;
+        pitch = 1.38;
         render();
       }
     },

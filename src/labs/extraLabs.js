@@ -1,6 +1,7 @@
 import { icon } from '../experience/icons.js';
 import { clamp } from '../core/constants.js';
 import { SOLAR_CONSTANT_W_M2 } from '../core/power.js';
+import { getLabSpeed } from './layers.js';
 import { hasWebGL } from '../ui/webgl.js';
 import { createGravity3D, createRover3D, createCrater3D, createTides3D } from './lab3d.js';
 import { createThermal3D, createEclipse3D, createIsru3D } from './extra3d.js';
@@ -216,8 +217,9 @@ export function labGravity() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.35);
+        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.35 * getLabSpeed());
         update();
+        if (s.u >= 1) ctx.autoLogTrial?.();
         raf = requestAnimationFrame(step);
       };
       const stopPlay = () => { s.playing = false; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('play', 14)} <span>Play Launch</span>`; };
@@ -450,7 +452,7 @@ export function labThermal() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.dayOffset = (s.dayOffset + dt * 3.5) % 29.5;
+        s.dayOffset = (s.dayOffset + dt * 3.5 * getLabSpeed()) % 29.5;
         update();
         raf = requestAnimationFrame(step);
       };
@@ -644,7 +646,7 @@ export function labEclipse() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.22);
+        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.22 * getLabSpeed());
         update();
         raf = requestAnimationFrame(step);
       };
@@ -737,6 +739,8 @@ export function labRover() {
       'Apollo LRV mass, motor power (~745 W total), & ~20° slope limit — <a href="https://www.nasa.gov/history/alsj/lrvhand.html" target="_blank" rel="noopener">NASA Apollo Lunar Roving Vehicle Handbook</a>.',
       'Lunar regolith friction & rolling resistance — Bekker / NASA SP-289.',
     ],
+    notebookCols: ['Regolith', 'Slope (°)', 'Speed (m/s)', 'Mass (kg)', 'Power (W)', 'Status'],
+    defaultPlot: [1, 4],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     onChallengeSwitch: () => {
       cancelAnimationFrame(raf);
@@ -975,6 +979,7 @@ export function labRover() {
           </g>`;
         }
 
+        ctx.setSnap?.([soil.label, `${s.slopeDeg}`, s.speedMs.toFixed(2), `${s.massKg}`, `${Math.round(pReq)}`, status]);
         ctx.setEquation?.(`F_req = ${Math.round(fReq)} N (max grip ${Math.round(fMax)} N) | P_req = ${Math.round(pReq)} W (cap ${s.motorW} W)`);
         ctx.setMetrics?.({
           soil: s.soil,
@@ -1016,6 +1021,7 @@ export function labRover() {
         }
         playBtn.innerHTML = `${icon('play', 14)} <span>Drive Slope</span>`;
         update();
+        ctx.autoLogTrial?.();
       };
 
       let last = 0;
@@ -1025,7 +1031,7 @@ export function labRover() {
         last = ts;
         const p = physics();
         const target = p.slipping ? 0.35 : p.stalled ? 0.36 : 1.0;
-        const rate = p.stalled ? 0.42 : 0.72;
+        const rate = (p.stalled ? 0.42 : 0.72) * getLabSpeed();
         s.u = Math.min(target, s.u + dt * rate);
         if (s.u >= target) {
           finishRun();
@@ -1332,8 +1338,9 @@ export function labCrater() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.35);
+        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.35 * getLabSpeed());
         update();
+        if (s.u >= 1) ctx.autoLogTrial?.();
         raf = requestAnimationFrame(step);
       };
       const stopPlay = () => { s.playing = false; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('play', 14)} <span>Play Impact</span>`; };
@@ -1514,7 +1521,7 @@ export function labTides() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.dayOffset = (s.dayOffset + dt * 3.0) % 29.5;
+        s.dayOffset = (s.dayOffset + dt * 3.0 * getLabSpeed()) % 29.5;
         update();
         raf = requestAnimationFrame(step);
       };
@@ -1737,8 +1744,9 @@ export function labIsru() {
         if (!s.playing || !stage.isConnected) return;
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;
         last = ts;
-        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.25);
+        s.u = s.u >= 1 ? 0 : Math.min(1, s.u + dt * 0.25 * getLabSpeed());
         update();
+        if (s.u >= 1) ctx.autoLogTrial?.();
         raf = requestAnimationFrame(step);
       };
       const stopPlay = () => { s.playing = false; last = 0; cancelAnimationFrame(raf); playBtn.innerHTML = `${icon('play', 14)} <span>Run Plant</span>`; };
