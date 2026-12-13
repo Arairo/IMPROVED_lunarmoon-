@@ -5,7 +5,7 @@
 // Engine: src/core/route.js (where to drive) and src/core/drive.js (when to drive).
 
 import { VEHICLES, planRoute, COST } from '../core/route.js';
-import { routeCheckpoints, departureStudy, isSafe, CHECKPOINT_M, STEP_MIN, SUN_NEEDED } from '../core/drive.js';
+import { routeCheckpoints, departureStudy, isSafe, DRIVE_LIMITS, CHECKPOINT_M, STEP_MIN, SUN_NEEDED } from '../core/drive.js';
 import { runSliced } from '../core/planning.js';
 import { getSharedTerrain, ensureHiresTile } from '../core/horizon.js';
 import { destination, toSouthPolar, fromSouthPolar } from '../core/geo.js';
@@ -99,7 +99,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
   // ---- Helpers ----------------------------------------------------------------------
   const isPolar = () => app.site && app.site.lat <= DRIVE_LAT;
   const vehicle = () => VEHICLES[st.vehicle];
-  const status = (t) => { $('[data-status]').textContent = t || ''; };
+  const status = (t) => { const el = $('[data-status]'); el.textContent = t || ''; if (t && !t.startsWith('Click the map or press Set') && !t.startsWith('Driving needs')) delete el.dataset.hint; };
   const goalWords = () => {
     if (!st.goal) return 'Click the map to set a destination, or:';
     const a = toSouthPolar(app.site.lat, app.site.lon), b = toSouthPolar(st.goal.lat, st.goal.lon);
@@ -124,7 +124,20 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     if (![...$('[data-leave]').options].some((o) => o.value === String(st.offsetH))) {
       const o = document.createElement('option'); o.value = String(st.offsetH); o.textContent = `${dur(st.offsetH)} after touchdown`; $('[data-leave]').appendChild(o); $('[data-leave]').value = String(st.offsetH);
     }
-    $('[data-plan]').disabled = !st.goal || st.busy || !isPolar();
+    // A disabled button is silent, so say why in the status line next to it (the busy
+    // steps write their own progress text, so leave those alone).
+    // Only truly disabled while planning. With no destination (or off the pole) the button
+    // stays pressable so that pressing it can explain itself, and is marked aria-disabled.
+    const planBtn = $('[data-plan]');
+    const blocked = !st.goal || !isPolar();
+    planBtn.disabled = st.busy;
+    planBtn.classList.toggle('is-blocked', blocked && !st.busy);
+    const why = st.busy ? '' : !isPolar() ? 'Driving needs the 20 m south-pole terrain: pick a south-polar site in step 1.' : !st.goal ? 'Click the map or press Set first to choose a destination.' : '';
+    const statusEl = $('[data-status]');
+    if (why) { status(why); statusEl.dataset.hint = '1'; }
+    else if (statusEl.dataset.hint) { status(''); delete statusEl.dataset.hint; }
+    planBtn.setAttribute('aria-disabled', planBtn.disabled || blocked ? 'true' : 'false');
+    if (why) planBtn.title = why; else planBtn.removeAttribute('title');
     pane.querySelectorAll('[data-z]').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.z) === st.half));
     hint.innerHTML = !isPolar()
       ? 'Drive planning works near the south pole, where NASA’s 20 m terrain is loaded (within about 160 km of the pole). Pick a south-polar site in step 1.'
@@ -280,9 +293,15 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     }
   }
 
+  /** How long the simulation actually followed this drive, against the limit. */
+  function followedFor(sim) {
+    const days = (sim.track[sim.track.length - 1].t - sim.departMs) / DAY;
+    return days >= DRIVE_LIMITS.simDays - 0.5 ? `Followed for the full ${DRIVE_LIMITS.simDays}-day limit` : `Followed for ${days.toFixed(1)} days`;
+  }
+
   function verdictOf(r) {
     const { sim, study, vehicle: v } = r;
-    if (!sim.arrived) return { tone: 'red', mark: '✕', head: 'Does not get there', text: `In ${Math.round((sim.track[sim.track.length - 1].t - sim.departMs) / DAY)} days it covers ${km(sim.distanceM)} of ${km(r.route.lengthM)}: ${sim.drivingH < 0.5 ? 'the start never has ' + (v.needEarth ? 'sunlight and Earth together' : 'sunlight') + ' then' : 'it keeps waiting for ' + (v.needEarth ? 'sunlight and Earth' : 'sunlight')}.` };
+    if (!sim.arrived) return { tone: 'red', mark: '✕', head: 'Does not get there', text: `${followedFor(sim)} (see “Why ${DRIVE_LIMITS.searchDays} and ${DRIVE_LIMITS.simDays} days?” below), it covered only ${km(sim.distanceM)} of ${km(r.route.lengthM)}. ${sim.drivingH < 0.5 ? 'The start never has ' + (v.needEarth ? 'sunlight and Earth together' : 'sunlight') + ' then' : 'It keeps waiting for ' + (v.needEarth ? 'sunlight and Earth' : 'sunlight')}.` };
     const dark = sim.stops.find((x) => x.tooLongDark);
     if (dark) return { tone: 'red', mark: '✕', head: 'Too long in the dark', text: `A stop ${km(dark.distM)} along waits ${dur(dark.darkHours)} without sunlight; this vehicle is planned for at most ${v.maxDarkH} h in the dark.` };
     const shaky = study.sens.filter((x) => !isSafe(x.sim)).length;
@@ -299,9 +318,11 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     const sens = study.sens.map((x) => `<tr class="${x.offsetH === 0 ? 'is-now' : ''}"><td>${x.offsetH === 0 ? 'As planned' : `${x.offsetH > 0 ? '+' : '−'}${Math.abs(x.offsetH)} h`}</td><td>${x.sim.arrived ? dur(x.sim.totalH) : '—'}</td><td>${x.sim.arrived ? dur(x.sim.longestDarkH) : '—'}</td><td>${isSafe(x.sim) ? '<span class="dv-ok">safe</span>' : '<span class="dv-bad">no</span>'}</td></tr>`).join('');
     const best = study.best;
     const bestTxt = best
-      ? (best.offsetH === 0 ? '<p class="f-note">Leaving as planned is already the fastest safe start in the next 30 days.</p>'
-        : `<p class="f-note"><b>Fastest safe start in the next 30 days:</b> leave ${when(r.departMs + best.offsetH * HOUR)}, arrive in ${dur(best.sim.totalH)}. <button type="button" class="f-linkbtn" data-best>Leave then</button></p>`)
-      : '<p class="f-note"><b>No safe start in the next 30 days</b> with these rules. Try another destination or vehicle.</p>';
+      ? (best.offsetH === 0 ? `<p class="f-note">Leaving as planned is already the fastest safe start among the departures tried over the next ${DRIVE_LIMITS.searchDays} days.</p>`
+        : `<p class="f-note"><b>Fastest safe start in the next ${DRIVE_LIMITS.searchDays} days:</b> leave ${when(r.departMs + best.offsetH * HOUR)}, arrive in ${dur(best.sim.totalH)}. <button type="button" class="f-linkbtn" data-best>Leave then</button></p>`)
+      : `<p class="f-note"><b>Tried every departure in the next ${DRIVE_LIMITS.searchDays} days: none is safe</b> with these rules. Try another destination or vehicle.</p>`;
+    // The two numbers answer different questions; say so once, next to both of them.
+    const windowsTxt = `<p class="f-note dv-windows"><b>Why ${DRIVE_LIMITS.searchDays} and ${DRIVE_LIMITS.simDays} days?</b> Departures are tried every ${DRIVE_LIMITS.everyH} h over the next ${DRIVE_LIMITS.searchDays} days. That is one lunar day, so every kind of lighting at the start is tried once. Each of those drives is then followed for up to ${DRIVE_LIMITS.simDays} days, so one that must wait out a two-week lunar night still has time to arrive.</p>`;
     const stops = sim.stops.slice(0, 6).map((s, i) => `<li class="${s.tooLongDark ? 'is-bad' : ''}"><b>Stop ${i + 1}</b> · ${km(s.distM)} along · waits ${dur(s.hours)} (${s.reason})${s.darkHours > 0 ? `, ${dur(s.darkHours)} dark` : ''}</li>`).join('');
     resultEl.innerHTML = `
       <div class="f-v ${vd.tone}"><span class="f-light">${vd.mark}</span><div><b>${vd.head}</b><small>${esc(vd.text)}</small></div></div>
@@ -317,7 +338,7 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
       ${driveTimelineChart(sim, v)}
       ${stops ? `<div class="f-card dv-stops"><b>Stops</b><ul>${stops}</ul>${sim.stops.length > 6 ? `<p class="f-note">and ${sim.stops.length - 6} more</p>` : ''}</div>` : ''}
       <div class="f-card"><b>If you leave earlier or later</b>
-        <table class="dv-sens"><thead><tr><th>Leave</th><th>Takes</th><th>Longest dark</th><th>Safe</th></tr></thead><tbody>${sens}</tbody></table>${bestTxt}</div>
+        <table class="dv-sens"><thead><tr><th>Leave</th><th>Takes</th><th>Longest dark</th><th>Safe</th></tr></thead><tbody>${sens}</tbody></table>${bestTxt}${windowsTxt}</div>
       <details class="f-more"><summary>How this is worked out, and its limits</summary>
         <p class="f-note">The route is the cheapest way across NASA’s LOLA terrain (${route.cellM} m grid, ${route.finestM} m data), never steeper than ${v.maxSlopeDeg}° along the way or across the ground. Steeper ground costs more (weight ${COST.slope}) and so does climbing (${COST.climb} m of flat driving per metre up); these weights are our choice, as no published lunar values exist. Then the drive is played forward in ${STEP_MIN}-minute steps: it moves only with at least ${Math.round(SUN_NEEDED * 100)}% of the Sun’s disk above the real skyline${v.needEarth ? ' and Earth’s centre in view' : ''}, checked at points every ${CHECKPOINT_M} m with the full LOLA skyline. ${esc(v.note)}</p>
         <p class="f-note"><b>Limits:</b> 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive. Earth in view is geometry, not a radio link.</p></details>`;
@@ -427,7 +448,19 @@ export function mountDrive({ app, viewTabs, switchSubView, openStep, getGlobe })
     setGoal(destination(app.site.lat, app.site.lon, azLocal, dkm * 1000));
   });
   $('[data-leave]').addEventListener('change', (e) => { st.offsetH = Number(e.target.value); if (st.result) retime(); });
-  $('[data-plan]').addEventListener('click', () => plan());
+  $('[data-plan]').addEventListener('click', () => {
+    const btn = $('[data-plan]');
+    if (btn.getAttribute('aria-disabled') === 'true' && !btn.disabled) {
+      // Pressed with nothing to plan: say what is missing, and flash the message.
+      const el = $('[data-status]');
+      status(isPolar() ? 'Set a destination first: click the map or press Set.' : 'Driving needs the 20 m south-pole terrain: pick a south-polar site in step 1.');
+      el.dataset.hint = '1';
+      el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+      if (isPolar()) $('[data-qset]')?.focus();
+      return;
+    }
+    plan();
+  });
   pane.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => { st.half = Number(b.dataset.z); ensureArea(); renderControls(); }));
 
   // ---- Opening the step: from the Moon down to the map ---------------------------------

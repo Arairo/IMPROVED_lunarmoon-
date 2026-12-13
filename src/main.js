@@ -325,6 +325,8 @@ export function switchMode(mode) {
     b.className = active
       ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm'
       : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+    // The pair is a toggle: the selected one says so to screen readers and is styled as selected.
+    b.setAttribute('aria-pressed', String(active));
   };
   setBtn('modeExplorerBtn', mode === 'explorer');
   setBtn('modeCompareBtn', mode === 'compare');

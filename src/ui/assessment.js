@@ -1,5 +1,5 @@
 // Results / Assessment panel rendering site metrics, LOLA skyline, power, and DTE margin.
-import { clamp, deg, esc, fmtDuration, fmtHours, fmtLatLon, fmtUtc, pct } from './format.js';
+import { clamp, deg, esc, fmtDuration, fmtHours, fmtLatLon, fmtUtc, pct, timeLabel } from './format.js';
 import { drawSkyPlot } from './skyplot.js';
 import { epochStatus } from '../core/ephemeris.js';
 import { screenNow } from '../core/analysis.js';
@@ -53,9 +53,9 @@ export function renderAssessmentPanel(container, app, callbacks = {}) {
   }
 
   const overallStatus = {
-    green: { cls: 'bg-emerald-50 border-emerald-300 text-emerald-900', dot: 'bg-emerald-600', label: 'Now · GO: power and radio both work', desc: 'Solar array exceeds spacecraft load and direct-to-Earth radio link closes.' },
-    red: { cls: 'bg-red-50 border-red-300 text-red-900', dot: 'bg-red-600', label: !(now.sun.fraction > 0) && !now.earth.los ? 'Now · NO GO: no sunlight and no radio' : !(now.sun.fraction > 0) ? 'Now · NO GO: no sunlight' : 'Now · NO GO: Earth hidden, no direct radio', desc: !(now.sun.fraction > 0) ? 'The Sun is behind the local terrain; running on battery.' : (now.commsReasons[0] || 'Earth is blocked by terrain.') },
-    amber: { cls: 'bg-amber-50 border-amber-300 text-amber-900', dot: 'bg-amber-600', label: 'Now · GO WITH CARE: one of the two is limited', desc: now.powerStatus !== 'go' ? 'Solar power is below continuous load; running on battery.' : (now.commsReasons[0] || 'Earth link is degraded.') },
+    green: { cls: 'bg-emerald-50 border-emerald-300 text-emerald-900', dot: 'bg-emerald-600', label: `${timeLabel(now.ms)} · GO: power and radio both work`, desc: 'Solar array exceeds spacecraft load and direct-to-Earth radio link closes.' },
+    red: { cls: 'bg-red-50 border-red-300 text-red-900', dot: 'bg-red-600', label: `${timeLabel(now.ms)} · ` + (!(now.sun.fraction > 0) && !now.earth.los ? 'NO GO: no sunlight and no radio' : !(now.sun.fraction > 0) ? 'NO GO: no sunlight' : 'NO GO: Earth hidden, no direct radio'), desc: !(now.sun.fraction > 0) ? 'The Sun is behind the local terrain; running on battery.' : (now.commsReasons[0] || 'Earth is blocked by terrain.') },
+    amber: { cls: 'bg-amber-50 border-amber-300 text-amber-900', dot: 'bg-amber-600', label: `${timeLabel(now.ms)} · GO WITH CARE: one of the two is limited`, desc: now.powerStatus !== 'go' ? 'Solar power is below continuous load; running on battery.' : (now.commsReasons[0] || 'Earth link is degraded.') },
   }[screenNow(now)];
 
   const glossBtn = (k) => `<button type="button" data-gloss="${k}" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 border border-slate-300 text-[10px] font-bold ml-1" title="Definition">?</button>`;

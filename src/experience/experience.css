@@ -817,9 +817,12 @@ body:not([data-mode='pro']) #xp-lumi { display: none; }
 .xp-cal .c-week span { text-align: center; font: 600 10px var(--xp-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--xp-ink-3); padding-bottom: 2px; }
 .xp-cal .c-day { position: relative; aspect-ratio: 1 / 1; min-height: 34px; border: 0; border-radius: 10px; padding: 4px 3px 5px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; cursor: pointer; font: 600 12.5px var(--xp-font); font-variant-numeric: tabular-nums; color: var(--xp-ink); transition: transform 0.25s var(--xp-spring), box-shadow 0.2s; }
 .xp-cal .c-day:hover { transform: scale(1.09); z-index: 1; box-shadow: var(--xp-shadow-sm); }
-.xp-cal .c-day.green { background: color-mix(in srgb, var(--xp-ok) 40%, transparent); }
-.xp-cal .c-day.amber { background: color-mix(in srgb, var(--xp-warn) 16%, transparent); }
-.xp-cal .c-day.red { background: color-mix(in srgb, var(--xp-bad) 12%, transparent); color: var(--xp-ink-3); }
+/* One fill per state, shared by the day cells and the legend swatches so they always match. */
+.xp-cal { --cal-green: color-mix(in srgb, var(--xp-ok) 40%, transparent); --cal-amber: color-mix(in srgb, var(--xp-warn) 32%, transparent); --cal-power: color-mix(in srgb, #6f8fc4 24%, transparent); --cal-red: color-mix(in srgb, var(--xp-bad) 14%, transparent); }
+.xp-cal .c-day.green { background: var(--cal-green); }
+.xp-cal .c-day.amber { background: var(--cal-amber); }
+.xp-cal .c-day.power { background: var(--cal-power); outline: 1.5px dashed color-mix(in srgb, #6f8fc4 70%, transparent); outline-offset: -2px; }
+.xp-cal .c-day.red { background: var(--cal-red); color: var(--xp-ink-3); }
 .xp-cal .c-day.is-today .c-n { text-decoration: underline; text-underline-offset: 3px; }
 .xp-cal .c-day.is-sel { box-shadow: 0 0 0 2px var(--xp-accent), 0 4px 14px color-mix(in srgb, var(--xp-accent) 35%, transparent); }
 .xp-cal .c-bar { width: 78%; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--xp-ink) 10%, transparent); overflow: hidden; }
@@ -827,9 +830,11 @@ body:not([data-mode='pro']) #xp-lumi { display: none; }
 .xp-cal .c-day.amber .c-bar span { background: var(--xp-warn); }
 .xp-cal .c-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font: 500 11.5px var(--xp-font); color: var(--xp-ink-2); }
 .xp-cal .c-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.xp-cal .c-legend i.green { background: var(--xp-ok); }
-.xp-cal .c-legend i.amber { background: var(--xp-warn); }
-.xp-cal .c-legend i.red { background: color-mix(in srgb, var(--xp-bad) 55%, transparent); }
+.xp-cal .c-legend i { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xp-ink) 22%, transparent); }
+.xp-cal .c-legend i.green { background: var(--cal-green); }
+.xp-cal .c-legend i.amber { background: var(--cal-amber); }
+.xp-cal .c-legend i.power { background: var(--cal-power); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, #6f8fc4 70%, transparent); outline-offset: -1px; }
+.xp-cal .c-legend i.red { background: var(--cal-red); }
 .xp-cal .c-tip { margin: 8px 0 0; min-height: 17px; font: 500 12px/1.4 var(--xp-font); color: var(--xp-ink-2); }
 .xp-cal.is-compact .c-day { min-height: 30px; font-size: 12px; }
 .xp-flow .f-sub { display: block; font: 400 12px var(--xp-font); color: var(--xp-ink-3); margin-top: 2px; }
@@ -872,7 +877,7 @@ body:not([data-mode='pro']) #xp-lumi { display: none; }
 .xp-i { flex: none; }
 @media (max-width: 720px) {
   .xp-hide-sm { display: none; }
-  .xp-headtools .xp-chip[data-x='help'] { width: 34px; padding: 0; justify-content: center; }
+  .xp-headtools .xp-chip[data-x='help'], .xp-headtools .xp-chip[data-x='spacecraft'] { width: 34px; padding: 0; justify-content: center; }
   .xp-lumi-btn { height: 34px; }
   .xp-lumi-btn .lb-ava { width: 26px; height: 26px; }
 }
@@ -1902,3 +1907,41 @@ html[data-theme='light'] .dv-lvl.is-high { color: #1f8a3b; } html[data-theme='li
   .xp-drive .dv-legend .dv-l-extra { display: none; }
   .xp-drive .dv-bar:not([hidden]) ~ .dv-legend, .xp-drive .dv-legend:has(~ .dv-bar:not([hidden])) { display: none; }
 }
+
+/* Header labels that only fit on wide screens (icon-only below 1440px so the top bar never wraps). */
+@media (max-width: 1440px) { .xp-hide-md { display: none; } }
+/* The Spacecraft chip (icon only below 1440px) fits everywhere except a narrow band where the top bar is one row with no room to spare: measured 1253-1303px wide, so hide it from 1250 to 1310px. The same dialog opens from Settings and from "Edit spacecraft" in the Check step. */
+@media (min-width: 1250px) and (max-width: 1310px) { .xp-headtools [data-x='spacecraft'] { display: none; } }
+/* Where the top bar already wraps, the word "Spacecraft" fits beside the icon without adding a row
+   (measured: it adds one only at 880-939px and from 1311px), so show it there. */
+@media (min-width: 721px) and (max-width: 869px), (min-width: 945px) and (max-width: 1249px) {
+  .xp-headtools [data-x='spacecraft'] .xp-hide-md { display: inline; }
+}
+
+/* Drive: "Plan the drive" with no destination looks inactive but can still be pressed, to explain itself. */
+.xp-flow .f-primary.is-blocked { opacity: 0.55; cursor: not-allowed; }
+.xp-flow .f-primary.is-blocked:hover { transform: none; filter: none; }
+.dv-status.is-flash { animation: dv-flash 0.9s ease; }
+@keyframes dv-flash { 0%, 100% { color: inherit; } 30% { color: var(--xp-warn-ink, #9a5b00); } }
+@media (prefers-reduced-motion: reduce) { .dv-status.is-flash { animation: none; font-weight: 600; } }
+html[data-efficient] .dv-status.is-flash { animation: none; font-weight: 600; }
+
+/* Short screens (a landscape phone, a small laptop window): the header, step bar, compare tray, Back/Next and
+   the phone tabs left the step content a scroll window as small as 28-96 px, so the calendar and its legend
+   could not be reached. Up to 700 px tall, the whole rail scrolls as one and Back/Next stays pinned. */
+@media (max-height: 700px) {
+  #paneSite.xp-flow { overflow-y: auto; overscroll-behavior: contain; }
+  #paneSite.xp-flow > .f-body { flex: none; min-height: auto; overflow: visible; }
+  #paneSite.xp-flow > .f-nav { position: sticky; bottom: 0; z-index: 2; background: inherit; }
+}
+
+/* Workspace mode toggle (Mission Explorer | Compare): make the selected one obvious,
+   so pressing the one you are already in does not look like a broken button. */
+nav[aria-label="Workspace modes"] > button[aria-pressed="true"] {
+  /* !important: the dark theme forces .shadow-sm with !important (theme-pro.css). */
+  box-shadow: inset 0 0 0 1.5px var(--xp-accent), var(--xp-shadow-sm) !important;
+  color: var(--xp-ink) !important;
+  cursor: default;
+}
+nav[aria-label="Workspace modes"] > button[aria-pressed="false"] { opacity: .8; }
+nav[aria-label="Workspace modes"] > button[aria-pressed="false"]:hover { opacity: 1; }

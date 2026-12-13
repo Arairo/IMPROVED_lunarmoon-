@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { planRoute, VEHICLES, astar, sampleGrid, slopeGrid, stepCost } from '../src/core/route.js';
-import { simulateDrive, stateTable, departureStudy, pointAt, isSafe } from '../src/core/drive.js';
+import { simulateDrive, stateTable, departureStudy, pointAt, isSafe, DRIVE_LIMITS } from '../src/core/drive.js';
 import { toSouthPolar, fromSouthPolar, destination, enuBasis } from '../src/core/geo.js';
 import { createTerrain } from '../src/core/horizon.js';
 import { readGrid, readHiresTiles } from '../tools/lib/grids.mjs';
@@ -188,4 +188,16 @@ test('long drives: on the 40 m grid, no point of the route is steeper than the l
     checked++;
   }
   assert.ok(checked >= 2, `${checked} long routes checked`);
+});
+
+test('1.2: the drive tool names its two windows once (40-day simulation, 30-day departure search)', () => {
+  assert.deepEqual(DRIVE_LIMITS, { simDays: 40, searchDays: 30, everyH: 6 });
+  // The page explains the two numbers this way, so keep them true: the search covers one lunar
+  // day (29.53 days), and each drive is followed long enough to sit out a ~14.8-day lunar night.
+  assert.ok(DRIVE_LIMITS.searchDays >= 29.53, 'departure search covers a full lunar day');
+  assert.ok(DRIVE_LIMITS.simDays >= DRIVE_LIMITS.searchDays && DRIVE_LIMITS.simDays >= 29.53 / 2 + 14, 'each drive can wait out a lunar night');
+  const src = departureStudy.toString();
+  assert.match(src, /DRIVE_LIMITS\.searchDays/);
+  assert.match(src, /DRIVE_LIMITS\.simDays/);
+  assert.match(src, /DRIVE_LIMITS\.everyH/);
 });

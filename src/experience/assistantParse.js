@@ -111,6 +111,7 @@ const TERMS = [
   ['earthhidden', /(earth|sun) (is )?(hidden|blocked|not visible|gone)|can'?t see (the )?(earth|sun)/],
   ['earthfixed', /earth (barely|hardly) move|why (does|is) earth|earth stay/],
   ['farside', /far side|farside|dark side/],
+  ['window30', /\b30.?day|thirty.?day|why (a |one )?month\b|analysis window|why 30\b/],
   ['lunarday', /lunar (day|night)|how long (is )?(a )?(day|night)|lunar month|synodic|how long does the sun/],
   ['drivereach', /how far can (the |a |my |an )?(rover|viper|ltv|vehicle|astronauts?|crew|i drive|we drive)|(rover|drive|driving) (range|limit|reach)|reach ring/],
   ['drivesure', /how sure|confiden(ce|t)|wobble|trust (the|this) (route|drive|plan)/],
@@ -198,9 +199,14 @@ export function parseRequest(text, sites, nowMs = Date.now()) {
     return { type: 'bestDate', site: found[0] || null, from: findDate(text, nowMs), minDays: minDays || 3 };
   }
 
-  if (/\b(why|what is|what's|whats|what are|what does|explain|meaning|mean|define|how come|how (far|cold|hot|long|much|big|strong)|is there|are there|tell me about|does|do you know)\b/.test(t)) {
+  if (/\b(why|what is|what's|whats|what are|what does|explain|meaning|mean|define|how come|how (far|cold|hot|long|much|big|strong)|how (do|does|did|is|are)|what happens|is there|are there|tell me about|does|do you know)\b/.test(t)) {
     const term = TERMS.find(([, re]) => re.test(t));
     if (term) return { type: 'explain', term: term[0] };
+  }
+  // Short topic phrases with no question word ("lunar night", "libration") still get an explanation.
+  if (!found.length && t.split(/\s+/).length <= 6) {
+    const strong = TERMS.find(([n, re]) => ['libration', 'lunarday', 'window30', 'regolith', 'farside'].includes(n) && re.test(t));
+    if (strong) return { type: 'explain', term: strong[0] };
   }
   // These two come as statements as often as questions ("my laptop is laggy", "how sure is this").
   for (const k of ['efficient', 'drivesure']) if (TERMS.find(([n]) => n === k)[1].test(t)) return { type: 'explain', term: k };

@@ -5,7 +5,7 @@
 import { parseRequest } from './assistantParse.js';
 import { findNextWindow, nudgeSite, windowStats, describeChange } from '../core/planning.js';
 import { findNextTransition } from '../ui/assessment.js';
-import { fmtLatLon } from '../ui/format.js';
+import { fmtLatLon, isNearNow } from '../ui/format.js';
 import { lumiSvg } from './lumi.js';
 import { play } from './sound.js';
 import { screenNow } from '../core/analysis.js';
@@ -34,6 +34,7 @@ const EXPLAIN = {
   battery: 'When the Sun sets, the lander runs on its battery. The longest night in the window tells you how big the battery must be. Near the pole a ridge can stay lit for weeks while a crater a few kilometres away stays dark.',
   earthhidden: 'Earth (or the Sun) is hidden when it sits below the local skyline: the hills and crater rims around the site. Near the pole they hover just a few degrees above level, so even modest terrain can block them. Try a nearby ridge, or a few days later.',
   earthfixed: 'The Moon always shows the same face to Earth, so from any spot Earth hangs in nearly the same place in the sky. It only drifts a few degrees as the Moon wobbles (libration). On the far side, Earth never rises at all.',
+  window30: 'The planner looks at 30 days because one lunar day, from one sunrise to the next, lasts about 29.5 Earth days. So 30 days covers one full cycle of sunlight and night (and Earth rising and setting) at a site. You can change the window length in step 2.',
   lunarday: 'One lunar day, from one sunrise to the next, lasts about 29.5 Earth days. Most places get about two weeks of sunlight and then two weeks of night. Near the poles it’s different: the Sun skims round the horizon, so high ridges can stay lit for weeks while crater floors never see it.',
   distance: 'The Moon is about 384,400 km away on average. A radio signal takes about 1.3 seconds to get there, so every “hello?” to a lander has a round trip of roughly 2.6 seconds.',
   clps: 'CLPS (Commercial Lunar Payload Services) is NASA buying rides to the Moon for its experiments on landers built by companies. Intuitive Machines’ IM-1 and IM-2 and Firefly’s Blue Ghost Mission 1 are CLPS missions, and they’re all in the site list.',
@@ -44,7 +45,7 @@ const EXPLAIN = {
   crater: 'Craters are holes made by asteroids and comets hitting the Moon. With no weather to wear them down they last for billions of years, which is why the Moon is covered in them. Near the poles their rims cast very long shadows.',
   water: 'Yes! In 2009 NASA’s LCROSS crashed a rocket stage into Cabeus crater and saw water in the plume. More ice is thought to sit in permanently shadowed craters near the poles. Water means drinking water, oxygen and rocket fuel for future crews. (LCROSS and Cabeus are in the site list.)',
   verdict: 'The traffic lights are our own rules of thumb, not a NASA standard. <b>Power</b> is red if the Sun is down at touchdown, amber if it sets within a week or only part of it shows, green otherwise. <b>Earth contact</b> is red if Earth is hidden, amber if it sets within 3 days or is less than 2° above the hills, green otherwise. The overall light is the worse of the two.',
-  calendar: 'In step 2 each day is coloured for the site you picked, landing at the same time of day. <b>Green</b>: the Sun and Earth stay up together for at least 3 days. <b>Amber</b>: the Sun is up but Earth is hidden or sets sooner. <b>Red</b>: the Sun is down, so no solar power. The little bar shows how long Sun and Earth stay up together (full = 14+ days).',
+  calendar: 'In step 2 each day is coloured for the site you picked, landing at the same time of day. <b>Green</b>: the Sun is up and Earth is clear of the hills (at least 2° above them) for 3 days or more. <b>Amber</b>: the Sun is up and Earth is visible, but low or only for a shorter time. <b>Blue-grey, dashed</b>: the Sun is up but Earth is hidden, so power but no direct radio. <b>Red</b>: the Sun is down, so no solar power. The little bar shows how long Sun and Earth stay up together (full = 14+ days).',
   solarpower: '',
   earthrise: 'An Earthrise is Earth coming up over the Moon’s horizon, made famous by the Apollo 8 photo in 1968. From the surface Earth barely moves in the sky, so you only see it rise from places near the edge of the near side, where the Moon’s wobble lifts it over the hills. Say “show me the Earthrise” and I’ll point the camera at it.',
   modes: '<b>Beginner</b> is a calm walk with Lumi: one question at a time, with the “why” whenever you want it. <b>Professional</b> is the full planner: six steps from site to report (including planning a drive), the 3D Moon, the timeline, What if and the Compare Lab. You can switch any time under Settings.',
@@ -110,7 +111,8 @@ export function createAssistant(api) {
     const head = `At <b>${siteName()}</b>, ${when(app.timeMs)}:`;
     if (focus === 'power') return `${head}<br>${power}`;
     if (focus === 'earth') return `${head}<br>${earth}`;
-    const verdict = { green: 'GO right now ✅', amber: 'GO WITH CARE right now ⚠️', red: 'NO GO right now ⛔' }[screenNow(n)];
+    const when_ = isNearNow(app.timeMs) ? 'right now' : 'at that time';
+    const verdict = { green: `GO ${when_} ✅`, amber: `GO WITH CARE ${when_} ⚠️`, red: `NO GO ${when_} ⛔` }[screenNow(n)];
     return `${head} <b>${verdict}</b><br>${power}<br>${earth}`;
   }
   function summary30() {
@@ -143,10 +145,10 @@ export function createAssistant(api) {
         if (r.site && r.site.id !== app.site.id) selectSite(r.site, true);
         const from = r.from ?? app.windowStartMs;
         const res = findNextWindow(site, from, app.config, { minDays: r.minDays });
-        if (!res) return add('lumi', `I searched 12 months from ${day(from)} at <b>${esc(site.name)}</b>: there is no time with the Sun and Earth up together for ${r.minDays} day${r.minDays > 1 ? 's' : ''}. ${site.lat < -85 && site.group !== 'computed' ? 'Crater floors near the pole can stay dark for years; try a ridge.' : r.minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try a shorter stay or another site.'}`,
+        if (!res) return add('lumi', `I searched 12 months from ${day(from)} at <b>${esc(site.name)}</b>: there is no time with the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${r.minDays} day${r.minDays > 1 ? 's' : ''}. ${site.lat < -85 && site.group !== 'computed' ? 'Crater floors near the pole can stay dark for years; try a ridge.' : r.minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try a shorter stay or another site.'}`,
           [{ label: 'Show me the best spot instead', run: () => ask('best spot') }]);
         const lasts = ((res.endMs - res.ms) / DAY).toFixed(1);
-        return add('lumi', `Earliest landing at <b>${esc(site.name)}</b> from ${day(from)} with the Sun and Earth up together for ${r.minDays}+ days:<br><b>${when(res.ms)}</b>, lasting ${lasts} days.`,
+        return add('lumi', `Earliest landing at <b>${esc(site.name)}</b> on or after ${day(from)}: <b>${when(res.ms)}</b>.<br>From touchdown the Sun stays up and Earth stays at least ${app.config.comms.minClearanceDeg}° above the skyline for <b>${lasts} days</b> in a row (you asked for ${r.minDays}+). The Check step then looks at the next ${app.windowDays || 30} days from that landing.`,
           [{ label: 'Go there', run: () => { setTime(res.ms, true); add('lumi', `Done. ${statusText()}`); } },
            { label: 'See every launch day', run: () => { setTime(res.ms, true); actions.slipCompare?.(); add('lumi', 'Here’s every launch day for the next year on one chart. Tap a bar to compare it with your plan.'); } }]);
       }

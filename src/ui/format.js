@@ -5,6 +5,13 @@ export const pct = (f, d = 0) => `${(f * 100).toFixed(d)}%`;
 export const deg = (v, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}°`;
 export const fmtLatLon = (lat, lon, d = 2) => `${Math.abs(lat).toFixed(d)}°${lat < 0 ? 'S' : 'N'} ${Math.abs(lon).toFixed(d)}°${lon < 0 ? 'W' : 'E'}`;
 export const fmtUtc = (ms) => { const iso = new Date(ms).toISOString(); return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** '18 Nov 12:00 UTC' */
+export const fmtShortUtc = (ms) => { const d = new Date(ms); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
+/** True when `ms` is within half an hour of the real current time. */
+export const isNearNow = (ms, nowMs = Date.now()) => Math.abs(ms - nowMs) < 30 * 60000;
+/** 'Now' only when the evaluated time really is the present; otherwise the time itself ('At 18 Nov 12:00 UTC'). */
+export const timeLabel = (ms, nowMs = Date.now()) => (isNearNow(ms, nowMs) ? 'Now' : `At ${fmtShortUtc(ms)}`);
 export const fmtHours = (h) => (h >= 48 ? `${(h / 24).toFixed(1)} d` : `${h.toFixed(0)} h`);
 export const fmtDuration = (ms) => {
   if (!Number.isFinite(ms) || ms <= 0) return 'Over 30 days';

@@ -76,7 +76,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     <div class="f-card">
       <b>Not sure? Let the planner find one.</b>
       <div class="f-row f-find"><button type="button" class="f-primary" data-find>Find the next good date</button>
-      <label>Sun + Earth for <select data-min><option>1</option><option selected>3</option><option>7</option><option>14</option></select> days</label></div>
+      <label><span>Sun up and Earth ≥ <span data-minclr>2°</span> for</span> <select data-min aria-label="Minimum days with the Sun up and Earth clear of the skyline"><option>1</option><option selected>3</option><option>7</option><option>14</option></select> days</label></div>
       <p class="f-note" data-find-out aria-live="polite"></p>
     </div>
     <details class="f-more"><summary>Exact time and quick jumps</summary>
@@ -118,12 +118,12 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     const minDays = Number(s2.querySelector('[data-min]').value);
     const out = s2.querySelector('[data-find-out]');
     const res = findNextWindow(app.site, app.windowStartMs, app.config, { minDays });
-    if (!res) { out.textContent = `No time in the next 12 months has the Sun and Earth up together for ${minDays} days here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try another site in step 1.'}`; return; }
+    if (!res) { out.textContent = `No time in the next 12 months has the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${minDays} days here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). Try a shorter stay or another site.' : 'Try another site in step 1.'}`; return; }
     const lasts = ((res.endMs - res.ms) / DAY).toFixed(1);
-    if (res.ms - app.windowStartMs < 2 * 3600000) { out.textContent = `Good news: this date already works. The Sun and Earth stay up together for ${lasts} days.`; play('go'); return; }
+    if (res.ms - app.windowStartMs < 2 * 3600000) { out.textContent = `Good news: this date already works. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`; play('go'); return; }
     setTime(res.ms, true);
     cal.show(res.ms);
-    out.textContent = `Found: ${when(res.ms)}. The Sun and Earth stay up together for ${lasts} days.`;
+    out.textContent = `Found: ${when(res.ms)}. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`;
     play('go');
   });
 
@@ -292,6 +292,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     next.innerHTML = i === STEPS.length - 1 ? 'Start again' : `Next: ${STEPS[i + 1].title} ${icon('chevronRight', 16)}`;
     next.onclick = i === STEPS.length - 1 ? () => { visited.clear(); go(0); } : null;
     rail.querySelector('.f-body').scrollTop = 0;
+    rail.scrollTop = 0; // on short screens the whole rail is the scroller (see experience.css)
     keys.best = keys.date = keys.verdict = '';
     refresh(true);
     if (!quiet) play('tick');
@@ -321,8 +322,9 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     bestBox.querySelectorAll('[data-best]').forEach((b) => b.addEventListener('click', () => actions.selectSite(getBestSpots()[Number(b.dataset.best)].r.site)));
   }
   function renderDate() {
-    const k = `${app.windowStartMs}|${app.windowDays}`;
+    const k = `${app.windowStartMs}|${app.windowDays}|${app.config.comms.minClearanceDeg}`;
     if (k === keys.date) return;
+    s2.querySelector('[data-minclr]').textContent = `${app.config.comms.minClearanceDeg}°`;
     keys.date = k;
     s2.querySelector('[data-date]').textContent = when(app.windowStartMs);
     s2.querySelector('[data-local]').textContent = `Your local time: ${new Date(app.windowStartMs).toLocaleString()}`;
@@ -389,7 +391,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   function assumptionsLine() {
     const p = app.config.power, c = app.config.comms;
     const scen = matchScenario(p);
-    return `<p class="f-assume"><b>Assuming</b> ${esc((PANEL_MODES[p.mode]?.label || p.mode).toLowerCase())} solar array, ${p.areaM2} m² at ${Math.round(p.efficiency * 100)}%, a ${p.loadW} W load, battery ${Math.round((p.chargeEff ?? 0.95) * 100)}% efficient each way, ${app.config.mastHeightM} m mast; ${esc(RADIO_PRESETS[c.preset]?.label || c.preset)} at ${Math.round(c.dataRateBps / 1000)} kbps${scen !== 'custom' ? ` (${POWER_SCENARIOS[scen].label.toLowerCase()} example)` : ''}. <button type="button" class="f-linkbtn" data-assume>Change</button></p>`;
+    return `<p class="f-assume"><b>Assuming</b> ${esc((PANEL_MODES[p.mode]?.label || p.mode).toLowerCase())} solar array, ${p.areaM2} m² at ${Math.round(p.efficiency * 100)}%, a ${p.loadW} W load, battery ${Math.round((p.chargeEff ?? 0.95) * 100)}% efficient each way, ${app.config.mastHeightM} m mast; ${esc(RADIO_PRESETS[c.preset]?.label || c.preset)} at ${Math.round(c.dataRateBps / 1000)} kbps${scen !== 'custom' ? ` (${POWER_SCENARIOS[scen].label.toLowerCase()} example)` : ''}. <button type="button" class="f-linkbtn" data-assume aria-label="Edit spacecraft settings">Edit spacecraft</button></p>`;
   }
   /** How the numbers were worked out, folded away for those who want it. */
   function methodDetails() {

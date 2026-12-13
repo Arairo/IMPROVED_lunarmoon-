@@ -40,7 +40,7 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
     </div>
     <div class="p-row"><span class="p-lbl">Find</span>
       <button type="button" class="p-find" data-find>Next good date</button>
-      <label class="p-km">Sun + Earth for <select data-min aria-label="Minimum days with both Sun and Earth up">
+      <label class="p-km"><span>Sun up, Earth ≥ <span data-minclr>2°</span> for</span> <select data-min aria-label="Minimum days with the Sun up and Earth clear of the skyline">
         <option value="1">1</option><option value="3" selected>3</option><option value="7">7</option><option value="14">14</option>
       </select> d</label>
     </div>
@@ -113,17 +113,17 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
     const minDays = Number(card.querySelector('[data-min]').value);
     const res = findNextWindow(app.site, app.windowStartMs, app.config, { minDays });
     if (!res) {
-      say(`No landing time in the next 12 months has the Sun and Earth up together for ${minDays} day${minDays > 1 ? 's' : ''} here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). ' : ''}Try another site or a shorter stay.`);
+      say(`No landing time in the next 12 months has the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${minDays} day${minDays > 1 ? 's' : ''} here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). ' : ''}Try another site or a shorter stay.`);
       return;
     }
     const lasts = ((res.endMs - res.ms) / DAY).toFixed(1);
     if (res.ms - app.windowStartMs < 2 * 3600000) {
-      say(`Good news: right now already works. The Sun and Earth stay up together for ${lasts} days.`);
+      say(`Good news: right now already works. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`);
       return;
     }
     remember();
     setTime(res.ms, true);
-    say(`Next good landing: ${fmtWhen(res.ms)}. The Sun and Earth stay up together for ${lasts} days.`);
+    say(`Next good landing: ${fmtWhen(res.ms)}. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`);
     markMine();
   });
 
@@ -195,6 +195,7 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
   let key = '', timer = 0;
   function refresh() {
     if (!app.site) return;
+    card.querySelector('[data-minclr]').textContent = `${app.config.comms.minClearanceDeg}°`;
     // Only in Professional mode: the range needs the detailed terrain, which the landing
     // page must not download. Opening Pro mode calls refresh() again.
     if (document.body.dataset.mode !== 'pro') { key = ''; return; }

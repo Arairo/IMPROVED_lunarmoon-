@@ -23,6 +23,7 @@ import { mountPlanCard } from './plan.js';
 import { mountFlow } from './flow.js';
 import { createAssistant } from './assistant.js';
 import { prepareSite, evaluate } from '../core/analysis.js';
+import { BUILD } from '../core/buildInfo.js';
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -107,9 +108,11 @@ export function initExperience(api) {
         <span class="lb-ava">${lumiFace()}</span><span class="lb-txt">Ask Lumi</span><span class="lb-key">${icon('sparkles', 14)}</span>
       </button>
       <button type="button" class="xp-chip" data-x="help" aria-haspopup="menu" aria-expanded="false">${icon('help', 16)}<span class="xp-hide-sm">Help</span></button>
+      <button type="button" class="xp-chip" data-x="spacecraft" title="Solar array, load, mast height and radio assumptions" aria-label="Spacecraft settings">${icon('sliders', 16)}<span class="xp-hide-md">Spacecraft</span></button>
       <button type="button" class="xp-chip xp-icon-btn" data-x="efficient">${icon('zap', 16)}</button>
       <button type="button" class="xp-chip xp-icon-btn" data-x="settings" aria-haspopup="menu" aria-expanded="false" aria-label="Settings" title="Settings">${icon('settings', 16)}</button>`;
     headerRight.prepend(tools);
+    tools.querySelector('[data-x="spacecraft"]').addEventListener('click', () => clickOld('settingsOpenBtn'));
 
     createMenu(tools.querySelector('[data-x="help"]'), () => [
       { icon: 'route', label: 'Guided tour', sub: 'Lumi shows you this screen, controls included', run: () => startTour() },
@@ -118,8 +121,12 @@ export function initExperience(api) {
       { icon: 'check', label: 'Accuracy, data and sources', sub: 'How we know the numbers are right', run: () => import('./trust.js').then((m) => m.openTrust({ sites })) },
       { icon: 'graduation', label: 'Classroom Labs (PhET-style)', sub: '12 interactive physics & astronomy labs', run: () => { location.href = './labs.html'; } },
       { sep: true },
-      { icon: 'info', label: 'About this project', sub: 'Team, data, the 60-second promo', run: () => openAbout({ onVideo: openVideo }) },
+      { icon: 'info', label: 'About this project', sub: `Team, data, the 60-second promo · v${BUILD.version}${BUILD.commit ? ` · ${BUILD.commit.slice(0, 7)}` : ''}`, run: () => openAbout({ onVideo: openVideo }) },
+      { sep: true },
+      // So a tester can tell which build of the site they are looking at (a tab left open keeps old code).
+      { head: `Version ${BUILD.version}${BUILD.commit ? ` · ${BUILD.commit.slice(0, 7)}` : ''}${BUILD.builtAt ? ` · built ${String(BUILD.builtAt).slice(0, 10)}` : ''}` },
     ]);
+    window.LSP_BUILD = BUILD;
     bindEfficientButton(tools.querySelector('[data-x="efficient"]'));
     createMenu(tools.querySelector('[data-x="settings"]'), () => {
       const dark = document.documentElement.dataset.theme === 'dark';
@@ -328,8 +335,13 @@ export function initExperience(api) {
    * person ticks "Don't show this again" (stored under `key`). Skip is always
    * one obvious click (or Esc).
    */
+  // Show each welcome once per visit (tab session), even when "Don't show again" is not ticked.
+  // Explorer <-> Professional is a full page load, so the flag lives in sessionStorage.
+  const shownThisVisit = (k) => { try { return sessionStorage.getItem(`${k}.shown`) === '1'; } catch { return false; } };
+  const markShown = (k) => { try { sessionStorage.setItem(`${k}.shown`, '1'); } catch {} };
   function chooser({ key, title, sub, mood = 'wow', opts, onPick }) {
-    if (document.querySelector('.xp-welcome')) return;
+    if (document.querySelector('.xp-welcome') || shownThisVisit(key)) return;
+    markShown(key);
     const returnTo = document.activeElement;
     const box = document.createElement('div');
     box.className = 'xp-welcome';

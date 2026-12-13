@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nudgeSite, windowStats, describeChange, findNextWindow, positionRange } from '../src/core/planning.js';
 import { surfaceDistance } from '../src/core/geo.js';
-import { DEFAULT_CONFIG } from '../src/core/analysis.js';
+import { DEFAULT_CONFIG, prepareSite, evaluate, screenNow, earthLinkOk } from '../src/core/analysis.js';
 
 const RIDGE = { id: 'ridge', name: 'Shackleton connecting ridge', short: 'Connecting ridge', lat: -89.45, lon: -137.31 };
 const FLOOR = { id: 'shackleton', name: 'Shackleton crater floor', lat: -89.67, lon: 129.8 };
@@ -33,6 +33,43 @@ test('findNextWindow finds a window at the sunny ridge and none in a permanently
   assert.equal(findNextWindow(FLOOR, T0, DEFAULT_CONFIG, { minDays: 1 }), null);
 });
 
+test('1.1: the date the finder returns passes the Check step\'s Earth-clearance rule', () => {
+  const min = DEFAULT_CONFIG.comms.minClearanceDeg;
+  const ctx = prepareSite(RIDGE, null, DEFAULT_CONFIG);
+  const w = findNextWindow(RIDGE, T0, DEFAULT_CONFIG, { minDays: 3 });
+  assert.ok(w);
+  const e = evaluate(w.ms, ctx, DEFAULT_CONFIG, { withDsn: false });
+  assert.ok(e.earth.clearance >= min, `finder date has Earth ${e.earth.clearance.toFixed(2)}° up, want >= ${min}°`);
+  assert.ok(!e.commsReasons.some((r) => /Earth only/.test(r)), 'Check does not warn about low Earth');
+  assert.notEqual(screenNow({ ...e, commsStatus: 'go', powerStatus: 'go' }), 'red');
+});
+
+test('1.1: earthLinkOk is the single rule behind Check and the finder', () => {
+  assert.equal(earthLinkOk(0.1), false);
+  assert.equal(earthLinkOk(DEFAULT_CONFIG.comms.minClearanceDeg), true);
+  assert.equal(earthLinkOk(3, { comms: { minClearanceDeg: 5 } }), false);
+});
+
+test('1.1: a stricter minimum clearance never gives an earlier finder date', () => {
+  const strict = { ...DEFAULT_CONFIG, comms: { ...DEFAULT_CONFIG.comms, minClearanceDeg: 5 } };
+  const a = findNextWindow(RIDGE, T0, DEFAULT_CONFIG, { minDays: 3 });
+  const b = findNextWindow(RIDGE, T0, strict, { minDays: 3 });
+  if (a && b) assert.ok(b.ms >= a.ms);
+});
+
+test('1.1: every green calendar day has Earth at least the minimum clearance at touchdown', async () => {
+  const { landingCalendar } = await import('../src/core/planning.js');
+  const ctx = prepareSite(RIDGE, null, DEFAULT_CONFIG);
+  const cal = landingCalendar(RIDGE, T0, 60, DEFAULT_CONFIG, { hourUtc: 22 });
+  const greens = cal.filter((d) => d.rating === 'green');
+  assert.ok(greens.length > 0);
+  for (const d of greens) {
+    const e = evaluate(d.ms, ctx, DEFAULT_CONFIG, { withDsn: false });
+    assert.ok(e.earth.clearance >= DEFAULT_CONFIG.comms.minClearanceDeg, `${new Date(d.ms).toISOString()} clearance ${e.earth.clearance.toFixed(2)}`);
+    assert.equal(d.earthLow, false);
+  }
+});
+
 test('windowStats and positionRange return fractions in [0, 1]', () => {
   const s = windowStats(RIDGE, T0, DEFAULT_CONFIG);
   for (const k of ['sun', 'earth', 'both']) assert.ok(s[k] >= 0 && s[k] <= 1, k);
@@ -46,8 +83,11 @@ test('landingCalendar rates each day with the same rules as findNextWindow', asy
   const cal = landingCalendar(RIDGE, T0, 35, DEFAULT_CONFIG, { hourUtc: 22 });
   assert.equal(cal.length, 35);
   for (const d of cal) {
-    assert.ok(['green', 'amber', 'red'].includes(d.rating));
+    assert.ok(['green', 'amber', 'power', 'red'].includes(d.rating));
     if (d.rating === 'red') assert.equal(d.sun, false);
+    if (d.rating === 'power') assert.ok(d.sun && !d.earth, 'power-only day: Sun up, Earth hidden');
+    if (d.sun && !d.earth) assert.equal(d.rating, 'power');
+    if (d.rating === 'amber') assert.ok(d.sun && d.earth, 'amber day: Sun and Earth both above the terrain');
     if (d.rating === 'green') assert.ok(d.sun && d.earth && d.bothH >= 72);
   }
   // Day 0 matches findNextWindow from the same instant.
