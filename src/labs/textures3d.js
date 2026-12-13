@@ -541,7 +541,7 @@ export function getStrataTexture() {
   return tex;
 }
 
-function loadNasaImageIntoTexture(tex, relPath, onLoaded) {
+function loadNasaImageIntoTexture(tex, relPath) {
   if (typeof Image === 'undefined') return;
   const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
   const img = new Image();
@@ -558,13 +558,32 @@ function loadNasaImageIntoTexture(tex, relPath, onLoaded) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.needsUpdate = true;
-    onLoaded?.(tex);
+    tex._nasaReady = true;
+    if (tex._onLoadCbs) {
+      const cbs = [...tex._onLoadCbs];
+      tex._onLoadCbs.clear();
+      cbs.forEach((cb) => cb(tex));
+    }
   };
   img.src = `${base}${relPath}`;
 }
 
+function attachTexLoadCb(tex, onLoaded) {
+  if (!onLoaded) return;
+  if (tex._nasaReady) {
+    onLoaded(tex);
+    return;
+  }
+  tex._onLoadCbs = tex._onLoadCbs || new Set();
+  tex._onLoadCbs.add(onLoaded);
+}
+
 export function getEarthTexture(onLoaded) {
-  if (cache.has('earth')) return cache.get('earth');
+  if (cache.has('earth')) {
+    const existing = cache.get('earth');
+    attachTexLoadCb(existing, onLoaded);
+    return existing;
+  }
   const tex = makeCanvas(1024, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#0f3f6b');
@@ -588,7 +607,8 @@ export function getEarthTexture(onLoaded) {
   }, { height: 512, srgb: true });
   tex.wrapT = THREE.ClampToEdgeWrapping;
   cache.set('earth', tex);
-  loadNasaImageIntoTexture(tex, 'data/earth_blue_marble_2k.jpg', onLoaded);
+  attachTexLoadCb(tex, onLoaded);
+  loadNasaImageIntoTexture(tex, 'data/earth_blue_marble_2k.jpg');
   return tex;
 }
 
@@ -624,7 +644,11 @@ export function getEarthCloudsTexture() {
 }
 
 export function getMoonTexture(onLoaded) {
-  if (cache.has('moon')) return cache.get('moon');
+  if (cache.has('moon')) {
+    const existing = cache.get('moon');
+    attachTexLoadCb(existing, onLoaded);
+    return existing;
+  }
   const rand = mulberry32(31415);
   const tex = makeCanvas(1024, (ctx, w, h) => {
     ctx.fillStyle = '#9aa5b4';
@@ -647,7 +671,8 @@ export function getMoonTexture(onLoaded) {
   }, { height: 512, srgb: true });
   tex.wrapT = THREE.ClampToEdgeWrapping;
   cache.set('moon', tex);
-  loadNasaImageIntoTexture(tex, 'data/moonGlobal.jpg', onLoaded);
+  attachTexLoadCb(tex, onLoaded);
+  loadNasaImageIntoTexture(tex, 'data/moonGlobal.jpg');
   return tex;
 }
 

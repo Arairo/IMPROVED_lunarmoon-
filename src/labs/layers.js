@@ -8,11 +8,13 @@
 import { icon } from '../experience/icons.js';
 import { LAB_CONTENT } from './labContent.js';
 import { LAB_ACADEMIC, LAB_TEACHER_META, renderScatterPlot } from './academic.js';
-import { missionStars, missionDone } from './challenge.js';
+import { missionStars } from './challenge.js';
 import { playLabSound } from './soundKit.js';
-import { getQuizScore } from './studyLoop.js';
+import { populateStudioThumbs } from './thumb3d.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let catalogOpenView = 'lab';
 
 const SHELVES = [
   { id: 'energy', title: 'Energy & Thermal', desc: 'Solar geometry, radiative balance, and lunar-night power storage.' },
@@ -37,38 +39,27 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
     : SHELVES.filter((sh) => sh.id === activeShelf);
 
   const renderCard = (l) => {
-    const stars = missionStars(l.id);
-    const maxStars = l.mission ? 2 * l.mission.levels.length : 0;
-    const quiz = getQuizScore(l.id);
-    const lvlCls = isCollege(l.level) ? 'is-college' : 'is-hs';
     const thumbSvg = String(l.thumb || '').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+    const stars = missionStars(l.id);
+    const maxStars = l.mission ? 2 * l.mission.levels.length : 6;
+    const hrefView = catalogOpenView === 'read' ? '&view=read' : '';
     return `
-      <article class="lb-card" data-lab-card="${l.id}">
-        <button type="button" class="lb-card-launch" data-lab="${l.id}">
-          <div class="lb-card-thumb">
-            <div class="lb-card-thumb-stage">${thumbSvg}</div>
-          </div>
-          <div class="lb-card-body">
-            <div class="lb-card-kicker-row">
-              <small>${esc(l.kicker)}</small>
-              <span class="lb-card-lvl ${lvlCls}">${esc(l.level)}</span>
-            </div>
-            <h3>${esc(l.title)}</h3>
-            <p class="lb-card-desc">${esc(l.sub)}</p>
-          </div>
-        </button>
-        <div class="lb-card-foot">
-          <span class="lb-card-meta">
-            <span>${esc(l.time)}</span>
-            ${maxStars ? `· <span class="lb-stars" aria-label="${stars} of ${maxStars} stars" title="${stars} of ${maxStars} stars">${stars > 0 ? '★' : '☆'} ${stars}/${maxStars}</span>` : ''}
-            ${quiz.answered ? `<span title="Quiz score">· ${quiz.correct}/${quiz.total} Q</span>` : ''}
-          </span>
-          <div class="lb-card-links">
-            <button type="button" class="lb-card-mini" data-go-read="${l.id}">Easy Read</button>
-            <button type="button" class="lb-card-go" data-lab="${l.id}">${l.mission && missionDone(l.id) ? 'Explore →' : 'Open Lab →'}</button>
+      <a class="lb-card" href="#lab=${esc(l.id)}${hrefView}" data-lab-card="${esc(l.id)}" data-lab="${esc(l.id)}">
+        <div class="lb-card-thumb">
+          <div class="lb-card-thumb-stage" data-thumb-stage="${esc(l.id)}">${thumbSvg}</div>
+        </div>
+        <div class="lb-card-body">
+          <h3>${esc(l.title)}</h3>
+          <p class="lb-card-desc">${esc(l.sub)}</p>
+          <div class="lb-card-foot">
+            <span class="lb-card-meta">${esc(l.level)} · ${esc(l.time)}</span>
+            <span class="lb-card-progress ${stars > 0 ? 'is-earned' : ''}" aria-label="${stars} of ${maxStars} stars">
+              <span class="lb-card-star">${stars > 0 ? '★' : '☆'} ${stars}/${maxStars}</span>
+              <span class="lb-card-arrow" aria-hidden="true">→</span>
+            </span>
           </div>
         </div>
-      </article>`;
+      </a>`;
   };
 
   container.innerHTML = `
@@ -90,6 +81,7 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
           <button type="button" data-lf="hs" class="${levelFilter === 'hs' ? 'is-on' : ''}">High School</button>
           <button type="button" data-lf="college" class="${levelFilter === 'college' ? 'is-on' : ''}">Intro College</button>
         </div>
+        <button type="button" class="lb-cat-easy ${catalogOpenView === 'read' ? 'is-on' : ''}" data-cat-easy aria-pressed="${catalogOpenView === 'read'}" title="Open selected labs directly in Easy Read view">Easy Read</button>
       </div>
     </div>
     <div class="lb-shelves">
@@ -98,6 +90,7 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
         if (!items.length) return '';
         const pillAction = activeShelf === sh.id ? 'all' : sh.id;
         const pillLabel = activeShelf === sh.id ? `← View all ${labs.length}` : `${items.length} ${items.length === 1 ? 'lab' : 'labs'} →`;
+        const isSparse = items.length === 1 || (levelFilter !== 'all' && items.length <= 2);
         return `
           <section class="lb-shelf">
             <div class="lb-shelf-head">
@@ -107,7 +100,7 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
               </div>
               <button type="button" class="lb-shelf-pill" data-shelf="${pillAction}">${pillLabel}</button>
             </div>
-            <div class="lb-grid">${items.map(renderCard).join('')}</div>
+            <div class="lb-grid ${isSparse ? 'is-sparse' : ''}" data-count="${items.length}">${items.map(renderCard).join('')}</div>
           </section>`;
       }).join('')}
     </div>
@@ -158,10 +151,24 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
   container.querySelector('[data-footer-eff]')?.addEventListener('click', () => {
     document.querySelector('[data-eff-btn]')?.click();
   });
-  container.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onOpenLab(b.dataset.lab, 'lab'); }));
-  container.querySelectorAll('[data-go-read]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onOpenLab(b.dataset.goRead, 'read'); }));
-  container.querySelectorAll('[data-go-guide]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onOpenLab(b.dataset.goGuide, 'guide'); }));
+  container.querySelector('[data-cat-easy]')?.addEventListener('click', (e) => {
+    playLabSound('click');
+    catalogOpenView = catalogOpenView === 'read' ? 'lab' : 'read';
+    const isOn = catalogOpenView === 'read';
+    e.currentTarget.classList.toggle('is-on', isOn);
+    e.currentTarget.setAttribute('aria-pressed', String(isOn));
+    container.querySelectorAll('.lb-card[data-lab]').forEach((card) => {
+      card.setAttribute('href', `#lab=${card.dataset.lab}${isOn ? '&view=read' : ''}`);
+    });
+  });
+  container.querySelectorAll('[data-lab]').forEach((b) => b.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    playLabSound('click');
+    onOpenLab(b.dataset.lab, catalogOpenView);
+  }));
   container.querySelector('[data-clear-all]')?.addEventListener('click', () => { playLabSound('click'); onResetProgress(); });
+  populateStudioThumbs(container);
 }
 
 // =============================================================================

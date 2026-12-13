@@ -24,6 +24,7 @@ import { flightTimeline } from '../experience/flightPacing.js';
 import { labGravity, labThermal, labEclipse, labRover, labCrater, labTides, labIsru } from './extraLabs.js';
 import { hasWebGL, showNoWebGL, noScene } from '../ui/webgl.js';
 import { createSolar3D } from './solar3d.js';
+import { populateStudioThumbs } from './thumb3d.js';
 import { createHorizon3D, createComms3D, createBattery3D } from './extra3d.js';
 import {
   renderHub,
@@ -1433,7 +1434,15 @@ const syncThemeBtn = () => {
   if (themeToggleBtn) themeToggleBtn.innerHTML = icon(isDark ? 'sun' : 'moon', 15);
 };
 applyTheme(document.documentElement.dataset.themeMode || 'dark');
-bindEfficientButton(root.querySelector('[data-eff-btn]'));
+const effBtn = root.querySelector('[data-eff-btn]');
+bindEfficientButton(effBtn);
+effBtn?.addEventListener('click', () => {
+  requestAnimationFrame(() => {
+    if (!catalogEl.hidden && !document.documentElement.hasAttribute('data-efficient')) {
+      populateStudioThumbs(catalogEl);
+    }
+  });
+});
 syncThemeBtn();
 themeToggleBtn?.addEventListener('click', () => {
   playLabSound('click');
