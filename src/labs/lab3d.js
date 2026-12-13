@@ -10,6 +10,10 @@ import {
   makeRadiatorMat,
   makeSolarPanelMat,
   buildLunarTerrainPatch,
+  buildContouredRectSkirt,
+  sampleLunarRelief,
+  evalLunarCraters,
+  createAngularBoulderGeo,
   buildParabolicDishAssembly,
   buildParticleStream,
 } from './kit3d.js';
@@ -44,41 +48,53 @@ export function createGravity3D(container) {
     mystery: { variant: 'mystery', bg: 0x0c071b, hemiTop: 0xc4b5fd, rock: 0x6d28d9 },
   };
 
-  // Sculpted range terrain slab with geological cutaway rim
+  // Sculpted range terrain slab with rolling highland flanks & contoured geological cutaway skirt
   const terrainW = 14.0;
   const terrainD = 5.4;
-  const tGeo = new THREE.PlaneGeometry(terrainW, terrainD, 64, 28);
+  const segsX = 80;
+  const segsZ = 34;
+  const tGeo = new THREE.PlaneGeometry(terrainW, terrainD, segsX, segsZ);
   tGeo.rotateX(-Math.PI / 2);
   const tPos = tGeo.attributes.position;
+  const tCols = new Float32Array(tPos.count * 3);
   const rand = mulberry32(606);
   const craters = [
-    [-2.5, -1.6, 0.7, 0.12],
-    [0.8, 1.5, 0.9, 0.16],
-    [3.8, -1.4, 0.85, 0.15],
-    [-4.2, 1.7, 0.6, 0.11],
+    [-2.5, -1.65, 0.85, 0.16],
+    [0.8, 1.55, 1.05, 0.2],
+    [3.8, -1.45, 0.95, 0.18],
+    [-4.2, 1.72, 0.72, 0.14],
+    [5.3, 1.35, 0.85, 0.17],
   ];
+  const gravityY = (x, z) => {
+    const az = Math.abs(z);
+    if (az <= 0.65) return 0;
+    const t = Math.min(1, (az - 0.65) / 0.75);
+    const blend = t * t * (3 - 2 * t);
+    const { y: cy } = evalLunarCraters(x, z, craters);
+    const rel = sampleLunarRelief(x, z, 606);
+    const flankRise = az > 1.75 ? (az - 1.75) * 0.24 : 0;
+    return (rel * 1.15 + cy + flankRise) * blend;
+  };
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
     const z = tPos.getZ(i);
-    let y = 0;
-    if (Math.abs(z) > 0.65) {
-      const blend = Math.min(1, (Math.abs(z) - 0.65) / 0.7);
-      y += 0.04 * Math.sin(x * 0.7) * Math.cos(z * 0.9) * blend;
-      for (const [cx, cz, cr, cd] of craters) {
-        const d = Math.hypot(x - cx, z - cz);
-        if (d < cr) y -= cd * (1 - (d / cr) ** 2) * blend;
-        else if (d < cr * 1.3) y += cd * 0.2 * Math.sin(((d - cr) / (cr * 0.3)) * Math.PI) * blend;
-      }
-      if (Math.abs(z) > 1.8) y += (Math.abs(z) - 1.8) * 0.25;
-    }
-    tPos.setY(i, y);
+    const az = Math.abs(z);
+    const blend = az <= 0.65 ? 0 : Math.min(1, (az - 0.65) / 0.75);
+    tPos.setY(i, gravityY(x, z));
+    const { shade } = evalLunarCraters(x, z, craters);
+    const bright = Math.max(0.66, Math.min(1.16, 0.94 + shade * blend));
+    tCols[i * 3] = bright;
+    tCols[i * 3 + 1] = bright;
+    tCols[i * 3 + 2] = Math.min(1.2, bright * 1.02);
   }
+  tGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
   tGeo.computeVertexNormals();
 
   const groundMat = new THREE.MeshStandardMaterial({
     map: getRegolithTexture('highland'),
     normalMap: getRegolithNormalTexture(),
-    normalScale: new THREE.Vector2(0.75, 0.75),
+    normalScale: new THREE.Vector2(1.0, 1.0),
+    vertexColors: true,
     roughness: 0.92,
     metalness: 0.04,
     transparent: true,
@@ -91,25 +107,37 @@ export function createGravity3D(container) {
   const slabMat = new THREE.MeshStandardMaterial({
     map: getStrataTexture(),
     roughness: 0.92,
+    side: THREE.DoubleSide,
     transparent: true,
     opacity: 1,
   });
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(terrainW, 0.42, terrainD), slabMat);
-  slab.position.y = -0.22;
-  slab.receiveShadow = true;
+  const slab = buildContouredRectSkirt({
+    width: terrainW,
+    depth: terrainD,
+    segsX,
+    segsZ,
+    heightAt: gravityY,
+    bottomY: -0.42,
+    strataMat: slabMat,
+  });
   scene.add(slab);
 
-  // Scattered range rocks along background edges
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 });
-  for (let i = 0; i < 18; i++) {
+  // Flush-seated angular basalt outcrops + companion scree along background flanks
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    normalMap: getRegolithNormalTexture(),
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughness: 0.88,
+  });
+  for (let i = 0; i < 20; i++) {
     const rx = (rand() - 0.5) * 12.2;
-    const rz = (rand() > 0.5 ? 1 : -1) * (1.1 + rand() * 1.3);
-    const rs = 0.05 + rand() * 0.14;
-    const rMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), rockMat);
-    rMesh.scale.y = 0.65;
-    rMesh.position.set(rx, rs * 0.4, rz);
-    rMesh.rotation.set(rand(), rand(), rand());
+    const rz = (rand() > 0.5 ? 1 : -1) * (1.05 + rand() * 1.35);
+    const rs = 0.055 + rand() * 0.14;
+    const rMesh = new THREE.Mesh(createAngularBoulderGeo(rs, 620 + i * 31), rockMat);
+    rMesh.position.set(rx, gravityY(rx, rz) + rs * 0.14, rz);
+    rMesh.rotation.set((rand() - 0.5) * 0.4, rand() * Math.PI * 2, (rand() - 0.5) * 0.4);
     rMesh.castShadow = true;
+    rMesh.receiveShadow = true;
     scene.add(rMesh);
   }
 
@@ -405,32 +433,61 @@ export function createRover3D(container) {
     rim: { variant: 'rim', tint: 0xf8fafc, dust: 0xcbd5e1 },
   };
 
-  // Sculpted Crater Wall Slope Terrain with wheel rut track strip
+  // Sculpted Crater Wall Slope Terrain with wheel rut channels, rocky flanks & contoured strata edge
   const rampW = 8.4;
   const rampD = 3.6;
-  const rGeo = new THREE.PlaneGeometry(rampW, rampD, 56, 24);
+  const rSegsX = 88;
+  const rSegsZ = 36;
+  const rGeo = new THREE.PlaneGeometry(rampW, rampD, rSegsX, rSegsZ);
   rGeo.rotateX(-Math.PI / 2);
   const rPos = rGeo.attributes.position;
+  const rCols = new Float32Array(rPos.count * 3);
   const rand = mulberry32(909);
+  const rampCraters = [
+    [-2.1, -1.32, 0.58, 0.11],
+    [1.4, 1.34, 0.64, 0.13],
+    [-0.45, 1.38, 0.48, 0.09],
+    [2.65, -1.34, 0.52, 0.1],
+  ];
+  const rampY = (x, z) => {
+    const az = Math.abs(z);
+    if (az > 0.74) {
+      const t = Math.min(1, (az - 0.74) / 0.6);
+      const blend = t * t * (3 - 2 * t);
+      const { y: cy } = evalLunarCraters(x, z, rampCraters);
+      const rel = sampleLunarRelief(x, z, 909);
+      const bank = az > 1.25 ? (az - 1.25) * 0.16 : 0;
+      return (rel * 1.1 + cy + bank) * blend;
+    }
+    const trackDist = Math.abs(az - 0.52);
+    if (trackDist < 0.16) {
+      const k = 1 - trackDist / 0.16;
+      return -0.022 * k * k + 0.004 * Math.sin(x * 22);
+    }
+    if (trackDist < 0.25) return 0.01 * (1 - (trackDist - 0.16) / 0.09);
+    return sampleLunarRelief(x, z, 909) * 0.12;
+  };
   for (let i = 0; i < rPos.count; i++) {
     const x = rPos.getX(i);
     const z = rPos.getZ(i);
-    let y = 0;
-    if (Math.abs(z) > 0.72) {
-      const edge = Math.min(1, (Math.abs(z) - 0.72) / 0.6);
-      y += 0.06 * Math.sin(x * 1.1) * Math.cos(z * 1.5) * edge;
-      if (Math.abs(z) > 1.25) y += (Math.abs(z) - 1.25) * 0.14;
-    } else if (Math.abs(Math.abs(z) - 0.5) < 0.14) {
-      y -= 0.018; // Subtle regolith wheel track channels
-    }
-    rPos.setY(i, y);
+    rPos.setY(i, rampY(x, z));
+    const az = Math.abs(z);
+    const inTrack = Math.abs(az - 0.52) < 0.16 ? 0.84 : 1.0;
+    const { shade } = evalLunarCraters(x, z, rampCraters);
+    const blend = az > 0.74 ? Math.min(1, (az - 0.74) / 0.6) : 0;
+    const bright = Math.max(0.68, Math.min(1.14, (0.94 + shade * blend) * inTrack));
+    rCols[i * 3] = bright;
+    rCols[i * 3 + 1] = bright;
+    rCols[i * 3 + 2] = Math.min(1.18, bright * 1.02);
   }
+  rGeo.setAttribute('color', new THREE.BufferAttribute(rCols, 3));
   rGeo.computeVertexNormals();
 
   const rampMat = new THREE.MeshStandardMaterial({
     map: getRegolithTexture('highland'),
     normalMap: getRegolithNormalTexture(),
-    normalScale: new THREE.Vector2(0.85, 0.85),
+    normalScale: new THREE.Vector2(1.05, 1.05),
+    vertexColors: true,
     roughness: 0.94,
     metalness: 0.04,
     transparent: true,
@@ -440,23 +497,40 @@ export function createRover3D(container) {
   rampMesh.receiveShadow = true;
   slopeGroup.add(rampMesh);
 
-  const rampBaseMat = new THREE.MeshStandardMaterial({ map: getStrataTexture(), roughness: 0.92, transparent: true, opacity: 1 });
-  const rampBase = new THREE.Mesh(new THREE.BoxGeometry(rampW, 0.36, rampD), rampBaseMat);
-  rampBase.position.y = -0.19;
-  rampBase.receiveShadow = true;
+  const rampBaseMat = new THREE.MeshStandardMaterial({
+    map: getStrataTexture(),
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 1,
+  });
+  const rampBase = buildContouredRectSkirt({
+    width: rampW,
+    depth: rampD,
+    segsX: rSegsX,
+    segsZ: rSegsZ,
+    heightAt: rampY,
+    bottomY: -0.38,
+    strataMat: rampBaseMat,
+  });
   slopeGroup.add(rampBase);
 
-  // Scattered boulders beside the rover track
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 });
-  for (let i = 0; i < 16; i++) {
+  // Flush-seated angular basalt boulders beside the rover track
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    normalMap: getRegolithNormalTexture(),
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughness: 0.88,
+  });
+  for (let i = 0; i < 18; i++) {
     const rx = (rand() - 0.5) * 7.2;
     const rz = (rand() > 0.5 ? 1 : -1) * (0.88 + rand() * 0.7);
-    const rs = 0.04 + rand() * 0.11;
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), rockMat);
-    rock.scale.y = 0.65;
-    rock.position.set(rx, rs * 0.4, rz);
-    rock.rotation.set(rand(), rand(), rand());
+    const rs = 0.045 + rand() * 0.11;
+    const rock = new THREE.Mesh(createAngularBoulderGeo(rs, 950 + i * 29), rockMat);
+    rock.position.set(rx, rampY(rx, rz) + rs * 0.13, rz);
+    rock.rotation.set((rand() - 0.5) * 0.4, rand() * Math.PI * 2, (rand() - 0.5) * 0.4);
     rock.castShadow = true;
+    rock.receiveShadow = true;
     slopeGroup.add(rock);
   }
 
@@ -464,7 +538,7 @@ export function createRover3D(container) {
   const metalMat = makeMetalMat(0xcbd5e1, 0.26, 0.85);
   const darkMat = makeMetalMat(0x334155, 0.4, 0.78);
   const summitGroup = new THREE.Group();
-  summitGroup.position.set(3.35, 0, -0.82);
+  summitGroup.position.set(3.35, rampY(3.35, -0.82), -0.82);
   slopeGroup.add(summitGroup);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 1.05, 10), metalMat);
   pole.position.y = 0.525;
@@ -789,17 +863,39 @@ export function createCrater3D(container) {
   const { scene } = h;
 
   const size = 7.6;
-  const gridN = 84;
+  const gridN = 88;
   const geo = new THREE.PlaneGeometry(size, size, gridN, gridN);
   geo.rotateX(-Math.PI / 2);
   const basePos = geo.attributes.position.array.slice();
+  const baseHeights = new Float32Array(geo.attributes.position.count);
+  const baseShades = new Float32Array(geo.attributes.position.count);
   const colors = new Float32Array(geo.attributes.position.count * 3);
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  // Natural pre-impact outer highland craters & gentle regolith micro-relief outside impact center
+  const oldCraters = [
+    [-2.75, -2.55, 0.72, 0.11],
+    [2.85, 2.5, 0.82, 0.13],
+    [-2.6, 2.75, 0.62, 0.1],
+  ];
+  const baseRelief = (x, z) => {
+    const r0 = Math.hypot(x, z);
+    const mask = r0 < 1.1 ? (r0 / 1.1) ** 2 : 1;
+    const { y: cy } = evalLunarCraters(x, z, oldCraters);
+    return (sampleLunarRelief(x, z, 1010) * 0.75 + cy) * mask;
+  };
+  for (let i = 0; i < geo.attributes.position.count; i++) {
+    const x = basePos[i * 3];
+    const z = basePos[i * 3 + 2];
+    baseHeights[i] = baseRelief(x, z);
+    const { shade } = evalLunarCraters(x, z, oldCraters);
+    baseShades[i] = shade;
+  }
 
   const regMat = new THREE.MeshStandardMaterial({
     map: getRegolithTexture('highland'),
     normalMap: getRegolithNormalTexture(),
-    normalScale: new THREE.Vector2(0.85, 0.85),
+    normalScale: new THREE.Vector2(1.05, 1.05),
     vertexColors: true,
     roughness: 0.92,
     metalness: 0.04,
@@ -811,6 +907,28 @@ export function createCrater3D(container) {
   terrain.receiveShadow = true;
   terrain.castShadow = true;
   scene.add(terrain);
+
+  // Corner basalt boulders around slab rim seated at pre-impact elevation
+  const randCorner = mulberry32(1018);
+  const cornerRockMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    normalMap: getRegolithNormalTexture(),
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughness: 0.88,
+  });
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 2 + 0.35;
+    const r = 3.15 + randCorner() * 0.45;
+    const rx = Math.cos(ang) * r;
+    const rz = Math.sin(ang) * r;
+    const rs = 0.055 + randCorner() * 0.08;
+    const boulder = new THREE.Mesh(createAngularBoulderGeo(rs, 1020 + i * 19), cornerRockMat);
+    boulder.position.set(rx, baseRelief(rx, rz) + rs * 0.14, rz);
+    boulder.rotation.set(randCorner() * 0.3, randCorner() * Math.PI * 2, randCorner() * 0.3);
+    boulder.castShadow = true;
+    boulder.receiveShadow = true;
+    scene.add(boulder);
+  }
 
   // 4 Vertical Stratified Geological Cutaway Skirt Walls + Floor Plate
   const strataMat = new THREE.MeshStandardMaterial({
@@ -993,14 +1111,14 @@ export function createCrater3D(container) {
         const z = basePos[i * 3 + 2];
         const r = Math.hypot(x, z);
         const theta = Math.atan2(z, x);
-        let y = 0;
-        let bright = 0.92;
+        let y = baseHeights[i];
+        let bright = Math.max(0.7, Math.min(1.12, 0.93 + baseShades[i]));
 
         if (excavate > 0) {
           if (r < bowlR) {
             const t = r / bowlR;
             const effDepth = complex ? bowlDepth * (1 - 0.24 * slump) : bowlDepth;
-            y = -effDepth * (1 - t * t) * excavate;
+            y = baseHeights[i] * Math.max(0, t - 0.35) - effDepth * (1 - t * t) * excavate;
 
             // Complex crater terraced slump benches + uplifted central peak
             if (complex && slump > 0.05) {
@@ -1016,13 +1134,13 @@ export function createCrater3D(container) {
             }
           } else if (r < bowlR * 1.42) {
             const rimT = 1 - Math.abs(r - bowlR * 1.1) / (bowlR * 0.32);
-            y = Math.max(0, rimT) * bowlDepth * 0.26 * excavate;
-            bright = 0.92 + Math.max(0, rimT) * 0.28 * excavate;
+            y += Math.max(0, rimT) * bowlDepth * 0.26 * excavate;
+            bright += Math.max(0, rimT) * 0.28 * excavate;
           } else if (r < bowlR * 2.4) {
             // Radial bright lunar ejecta rays
             const ray = Math.pow(0.5 + 0.5 * Math.sin(theta * 9 + Math.cos(theta * 4)), 2);
             const fade = 1 - (r - bowlR * 1.42) / (bowlR * 0.98);
-            bright = 0.92 + ray * fade * 0.32 * excavate;
+            bright += ray * fade * 0.32 * excavate;
           }
         }
         pos.setY(i, y);
@@ -1040,10 +1158,14 @@ export function createCrater3D(container) {
           const x = isZ ? frac * size : sign * (size / 2);
           const z = isZ ? sign * (size / 2) : frac * size;
           const r = Math.hypot(x, z);
-          let y = 0;
+          let y = baseRelief(x, z);
           if (excavate > 0 && r < bowlR * 1.42 && r >= bowlR) {
             const rimT = 1 - Math.abs(r - bowlR * 1.1) / (bowlR * 0.32);
-            y = Math.max(0, rimT) * bowlDepth * 0.26 * excavate;
+            y += Math.max(0, rimT) * bowlDepth * 0.26 * excavate;
+          } else if (excavate > 0 && r < bowlR) {
+            const t = r / bowlR;
+            const effDepth = complex ? bowlDepth * (1 - 0.24 * slump) : bowlDepth;
+            y = baseRelief(x, z) * Math.max(0, t - 0.35) - effDepth * (1 - t * t) * excavate;
           }
           wpos.setY(k, y + slabDepth / 2);
         }

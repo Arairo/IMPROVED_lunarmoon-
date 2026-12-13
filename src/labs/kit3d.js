@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import {
   getRegolithTexture,
   getRegolithNormalTexture,
+  getStrataTexture,
   getSolarCellTexture,
   getKaptonColorTexture,
   getKaptonBumpTexture,
@@ -785,7 +786,68 @@ export function buildLanderModel({ withDish = true } = {}) {
   return { group, outerMeshes, innerGroup, dishAssembly, setXRay };
 }
 
-/** Sculpted lunar terrain patch with craters, regolith normal map, and scattered angular basalt rocks. */
+/** Smooth multi-octave analytical lunar regolith fBm relief at world (x, z). */
+export function sampleLunarRelief(x, z, seed = 101) {
+  const ph = (seed % 997) * 0.0173;
+  const o1 = Math.sin(x * 0.58 + ph) * Math.cos(z * 0.52 - ph * 0.7);
+  const o2 = 0.52 * Math.sin(x * 1.24 - z * 0.96 + ph * 1.9) * Math.cos(x * 0.65 + z * 1.18);
+  const o3 = 0.26 * Math.cos(x * 2.65 + z * 2.15 - ph * 3.1);
+  return (o1 + o2 + o3) * 0.055;
+}
+
+/** Evaluates crater bowl depressions, rim uplifts, and albedo shading for a list of [cx, cz, cr, cd]. */
+export function evalLunarCraters(x, z, craters) {
+  let y = 0;
+  let shade = 0;
+  for (let i = 0; i < craters.length; i++) {
+    const [cx, cz, cr, cd] = craters[i];
+    const dx = x - cx;
+    const dz = z - cz;
+    const d0 = Math.hypot(dx, dz);
+    if (d0 > cr * 1.55) continue;
+    const ang = Math.atan2(dz, dx);
+    const rimMod = 1 + 0.075 * Math.sin(ang * 3 + cr * 4.1) + 0.04 * Math.cos(ang * 6 - cx);
+    const r = cr * rimMod;
+    if (d0 < r) {
+      const t = d0 / r;
+      const bowl = Math.pow(1 - t * t, 1.2);
+      y -= cd * bowl;
+      shade -= 0.24 * bowl;
+    } else if (d0 < r * 1.44) {
+      const t = (d0 - r) / (r * 0.44);
+      const lift = Math.pow(Math.sin(t * Math.PI), 1.15);
+      y += cd * 0.28 * lift;
+      shade += 0.16 * lift * (0.75 + 0.25 * Math.cos(ang * 5 + i));
+    }
+  }
+  return { y, shade };
+}
+
+/** Creates an angular cleavage-faceted lunar basalt rock mesh using an organic seed. */
+export function createAngularBoulderGeo(radius, seed) {
+  const rand = mulberry32(seed);
+  const rg = new THREE.IcosahedronGeometry(radius, 1);
+  const pos = rg.attributes.position;
+  const rx = 0.8 + rand() * 0.45;
+  const ry = 0.55 + rand() * 0.35;
+  const rz = 0.8 + rand() * 0.45;
+  const ax = rand() * Math.PI;
+  const az = rand() * Math.PI;
+  for (let k = 0; k < pos.count; k++) {
+    let x = pos.getX(k);
+    let y = pos.getY(k);
+    let z = pos.getZ(k);
+    const facet = 0.78 + 0.38 * Math.abs(Math.sin(x * 18 + ax) * Math.cos(z * 16 + az));
+    x *= rx * facet;
+    z *= rz * facet;
+    y = y < 0 ? y * ry * 0.55 : y * ry * facet;
+    pos.setXYZ(k, x, y, z);
+  }
+  rg.computeVertexNormals();
+  return rg;
+}
+
+/** Sculpted lunar terrain patch with craters, vertex AO, contoured strata rim, and flush-seated angular boulders. */
 export function buildLunarTerrainPatch({
   radius = 7.5,
   segs = 72,
@@ -801,17 +863,50 @@ export function buildLunarTerrainPatch({
   rocks = 26,
   variant = 'highland',
   flatCenterR = 1.25,
+  withSkirt = true,
+  seamlessOuter = false,
 } = {}) {
   const rand = mulberry32(seed);
-  const geo = new THREE.CircleGeometry(radius, segs, 0, Math.PI * 2);
-  // CircleGeometry doesn't subdivide radially, so use PlaneGeometry masked or polar radial grid!
-  geo.dispose();
+  // Seed extra natural secondary micro-craters outside landing pad
+  const allCraters = craters.map((c) => [...c]);
+  const extraCount = Math.max(8, Math.round(radius * 1.8));
+  for (let i = 0; i < extraCount; i++) {
+    const ang = rand() * Math.PI * 2;
+    const cr = 0.24 + rand() * 0.48;
+    const minDist = flatCenterR + 0.45 + cr;
+    const maxDist = Math.max(minDist + 0.2, radius - cr * 0.8);
+    if (minDist >= maxDist) continue;
+    const d = minDist + rand() * (maxDist - minDist);
+    allCraters.push([Math.cos(ang) * d, Math.sin(ang) * d, cr, 0.045 + rand() * 0.095]);
+  }
 
-  const rings = Math.max(24, Math.floor(segs * 0.6));
-  const sectors = Math.max(36, segs);
+  const heightAt = (x, z) => {
+    const d0 = Math.hypot(x, z);
+    const relief = sampleLunarRelief(x, z, seed);
+    if (d0 <= flatCenterR) return relief * 0.18;
+    const tBlend = Math.min(1, (d0 - flatCenterR) / 0.95);
+    const blend = tBlend * tBlend * (3 - 2 * tBlend);
+    const { y: cy } = evalLunarCraters(x, z, allCraters);
+    let rimSwell = 0;
+    if (d0 > radius * 0.72) {
+      const ang = Math.atan2(z, x);
+      const rt = (d0 - radius * 0.72) / Math.max(0.4, radius * 0.28);
+      if (seamlessOuter) {
+        // Taper outer apron smoothly into LOLA mountain foothills
+        rimSwell = -rt * rt * 0.08;
+      } else {
+        rimSwell = rt * 0.18 * (0.65 + 0.35 * Math.sin(ang * 5 + seed * 0.1));
+      }
+    }
+    return relief * (0.18 + 1.05 * blend) + (cy + rimSwell) * blend;
+  };
+
+  const rings = Math.max(42, Math.floor(segs * 0.82));
+  const sectors = Math.max(64, Math.round(segs * 1.2));
   const pGeo = new THREE.BufferGeometry();
   const verts = [];
   const uvs = [];
+  const colors = [];
   const indices = [];
 
   for (let rIdx = 0; rIdx <= rings; rIdx++) {
@@ -821,30 +916,16 @@ export function buildLunarTerrainPatch({
       const ang = (sIdx / sectors) * Math.PI * 2;
       const x = Math.cos(ang) * rad;
       const z = Math.sin(ang) * rad;
-      let y = 0.035 * Math.sin(x * 0.55) * Math.cos(z * 0.48) + 0.018 * Math.cos(x * 1.1 - z * 0.9);
+      const y = heightAt(x, z);
       const d0 = Math.hypot(x, z);
-      if (d0 > flatCenterR) {
-        const blend = Math.min(1, (d0 - flatCenterR) / 0.8);
-        let cy = 0;
-        for (const [cx, cz, cr, cd] of craters) {
-          const r = Math.hypot(x - cx, z - cz);
-          if (r < cr) {
-            const t = r / cr;
-            cy -= cd * (1 - t * t);
-          } else if (r < cr * 1.32) {
-            const t = (r - cr) / (cr * 0.32);
-            cy += cd * 0.24 * Math.sin(t * Math.PI);
-          }
-        }
-        if (d0 > radius * 0.72) {
-          cy += (d0 - radius * 0.72) * 0.16 * (0.65 + 0.35 * Math.sin(ang * 5 + 0.7));
-        }
-        y += cy * blend;
-      } else {
-        y *= 0.25;
-      }
+      const tBlend = d0 <= flatCenterR ? 0 : Math.min(1, (d0 - flatCenterR) / 0.95);
+      const { shade } = evalLunarCraters(x, z, allCraters);
+      const fbmTint = (sampleLunarRelief(x * 0.7, z * 0.7, seed + 19) / 0.055) * 0.07;
+      const rimAO = rf > 0.92 ? 1 - ((rf - 0.92) / 0.08) * 0.14 : 1;
+      const bright = Math.max(0.62, Math.min(1.18, (0.94 + shade * tBlend + fbmTint) * rimAO));
       verts.push(x, y, z);
       uvs.push(x / (radius * 2) + 0.5, z / (radius * 2) + 0.5);
+      colors.push(bright, bright * 1.0, Math.min(1.2, bright * 1.02));
     }
   }
   const stride = sectors + 1;
@@ -857,13 +938,15 @@ export function buildLunarTerrainPatch({
   }
   pGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   pGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  pGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   pGeo.setIndex(indices);
   pGeo.computeVertexNormals();
 
   const mat = new THREE.MeshStandardMaterial({
     map: getRegolithTexture(variant),
     normalMap: getRegolithNormalTexture(),
-    normalScale: new THREE.Vector2(0.8, 0.8),
+    normalScale: new THREE.Vector2(1.05, 1.05),
+    vertexColors: true,
     roughness: 0.94,
     metalness: 0.04,
   });
@@ -873,47 +956,155 @@ export function buildLunarTerrainPatch({
   terrain.receiveShadow = true;
   group.add(terrain);
 
-  // Dark basalt diorama pedestal skirt
-  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x161d2c, roughness: 0.9, metalness: 0.1 });
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.96, 0.36, sectors, 1, false), skirtMat);
-  skirt.position.y = -0.19;
-  skirt.receiveShadow = true;
-  group.add(skirt);
+  if (withSkirt) {
+    // Seamless Contoured Geological Strata Skirt matching perimeter elevation 1:1
+    const skirtGeo = new THREE.BufferGeometry();
+    const skVerts = [];
+    const skUvs = [];
+    const skIdx = [];
+    const botY = -0.38;
+    for (let sIdx = 0; sIdx <= sectors; sIdx++) {
+      const ang = (sIdx / sectors) * Math.PI * 2;
+      const xTop = Math.cos(ang) * radius;
+      const zTop = Math.sin(ang) * radius;
+      const yTop = heightAt(xTop, zTop);
+      const xBot = Math.cos(ang) * (radius * 0.96);
+      const zBot = Math.sin(ang) * (radius * 0.96);
+      const u = (sIdx / sectors) * 4;
+      skVerts.push(xTop, yTop, zTop, xBot, botY, zBot);
+      skUvs.push(u, 1, u, 0);
+    }
+    for (let s = 0; s < sectors; s++) {
+      const i0 = s * 2;
+      skIdx.push(i0, i0 + 2, i0 + 1, i0 + 2, i0 + 3, i0 + 1);
+    }
+    skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skVerts, 3));
+    skirtGeo.setAttribute('uv', new THREE.Float32BufferAttribute(skUvs, 2));
+    skirtGeo.setIndex(skIdx);
+    skirtGeo.computeVertexNormals();
+    const skirtMat = new THREE.MeshStandardMaterial({
+      map: getStrataTexture(),
+      color: 0xcbd5e1,
+      roughness: 0.92,
+      metalness: 0.06,
+      side: THREE.DoubleSide,
+    });
+    const skirt = new THREE.Mesh(skirtGeo, skirtMat);
+    skirt.receiveShadow = true;
+    group.add(skirt);
 
-  // Scattered angular lunar basalt rocks
+    const floorCap = new THREE.Mesh(
+      new THREE.CircleGeometry(radius * 0.96, sectors),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 })
+    );
+    floorCap.rotation.x = Math.PI / 2;
+    floorCap.position.y = botY;
+    group.add(floorCap);
+  }
+
+  // Flush-seated angular lunar basalt boulder outcrops + companion scree cobbles
   const rockMat = new THREE.MeshStandardMaterial({
-    color: variant === 'mars' ? 0x5c2d1c : variant === 'earth' ? 0x57534e : 0x64748b,
+    color: variant === 'mars' ? 0x7c3e26 : variant === 'earth' ? 0x6b665e : 0x707e94,
+    normalMap: getRegolithNormalTexture(),
+    normalScale: new THREE.Vector2(0.75, 0.75),
     roughness: 0.88,
     metalness: 0.06,
   });
   for (let i = 0; i < rocks; i++) {
     const a = rand() * Math.PI * 2;
-    const distR = flatCenterR + 0.25 + rand() * (radius - flatCenterR - 0.9);
+    const distR = flatCenterR + 0.28 + rand() * Math.max(0.3, radius - flatCenterR - 0.85);
     const rx = Math.cos(a) * distR;
     const rz = Math.sin(a) * distR;
-    const rScale = 0.04 + Math.pow(rand(), 2) * 0.16;
-    const rg = new THREE.DodecahedronGeometry(rScale, 0);
-    const pos = rg.attributes.position;
-    for (let k = 0; k < pos.count; k++) {
-      pos.setY(k, pos.getY(k) * (0.55 + rand() * 0.35));
-    }
-    rg.computeVertexNormals();
+    const rScale = 0.045 + Math.pow(rand(), 1.85) * 0.16;
+    const rg = createAngularBoulderGeo(rScale, seed + i * 37);
     const rock = new THREE.Mesh(rg, rockMat);
-    rock.position.set(rx, rScale * 0.35, rz);
-    rock.rotation.set(rand() * 0.6, rand() * Math.PI * 2, rand() * 0.6);
+    const gy = heightAt(rx, rz);
+    rock.position.set(rx, gy + rScale * 0.14, rz);
+    rock.rotation.set((rand() - 0.5) * 0.4, rand() * Math.PI * 2, (rand() - 0.5) * 0.4);
     rock.castShadow = true;
     rock.receiveShadow = true;
     group.add(rock);
+
+    // 40% of rocks spawn a small nested scree cobble beside them
+    if (rand() < 0.4) {
+      const ca = a + (rand() - 0.5) * 1.4;
+      const cx = rx + Math.cos(ca) * (rScale * 1.35 + 0.04);
+      const cz = rz + Math.sin(ca) * (rScale * 1.35 + 0.04);
+      const cScale = rScale * (0.35 + rand() * 0.25);
+      const cobble = new THREE.Mesh(createAngularBoulderGeo(cScale, seed + i * 97 + 11), rockMat);
+      cobble.position.set(cx, heightAt(cx, cz) + cScale * 0.1, cz);
+      cobble.rotation.set(rand(), rand(), rand());
+      cobble.castShadow = true;
+      cobble.receiveShadow = true;
+      group.add(cobble);
+    }
   }
 
-  return { group, terrain, mat, rockMat };
+  return { group, terrain, mat, rockMat, heightAt };
 }
 
-/** 360-degree 3D mountain skyline mesh + glowing crest contour built directly from real NASA LOLA horizon angles. */
-export function buildLolaHorizonRing({ innerR = 4.2, outerR = 11.5, azSamples = 180, heightScale = 1.0 } = {}) {
-  const geo = new THREE.BufferGeometry();
-  const rings = 10;
+/** Contoured 4-sided geological strata skirt matching a displaced rectangular terrain plane heightfield 1:1. */
+export function buildContouredRectSkirt({
+  width,
+  depth,
+  segsX,
+  segsZ,
+  heightAt,
+  bottomY = -0.45,
+  strataMat,
+}) {
+  const hw = width / 2;
+  const hd = depth / 2;
+  const pts = [];
+  for (let i = 0; i < segsX; i++) pts.push([-hw + (i / segsX) * width, -hd]);
+  for (let i = 0; i < segsZ; i++) pts.push([hw, -hd + (i / segsZ) * depth]);
+  for (let i = 0; i < segsX; i++) pts.push([hw - (i / segsX) * width, hd]);
+  for (let i = 0; i < segsZ; i++) pts.push([-hw, hd - (i / segsZ) * depth]);
+  pts.push([-hw, -hd]);
+
   const verts = [];
+  const uvs = [];
+  const idx = [];
+  const n = pts.length - 1;
+  for (let i = 0; i <= n; i++) {
+    const [x, z] = pts[i];
+    const y = heightAt(x, z);
+    const u = (i / n) * 4;
+    verts.push(x, y, z, x, bottomY, z);
+    uvs.push(u, 1, u, 0);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = i * 2;
+    idx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+
+  const group = new THREE.Group();
+  const wall = new THREE.Mesh(geo, strataMat);
+  wall.receiveShadow = true;
+  wall.castShadow = true;
+  group.add(wall);
+
+  const floorCap = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, depth),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 })
+  );
+  floorCap.rotation.x = Math.PI / 2;
+  floorCap.position.y = bottomY;
+  group.add(floorCap);
+  return group;
+}
+
+/** 360-degree 3D jagged NASA LOLA mountain skyline mesh + sculpted alpine valleys. */
+export function buildLolaHorizonRing({ innerR = 4.2, outerR = 11.5, azSamples = 216, heightScale = 1.0 } = {}) {
+  const geo = new THREE.BufferGeometry();
+  const rings = 20;
+  const verts = [];
+  const uvs = [];
   const colors = [];
   const indices = [];
 
@@ -924,7 +1115,8 @@ export function buildLolaHorizonRing({ innerR = 4.2, outerR = 11.5, azSamples = 
       const az = (s / azSamples) * 360;
       const azRad = (az * Math.PI) / 180;
       verts.push(Math.sin(azRad) * rad, 0, Math.cos(azRad) * rad);
-      const shade = 0.46 + rf * 0.42;
+      uvs.push((s / azSamples) * 10, rf * 2.5);
+      const shade = 0.42 + rf * 0.5;
       colors.push(shade * 0.9, shade * 0.96, shade * 1.06);
     }
   }
@@ -937,6 +1129,7 @@ export function buildLolaHorizonRing({ innerR = 4.2, outerR = 11.5, azSamples = 
     }
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
@@ -945,21 +1138,21 @@ export function buildLolaHorizonRing({ innerR = 4.2, outerR = 11.5, azSamples = 
     vertexColors: true,
     map: getRegolithTexture('highland'),
     normalMap: getRegolithNormalTexture(),
-    normalScale: new THREE.Vector2(0.75, 0.75),
-    roughness: 0.88,
-    metalness: 0.05,
+    normalScale: new THREE.Vector2(1.05, 1.05),
+    roughness: 0.9,
+    metalness: 0.04,
     side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
 
-  // Crisp glowing horizon ridge crest contour line
+  // Subtle horizon crest contour line (peaks follow NASA LOLA exact elevation)
   const crestPts = Array.from({ length: azSamples }, () => new THREE.Vector3());
   const crestGeo = new THREE.BufferGeometry().setFromPoints(crestPts);
   const crestLine = new THREE.LineLoop(
     crestGeo,
-    new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.65 })
+    new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.36 })
   );
   mesh.add(crestLine);
 
@@ -970,18 +1163,31 @@ export function buildLolaHorizonRing({ innerR = 4.2, outerR = 11.5, azSamples = 
     const crestRing = Math.round(rings * 0.78);
     for (let r = 0; r <= rings; r++) {
       const rf = r / rings;
-      const rad = innerR + (outerR - innerR) * rf;
+      const crestFrac = crestRing / rings;
       for (let s = 0; s <= azSamples; s++) {
         const az = (s / azSamples) * 360;
+        const azRad = (az * Math.PI) / 180;
         const elDeg = horizonData ? horizonAtFn(horizonData, az % 360) : 2.5 * Math.sin((az * Math.PI) / 90);
-        const ridgeProfile = rf < 0.78 ? Math.pow(rf / 0.78, 1.35) : 1.0 - (rf - 0.78) * 1.4;
-        const h = Math.max(-0.2, Math.tan((Math.max(-2, elDeg) * Math.PI) / 180) * outerR * 0.95 * heightScale * ridgeProfile);
+        const ridgeProfile = rf <= crestFrac
+          ? Math.pow(rf / crestFrac, 1.38)
+          : 1.0 - ((rf - crestFrac) / (1 - crestFrac)) * 1.15;
+        // Carved radial gullies & spurs that smoothly vanish right at crestRing so LOLA angles remain exact!
+        const crestPin = Math.abs(rf - crestFrac);
+        const spurEnv = Math.min(1, crestPin * 6) * Math.sin(rf * Math.PI);
+        const gully = (
+          Math.sin(azRad * 19 + rf * 7) * 0.55 +
+          Math.cos(azRad * 31 - rf * 11) * 0.35 +
+          Math.sin(azRad * 47 + rf * 4) * 0.2
+        ) * 0.14 * spurEnv * heightScale;
+        const apronDip = rf < 0.08 ? -0.06 * (1 - rf / 0.08) : 0;
+        const baseH = Math.tan((Math.max(-2, elDeg) * Math.PI) / 180) * outerR * 0.95 * heightScale * ridgeProfile;
+        const h = Math.max(-0.24, baseH + gully + apronDip);
         const idx = r * stride + s;
         pos.setY(idx, h);
-        const crest = Math.min(1, 0.52 + Math.max(0, h) * 0.28);
-        col.setXYZ(idx, crest * 0.88, crest * 0.95, crest * 1.06);
+        const ao = rf < 0.14 ? 0.68 + (rf / 0.14) * 0.2 : Math.min(1.12, 0.72 + Math.max(0, h) * 0.28 + gully * 0.75);
+        col.setXYZ(idx, ao * 0.9, ao * 0.96, Math.min(1.15, ao * 1.04));
         if (r === crestRing && s < azSamples) {
-          cPos.setXYZ(s, pos.getX(idx), h + 0.03, pos.getZ(idx));
+          cPos.setXYZ(s, pos.getX(idx), h + 0.025, pos.getZ(idx));
         }
       }
     }

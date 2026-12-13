@@ -15,6 +15,10 @@ import {
   buildParabolicDishAssembly,
   buildLunarTerrainPatch,
   buildLolaHorizonRing,
+  buildContouredRectSkirt,
+  sampleLunarRelief,
+  evalLunarCraters,
+  createAngularBoulderGeo,
   buildParticleStream,
 } from './kit3d.js';
 import {
@@ -47,11 +51,11 @@ export function createHorizon3D(container) {
   sunLight.shadow.camera.top = 7;
   sunLight.shadow.camera.bottom = -7;
 
-  // Inner landing pad + Real 360-degree NASA LOLA Mountain Rim
-  const terrain = buildLunarTerrainPatch({ radius: 3.1, segs: 52, seed: 202, rocks: 16, flatCenterR: 1.05 });
+  // Inner landing pad + Real 360-degree NASA LOLA Mountain Rim blending seamlessly
+  const terrain = buildLunarTerrainPatch({ radius: 3.1, segs: 56, seed: 202, rocks: 16, flatCenterR: 1.05, withSkirt: false, seamlessOuter: true });
   scene.add(terrain.group);
 
-  const lolaRing = buildLolaHorizonRing({ innerR: 2.75, outerR: 8.6, azSamples: 180, heightScale: 2.1 });
+  const lolaRing = buildLolaHorizonRing({ innerR: 2.85, outerR: 8.6, azSamples: 216, heightScale: 2.1 });
   scene.add(lolaRing.mesh);
 
   // Compact Lander Base
@@ -223,10 +227,10 @@ export function createComms3D(container) {
   });
   const { scene, camera, controls } = h;
 
-  const terrain = buildLunarTerrainPatch({ radius: 3.1, segs: 52, seed: 303, rocks: 16, flatCenterR: 1.1 });
+  const terrain = buildLunarTerrainPatch({ radius: 3.1, segs: 56, seed: 303, rocks: 16, flatCenterR: 1.1, withSkirt: false, seamlessOuter: true });
   scene.add(terrain.group);
 
-  const lolaRing = buildLolaHorizonRing({ innerR: 2.75, outerR: 8.6, azSamples: 180, heightScale: 1.85 });
+  const lolaRing = buildLolaHorizonRing({ innerR: 2.85, outerR: 8.6, azSamples: 216, heightScale: 1.85 });
   scene.add(lolaRing.mesh);
 
   // Communications Lander + Large Gimbaled Parabolic Dish
@@ -673,8 +677,9 @@ export function createThermal3D(container) {
   const regMat = new THREE.MeshStandardMaterial({
     map: getRegolithTexture('highland'),
     normalMap: getRegolithNormalTexture(),
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    color: 0x94a3b8,
+    normalScale: new THREE.Vector2(1.05, 1.05),
+    vertexColors: true,
+    color: 0xb0bccf,
     emissive: 0x000000,
     emissiveIntensity: 0.3,
     roughness: 0.9,
@@ -684,31 +689,81 @@ export function createThermal3D(container) {
   });
 
   const slabW = 5.2;
-  const topGeo = new THREE.PlaneGeometry(slabW, slabW, 48, 48);
+  const thermalSegs = 64;
+  const thermalCraters = [
+    [-1.2, 0.85, 1.05, 0.34],
+    [1.25, -1.05, 0.95, 0.28],
+    [-1.4, -1.3, 0.65, 0.16],
+    [0.05, -1.85, 0.55, 0.14],
+  ];
+  const groundY = (x, z) => {
+    const padDist = Math.hypot(x - 1.15, z - 0.85);
+    const padFlat = Math.min(1, Math.max(0, (padDist - 0.52) / 0.55));
+    const { y: cy } = evalLunarCraters(x, z, thermalCraters);
+    const rel = sampleLunarRelief(x, z, 707);
+    return rel * (0.2 + 1.05 * padFlat) + cy * padFlat;
+  };
+  const topGeo = new THREE.PlaneGeometry(slabW, slabW, thermalSegs, thermalSegs);
   topGeo.rotateX(-Math.PI / 2);
   const tPos = topGeo.attributes.position;
+  const tCols = new Float32Array(tPos.count * 3);
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
     const z = tPos.getZ(i);
-    let y = 0.03 * Math.sin(x * 1.1) * Math.cos(z * 1.1);
-    const d1 = Math.hypot(x - 1.25, z + 1.0);
-    if (d1 < 0.9) y -= 0.12 * (1 - (d1 / 0.9) ** 2);
-    tPos.setY(i, y);
+    tPos.setY(i, groundY(x, z));
+    const { shade } = evalLunarCraters(x, z, thermalCraters);
+    const coldTrap = Math.max(0, 1 - Math.hypot(x + 1.2, z - 0.85) / 0.88);
+    const bright = Math.max(0.62, Math.min(1.16, 0.94 + shade));
+    tCols[i * 3] = bright * (1 - coldTrap * 0.14);
+    tCols[i * 3 + 1] = bright * (1 + coldTrap * 0.02);
+    tCols[i * 3 + 2] = Math.min(1.22, bright * (1.02 + coldTrap * 0.16));
   }
+  topGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
   topGeo.computeVertexNormals();
   const topMesh = new THREE.Mesh(topGeo, regMat);
   topMesh.receiveShadow = true;
+  topMesh.castShadow = true;
   scene.add(topMesh);
 
   const strataMat = new THREE.MeshStandardMaterial({
     map: getStrataTexture(),
+    color: 0xcbd5e1,
     roughness: 0.92,
+    side: THREE.DoubleSide,
     transparent: true,
     opacity: 1,
   });
-  const slabBox = new THREE.Mesh(new THREE.BoxGeometry(slabW, 0.88, slabW), strataMat);
-  slabBox.position.y = -0.45;
+  const slabBox = buildContouredRectSkirt({
+    width: slabW,
+    depth: slabW,
+    segsX: thermalSegs,
+    segsZ: thermalSegs,
+    heightAt: groundY,
+    bottomY: -0.88,
+    strataMat,
+  });
   scene.add(slabBox);
+
+  // Flush-seated angular boulders scattered across terrain slice
+  const thRand = mulberry32(7711);
+  const thRockMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    normalMap: getRegolithNormalTexture(),
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughness: 0.88,
+  });
+  for (let i = 0; i < 14; i++) {
+    const rx = (thRand() - 0.5) * 4.4;
+    const rz = (thRand() - 0.5) * 4.4;
+    if (Math.hypot(rx - 1.15, rz - 0.85) < 0.72) continue;
+    const rs = 0.05 + thRand() * 0.1;
+    const rock = new THREE.Mesh(createAngularBoulderGeo(rs, 780 + i * 23), thRockMat);
+    rock.position.set(rx, groundY(rx, rz) + rs * 0.12, rz);
+    rock.rotation.set((thRand() - 0.5) * 0.4, thRand() * Math.PI * 2, (thRand() - 0.5) * 0.4);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+  }
 
   const coreInertiaMat = new THREE.MeshStandardMaterial({
     color: 0xf97316,
@@ -725,7 +780,7 @@ export function createThermal3D(container) {
   const metalMat = makeMetalMat(0xcbd5e1, 0.25, 0.85);
   const foilMat = makeGoldFoilMat();
   const station = new THREE.Group();
-  station.position.set(1.15, 0, 0.85);
+  station.position.set(1.15, groundY(1.15, 0.85), 0.85);
   for (let i = 0; i < 3; i++) {
     const a = (i * Math.PI * 2) / 3;
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.72, 8), metalMat);
@@ -1053,30 +1108,46 @@ export function createIsru3D(container) {
   const carbonMat = makeCarbonMat();
   const radMat = makeRadiatorMat();
 
-  // --- LEFT (-2.6): Sculpted Icy Regolith Crater Bank + Rotary Auger + Sublimation Dome ---
-  const moundGeo = new THREE.CylinderGeometry(1.05, 1.35, 0.78, 20, 4);
+  // --- LEFT (-2.6): Sculpted Tiered PSR Polar Crater Bank + Rotary Auger + Sublimation Dome ---
+  const moundGeo = new THREE.PlaneGeometry(3.4, 3.2, 42, 42);
+  moundGeo.rotateX(-Math.PI / 2);
   const mPos = moundGeo.attributes.position;
-  const randM = mulberry32(1288);
+  const mCols = new Float32Array(mPos.count * 3);
   for (let i = 0; i < mPos.count; i++) {
-    if (mPos.getY(i) > 0) {
-      mPos.setX(i, mPos.getX(i) * (0.85 + randM() * 0.3));
-      mPos.setZ(i, mPos.getZ(i) * (0.85 + randM() * 0.3));
-      mPos.setY(i, mPos.getY(i) + (randM() - 0.5) * 0.14);
-    }
+    const lx = mPos.getX(i);
+    const lz = mPos.getZ(i);
+    const distC = Math.hypot(lx, lz);
+    const distDome = Math.hypot(lx - 0.2, lz);
+    const ang = Math.atan2(lz, lx);
+    const env = Math.max(0, 1 - Math.pow(distC / 1.55, 1.7));
+    const ridge = Math.sin(ang * 3 + 0.5) * 0.14 + Math.cos(ang * 5 - 0.8) * 0.08;
+    const bench = 0.84 * env * (1 + ridge * 0.45);
+    // Excavated frost bench + smooth crater rim skirt down to y=0
+    const pitCut = distDome < 0.72 ? (1 - (distDome / 0.72) ** 2) * 0.22 : 0;
+    const y = Math.max(-0.02, bench - pitCut + sampleLunarRelief(lx, lz, 1288) * 0.45 * env);
+    mPos.setY(i, y);
+    const frost = distDome < 0.82 ? Math.max(0, 1 - distDome / 0.82) * 0.32 : 0;
+    const shade = 0.62 + env * 0.34;
+    mCols[i * 3] = shade * (1 - frost * 0.2);
+    mCols[i * 3 + 1] = shade * (1 + frost * 0.12);
+    mCols[i * 3 + 2] = Math.min(1.2, shade * (1.05 + frost * 0.48));
   }
+  moundGeo.setAttribute('color', new THREE.BufferAttribute(mCols, 3));
   moundGeo.computeVertexNormals();
   const iceWall = new THREE.Mesh(
     moundGeo,
     new THREE.MeshStandardMaterial({
-      map: getRegolithTexture('highland'),
+      map: getRegolithTexture('rim'),
       normalMap: getRegolithNormalTexture(),
-      color: 0x64748b,
-      roughness: 0.9,
+      normalScale: new THREE.Vector2(1.0, 1.0),
+      vertexColors: true,
+      color: 0x94a3b8,
+      roughness: 0.88,
       transparent: true,
       opacity: 1,
     })
   );
-  iceWall.position.set(-2.6, 0.38, 0);
+  iceWall.position.set(-2.6, 0.01, 0);
   iceWall.receiveShadow = true;
   iceWall.castShadow = true;
   scene.add(iceWall);
