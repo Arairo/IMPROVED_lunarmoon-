@@ -147,7 +147,9 @@ export function renderHub({ container, labs, levelFilter, activeShelf, onLevelCh
   container.querySelectorAll('[data-shelf]').forEach((b) => b.addEventListener('click', () => { playLabSound('click'); onShelfChange(b.dataset.shelf); }));
   container.querySelectorAll('[data-footer-shelf]').forEach((b) => b.addEventListener('click', () => {
     playLabSound('click');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const instant = document.documentElement.hasAttribute('data-efficient')
+      || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    window.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
     onShelfChange(b.dataset.footerShelf);
   }));
   container.querySelector('[data-footer-theme]')?.addEventListener('click', () => {
@@ -182,7 +184,7 @@ export function mountViewportChrome({ stageCard, lab }) {
   vpControls.className = 'lb-vp-bar';
   vpControls.hidden = true;
   vpControls.innerHTML = `
-    <span class="lb-fig-hint" data-vp-hint>Drag 3D scene to orbit · scroll to zoom</span>
+    <span class="lb-fig-hint" data-vp-hint>DRAG TO ORBIT · SCROLL TO ZOOM</span>
     <div class="lb-vp-grp" role="group" aria-label="Bench camera and display controls">
       <button type="button" data-vp-preset="iso" title="Isometric view">Iso</button>
       <button type="button" data-vp-preset="top" title="Top-down view">Top</button>
@@ -233,8 +235,6 @@ export function mountViewportChrome({ stageCard, lab }) {
     const isEff = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-efficient');
     const h3d = stageHost.querySelector('[data-3d-host]');
     const hasCanvas3d = !!h3d?.querySelector('canvas');
-    const solar3dBox = stageHost.querySelector('[data-solar-3d]');
-    const hasSolarCanvas = !!solar3dBox?.querySelector('canvas');
     const alt2d = stageHost.querySelector('.lb-2d-alt');
     const show2d = userManual2D !== null ? userManual2D : isEff;
 
@@ -246,9 +246,6 @@ export function mountViewportChrome({ stageCard, lab }) {
     } else if (h3d && !isEff && userManual2D === null) {
       h3d.hidden = !hasCanvas3d;
     }
-    if (solar3dBox) {
-      solar3dBox.hidden = !hasSolarCanvas || isEff;
-    }
 
     if (view2dBtn) {
       view2dBtn.setAttribute('aria-pressed', String(show2d && !!alt2d));
@@ -256,8 +253,8 @@ export function mountViewportChrome({ stageCard, lab }) {
     }
     if (hintEl) {
       hintEl.textContent = (show2d && alt2d) || isEff
-        ? '2D clean schematic view (Efficient / 2D)'
-        : 'Drag 3D scene to orbit · scroll to zoom';
+        ? '2D SCHEMATIC VIEW (EFFICIENT / 2D)'
+        : 'DRAG TO ORBIT · SCROLL TO ZOOM';
     }
     const showCamBtns = !(show2d && alt2d) && !(isEff && h3d?.hidden);
     presetBtns.forEach((b) => { b.hidden = !showCamBtns; });
@@ -461,7 +458,7 @@ export function applyProgressiveDisclosure({ ctrlEl, lab, runner, coreByLevel })
 }
 
 // =============================================================================
-// LAYER 2C: LIVE READINGS TRIAL LOG, GOVERNING FORMULA, CSV EXPORT & PLOT
+// LAYER 2C: FLOATING STAGE HUD (TABLE | GRAPH | EQUATION), CSV EXPORT & PLOT
 // =============================================================================
 export function mountDataLogger({ host, lab, downloadCsv }) {
   const acad = LAB_ACADEMIC[lab.id] || {};
@@ -469,50 +466,65 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
   const rows = [];
   let latestSnap = null;
   let autoLogEnabled = true;
+  let activeHudTab = 'table';
+  let collapsed = false;
 
   host.innerHTML = `
-    <details class="lb-drawer lb-readings-card" open>
-      <summary>
-        <span>Readings &amp; Trial Log</span>
-        <span class="lb-drawer-summary-meta" data-log-count>0 trials logged</span>
-      </summary>
-      <div class="lb-drawer-body">
-        <div class="lb-formula-card">
-          <span class="lb-formula-lbl">Governing Equation &amp; Live Substitution</span>
-          <div class="lb-formula">${esc(lab.formula)}</div>
-          <div class="lb-live-eq" data-log-live-eq>Adjust sliders on the bench to evaluate live values.</div>
+    <section class="lb-hud-overlay" data-hud-overlay aria-label="Readings table, regression plot, and live equation HUD">
+      <div class="lb-hud-head">
+        <div class="lb-hud-tabs" role="tablist" aria-label="HUD views">
+          <button type="button" role="tab" data-hud-tab="table" class="is-on" aria-selected="true">Table</button>
+          <button type="button" role="tab" data-hud-tab="graph" aria-selected="false">Graph</button>
+          <button type="button" role="tab" data-hud-tab="eq" aria-selected="false">Equation</button>
         </div>
-        <div class="lb-logger">
-          <div class="lb-logger-head">
-            <div>
-              <h4>Experiment Trials &amp; Regression Plot</h4>
-              <p>Capture current bench parameters &amp; outputs, inspect protocol rules, and export your logged runs to CSV.</p>
-            </div>
-            <div class="lb-logger-acts">
-              <label class="lb-toggle" style="margin-right:4px"><input type="checkbox" data-log-auto checked> Auto-log runs</label>
-              <button type="button" class="lb-btn is-primary" data-log-add>+ Log Trial</button>
-              <button type="button" class="lb-btn" data-log-clear>Clear Table</button>
-              <button type="button" class="lb-btn" data-log-csv>${icon('download', 13)} Export CSV</button>
-            </div>
-          </div>
-          <div class="lb-protocol" data-protocol></div>
-          <div class="lb-logger-grid">
-            <div class="lb-table-wrap">
-              <table class="lb-obs-table">
-                <thead><tr><th>#</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-                <tbody data-obs-body><tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls on the bench and click <b>+ Log Trial</b> to record your first run.</td></tr></tbody>
-              </table>
-            </div>
-            <div class="lb-plot-box">
-              <div class="lb-plot-ctrl" data-plot-ctrl></div>
-              <div data-plot-box>
-                <div class="lb-plot-empty">Log ≥ 2 trials to plot relationships and fit R².</div>
-              </div>
-            </div>
-          </div>
+        <button type="button" class="lb-hud-collapsed-pill" data-hud-mini-pill hidden>DATA HUD (0 trials) +</button>
+        <div class="lb-hud-acts">
+          <button type="button" class="lb-hud-btn is-accent" data-log-add title="Capture current bench run">+ Log</button>
+          <button type="button" class="lb-hud-btn" data-log-csv title="Export logged runs to CSV">CSV</button>
+          <button type="button" class="lb-hud-btn lb-hud-collapse" data-hud-toggle aria-expanded="true" aria-label="Collapse Data HUD" title="Collapse Data HUD">−</button>
         </div>
       </div>
-    </details>`;
+      <div class="lb-hud-body" data-hud-body>
+        <div class="lb-hud-pane" data-hud-pane="table">
+          <div class="lb-table-wrap">
+            <table class="lb-obs-table">
+              <thead><tr><th>#</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+              <tbody data-obs-body><tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls and click <b>+ Log</b> to record your first trial.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="lb-hud-foot">
+            <span class="lb-hud-meta" data-log-count>0 trials logged</span>
+            <label class="lb-hud-autochk" title="Automatically record passing challenge runs"><input type="checkbox" data-log-auto checked> Auto</label>
+            <button type="button" class="lb-hud-clear" data-log-clear>Clear</button>
+          </div>
+        </div>
+        <div class="lb-hud-pane" data-hud-pane="graph" hidden>
+          <div class="lb-plot-box">
+            <div class="lb-plot-ctrl" data-plot-ctrl></div>
+            <div data-plot-box>
+              <div class="lb-plot-empty">Log ≥ 2 trials to plot relationships and fit R².</div>
+            </div>
+          </div>
+        </div>
+        <div class="lb-hud-pane" data-hud-pane="eq" hidden>
+          <div class="lb-formula-card">
+            <span class="lb-formula-lbl">Governing Equation &amp; Live Substitution</span>
+            <div class="lb-formula">${esc(lab.formula)}</div>
+            <div class="lb-live-eq" data-log-live-eq>Adjust sliders on the bench to evaluate live values.</div>
+          </div>
+          <div class="lb-protocol" data-protocol></div>
+        </div>
+      </div>
+    </section>`;
+
+  const overlayEl = host.querySelector('[data-hud-overlay]');
+  const bodyWrapEl = host.querySelector('[data-hud-body]');
+  const tabsWrap = host.querySelector('.lb-hud-tabs');
+  const miniPillEl = host.querySelector('[data-hud-mini-pill]');
+  const actsWrap = host.querySelector('.lb-hud-acts');
+  const collapseBtn = host.querySelector('[data-hud-toggle]');
+  const tabBtns = [...host.querySelectorAll('[data-hud-tab]')];
+  const paneEls = [...host.querySelectorAll('[data-hud-pane]')];
 
   const bodyEl = host.querySelector('[data-obs-body]');
   const protoEl = host.querySelector('[data-protocol]');
@@ -526,6 +538,55 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
   let plotX = plotCols[0] ?? 0;
   let plotY = plotCols[1] ?? Math.max(0, cols.length - 1);
   let fitType = 'linear';
+
+  const syncHudChrome = () => {
+    overlayEl?.classList.toggle('is-collapsed', collapsed);
+    if (bodyWrapEl) bodyWrapEl.hidden = collapsed;
+    if (tabsWrap) tabsWrap.hidden = collapsed;
+    if (actsWrap) actsWrap.hidden = collapsed;
+    if (miniPillEl) {
+      miniPillEl.hidden = !collapsed;
+      miniPillEl.textContent = `DATA HUD (${rows.length} ${rows.length === 1 ? 'trial' : 'trials'}) +`;
+    }
+    if (collapseBtn) {
+      collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      collapseBtn.textContent = collapsed ? '+' : '−';
+    }
+  };
+
+  const setHudTab = (nextTab) => {
+    activeHudTab = nextTab;
+    if (collapsed) {
+      collapsed = false;
+      syncHudChrome();
+    }
+    tabBtns.forEach((b) => {
+      const on = b.dataset.hudTab === nextTab;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    paneEls.forEach((p) => {
+      p.hidden = p.dataset.hudPane !== nextTab;
+    });
+  };
+
+  tabBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      playLabSound('click');
+      setHudTab(b.dataset.hudTab);
+    });
+  });
+
+  collapseBtn?.addEventListener('click', () => {
+    playLabSound('click');
+    collapsed = !collapsed;
+    syncHudChrome();
+  });
+  miniPillEl?.addEventListener('click', () => {
+    playLabSound('click');
+    collapsed = false;
+    syncHudChrome();
+  });
 
   const renderPlotControls = () => {
     const opts = cols.map((c, i) => `<option value="${i}">${esc(c)}</option>`).join('');
@@ -555,7 +616,7 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
     if (!checks.length) { protoEl.hidden = true; return; }
     const doneCount = checks.filter((p) => { try { return p.check(rows); } catch { return false; } }).length;
     protoEl.innerHTML = `
-      <div class="lb-proto-top"><b>Experimental Protocol Checks</b><span>${doneCount} / ${checks.length} complete</span></div>
+      <div class="lb-proto-top"><b>Protocol Checks</b><span>${doneCount} / ${checks.length}</span></div>
       <div class="lb-proto-list">
         ${checks.map((p) => {
           let ok = false;
@@ -566,12 +627,17 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
   };
 
   const renderTableAndPlot = () => {
-    if (countEl) countEl.textContent = `${rows.length} ${rows.length === 1 ? 'trial' : 'trials'} logged`;
+    const label = `${rows.length} ${rows.length === 1 ? 'trial' : 'trials'} logged`;
+    if (countEl) countEl.textContent = label;
+    if (miniPillEl) miniPillEl.textContent = `DATA HUD (${rows.length} ${rows.length === 1 ? 'trial' : 'trials'}) +`;
     if (!rows.length) {
-      bodyEl.innerHTML = `<tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls on the bench and click <b>+ Log Trial</b> to record your first run.</td></tr>`;
-      plotEl.innerHTML = `<div class="lb-plot-empty">Log ≥ 2 trials to generate the live scatter plot and regression fit.</div>`;
+      bodyEl.innerHTML = `<tr><td colspan="${cols.length + 1}" class="lb-obs-empty">Adjust controls and click <b>+ Log</b> to record your first trial.</td></tr>`;
+      plotEl.innerHTML = `<div class="lb-plot-empty">Log ≥ 2 trials to plot regression fit &amp; R².</div>`;
     } else {
-      bodyEl.innerHTML = rows.map((r, idx) => `<tr><td>${idx + 1}</td>${r.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('');
+      const lastIdx = rows.length - 1;
+      bodyEl.innerHTML = rows.map((r, idx) => (
+        `<tr class="${idx === lastIdx ? 'is-active-row' : ''}"><td>${idx + 1}</td>${r.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`
+      )).join('');
       if (rows.length >= 2) {
         plotEl.innerHTML = renderScatterPlot(cols, rows, plotX, plotY, fitType);
       } else {
@@ -599,16 +665,21 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
     rows.push(row);
     if (!dedupe) playLabSound('record');
     renderTableAndPlot();
+    const wrap = host.querySelector('.lb-hud-body .lb-table-wrap');
+    if (wrap) wrap.scrollTop = wrap.scrollHeight;
   };
 
   autoBox?.addEventListener('change', (e) => { autoLogEnabled = e.target.checked; });
-  host.querySelector('[data-log-add]').addEventListener('click', () => recordCurrent({ dedupe: false }));
-  host.querySelector('[data-log-clear]').addEventListener('click', () => {
+  host.querySelector('[data-log-add]')?.addEventListener('click', () => {
+    if (collapsed) { collapsed = false; syncHudChrome(); }
+    recordCurrent({ dedupe: false });
+  });
+  host.querySelector('[data-log-clear]')?.addEventListener('click', () => {
     rows.length = 0;
     playLabSound('click');
     renderTableAndPlot();
   });
-  host.querySelector('[data-log-csv]').addEventListener('click', () => {
+  host.querySelector('[data-log-csv]')?.addEventListener('click', () => {
     playLabSound('record');
     const dataRows = rows.length ? [cols, ...rows] : (lab.exportRows ? lab.exportRows() : [cols]);
     downloadCsv?.(`lunar-readings-${lab.id}.csv`, dataRows);
@@ -616,6 +687,7 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
 
   renderPlotControls();
   renderTableAndPlot();
+  syncHudChrome();
 
   return {
     setSnap(arr) {
@@ -623,6 +695,10 @@ export function mountDataLogger({ host, lab, downloadCsv }) {
     },
     setEquation(txt) {
       if (liveEqEl && txt) liveEqEl.textContent = txt;
+    },
+    logManual() {
+      if (collapsed) { collapsed = false; syncHudChrome(); }
+      recordCurrent({ dedupe: false });
     },
     autoLog() {
       if (autoLogEnabled) recordCurrent({ dedupe: true });

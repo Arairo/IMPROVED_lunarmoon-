@@ -12,11 +12,11 @@ import { getSunGlowTexture } from './textures3d.js';
 export function createSolar3D(container) {
   const h = makeScene3D(container, {
     theta: 0.42,
-    phi: 1.15,
-    dist: 6.2,
-    target: [0, 1.05, 0],
+    phi: 1.12,
+    dist: 6.9,
+    target: [0, 1.32, 0],
     bg: 0x060a14,
-    fogDensity: 0.018,
+    fogDensity: 0.016,
   });
   const { scene, lights } = h;
 

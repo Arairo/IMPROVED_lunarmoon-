@@ -6,6 +6,8 @@ import {
   mulberry32,
   makeGoldFoilMat,
   makeMetalMat,
+  makeCarbonMat,
+  makeRadiatorMat,
   makeSolarPanelMat,
   buildLunarTerrainPatch,
   buildParabolicDishAssembly,
@@ -26,10 +28,10 @@ import {
 // =============================================================================
 export function createGravity3D(container) {
   const h = makeScene3D(container, {
-    theta: 0.14,
+    theta: 0.08,
     phi: 1.18,
-    dist: 11.4,
-    target: [0, 1.35, 0],
+    dist: 12.6,
+    target: [-0.4, 1.25, 0],
     bg: 0x060a14,
     fogDensity: 0.014,
   });
@@ -151,13 +153,21 @@ export function createGravity3D(container) {
   breech.castShadow = true;
   barrelPivot.add(breech);
 
-  // Twin electromagnetic accelerator rails + glowing capacitor rings
+  // Twin electromagnetic accelerator rails + glowing capacitor rings + muzzle collar
   for (const rz of [-0.085, 0.085]) {
     const rail = new THREE.Mesh(new RoundedBoxGeometry(0.86, 0.06, 0.045, 2, 0.01), metalMat);
     rail.position.set(0.38, 0, rz);
     rail.castShadow = true;
     barrelPivot.add(rail);
   }
+  const shroudSpine = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.035, 0.08, 2, 0.008), darkMat);
+  shroudSpine.position.set(0.36, -0.09, 0);
+  const breechCap = new THREE.Mesh(new RoundedBoxGeometry(0.14, 0.12, 0.3, 2, 0.015), makeMetalMat(0x38bdf8, 0.25, 0.5, { emissive: 0x0284c7, emissiveIntensity: 0.7 }));
+  breechCap.position.set(-0.08, 0.12, 0);
+  const muzzleCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.125, 0.08, 16), metalMat);
+  muzzleCollar.rotation.z = Math.PI / 2;
+  muzzleCollar.position.set(0.78, 0, 0);
+  barrelPivot.add(shroudSpine, breechCap, muzzleCollar);
   const coilMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9, roughness: 0.2 });
   for (const cx of [0.22, 0.44, 0.66]) {
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 8, 20), coilMat);
@@ -182,17 +192,40 @@ export function createGravity3D(container) {
   targetGroup.add(targetOuter, targetInner, targetBeacon);
   scene.add(targetGroup);
 
-  // Detailed Lunar Sample Canister / Probe Projectile + Velocity Arrow
+  // Instrumented Ballistic Lunar Telemetry Probe + Conical Nosecone + Tail Fins
   const probe = new THREE.Group();
   const probeBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.13, 0.24, 16),
-    makeMetalMat(0xfef08a, 0.22, 0.72, { emissive: 0xf59e0b, emissiveIntensity: 0.35 })
+    new THREE.CylinderGeometry(0.12, 0.12, 0.24, 16),
+    goldMat
   );
   probeBody.rotation.z = Math.PI / 2;
   probeBody.castShadow = true;
-  const probeBand = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.136, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 }));
+  const probeNose = new THREE.Mesh(
+    new THREE.ConeGeometry(0.12, 0.24, 16),
+    metalMat
+  );
+  probeNose.rotation.z = -Math.PI / 2;
+  probeNose.position.x = 0.24;
+  probeNose.castShadow = true;
+  const probeNozzle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.085, 0.055, 0.09, 14),
+    darkMat
+  );
+  probeNozzle.rotation.z = Math.PI / 2;
+  probeNozzle.position.x = -0.16;
+  const probeBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.128, 0.128, 0.055, 16),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85 })
+  );
   probeBand.rotation.z = Math.PI / 2;
-  probe.add(probeBody, probeBand);
+  probe.add(probeBody, probeNose, probeNozzle, probeBand);
+  for (let f = 0; f < 4; f++) {
+    const finAngle = (f * Math.PI) / 2;
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.016), metalMat);
+    fin.position.set(-0.11, Math.cos(finAngle) * 0.14, Math.sin(finAngle) * 0.14);
+    fin.rotation.x = finAngle;
+    probe.add(fin);
+  }
   scene.add(probe);
 
   const velArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 1, 0).normalize(), new THREE.Vector3(), 0.75, 0x38bdf8, 0.16, 0.08);
@@ -354,10 +387,10 @@ export function createGravity3D(container) {
 // =============================================================================
 export function createRover3D(container) {
   const h = makeScene3D(container, {
-    theta: 0.42,
-    phi: 1.15,
-    dist: 6.4,
-    target: [0, 0.95, 0],
+    theta: 0.48,
+    phi: 1.14,
+    dist: 7.5,
+    target: [-0.25, 0.8, 0],
     bg: 0x060a14,
     fogDensity: 0.018,
   });
@@ -448,22 +481,45 @@ export function createRover3D(container) {
   slopeGroup.add(rover);
 
   const foilMat = makeGoldFoilMat();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.15, transparent: true, opacity: 1 });
+  const whiteMat = makeRadiatorMat({ transparent: true, opacity: 1 });
+  const carbonMat = makeCarbonMat();
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x263143, roughness: 0.72, metalness: 0.38 });
   const grouserMat = makeMetalMat(0xdbeafe, 0.28, 0.85);
   const hubGlowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.3 });
 
-  // Gold Kapton MLI Electronics Body + Top Equipment Deck + Skid Bumper
+  // Gold Kapton MLI Electronics Body + Radiator Top Deck + Front Sensor Bumper + TRIDENT Drill
   const body = new THREE.Mesh(new RoundedBoxGeometry(1.42, 0.34, 0.84, 3, 0.04), foilMat);
   body.position.y = 0.48;
   body.castShadow = true;
   body.receiveShadow = true;
   rover.add(body);
 
-  const topDeck = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.05, 0.78, 2, 0.015), whiteMat);
+  const topDeck = new THREE.Mesh(new RoundedBoxGeometry(1.38, 0.055, 0.8, 2, 0.015), whiteMat);
   topDeck.position.y = 0.67;
   topDeck.castShadow = true;
   rover.add(topDeck);
+
+  // Front carbon HazCam bumper + cyan LiDAR bar + TRIDENT ice drill assembly
+  const frontBumper = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.14, 0.78, 2, 0.02), carbonMat);
+  frontBumper.position.set(0.72, 0.42, 0);
+  const lidarBar = new THREE.Mesh(
+    new RoundedBoxGeometry(0.05, 0.045, 0.42, 2, 0.008),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.9, roughness: 0.2 })
+  );
+  lidarBar.position.set(0.77, 0.44, 0);
+  rover.add(frontBumper, lidarBar);
+  for (const hz of [-0.28, 0.28]) {
+    const haz = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.038, 0.05, 10), metalMat);
+    haz.rotation.z = Math.PI / 2;
+    haz.position.set(0.76, 0.42, hz);
+    rover.add(haz);
+  }
+  const drillHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.44, 10), metalMat);
+  drillHousing.position.set(0.74, 0.46, 0.22);
+  const drillBit = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 8), darkMat);
+  drillBit.rotation.x = Math.PI;
+  drillBit.position.set(0.74, 0.18, 0.22);
+  rover.add(drillHousing, drillBit);
 
   // Internal X-ray battery modules + motor controller core
   const innerBat = new THREE.Mesh(
@@ -473,29 +529,40 @@ export function createRover3D(container) {
   innerBat.position.y = 0.47;
   rover.add(innerBat);
 
-  // Rear tilted solar array + radiator louver
-  const rearSolar = new THREE.Mesh(new RoundedBoxGeometry(0.68, 0.035, 0.72, 2, 0.01), makeSolarPanelMat());
-  rearSolar.position.set(-0.44, 0.82, 0);
+  // Rear tilted solar array + structural carbon hinges
+  const rearSolar = new THREE.Mesh(new RoundedBoxGeometry(0.68, 0.038, 0.76, 2, 0.01), makeSolarPanelMat());
+  rearSolar.position.set(-0.44, 0.84, 0);
   rearSolar.rotation.z = 0.32;
   rearSolar.castShadow = true;
   rover.add(rearSolar);
+  for (const sz of [-0.24, 0.24]) {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 8), carbonMat);
+    hinge.position.set(-0.44, 0.74, sz);
+    rover.add(hinge);
+  }
 
-  // Pan-tilt stereo NavCam Mast + twin glowing blue optics + HGA dish
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.56, 10), metalMat);
+  // Pan-tilt stereo NavCam Mast + gold Kapton shroud + triple optics
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.044, 0.58, 10), metalMat);
   mast.position.set(0.46, 0.94, 0.14);
   mast.castShadow = true;
-  const camHead = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.13, 0.3, 2, 0.02), whiteMat);
+  const camHead = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.14, 0.32, 2, 0.02), whiteMat);
   camHead.position.set(0.48, 1.24, 0.14);
   camHead.castShadow = true;
-  rover.add(mast, camHead);
-  for (const lz of [0.06, 0.22]) {
+  const camHood = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.15, 0.34, 2, 0.015), foilMat);
+  camHood.position.set(0.45, 1.24, 0.14);
+  rover.add(mast, camHood, camHead);
+  for (const lz of [0.05, 0.14, 0.23]) {
+    const isCenter = lz === 0.14;
+    const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(isCenter ? 0.038 : 0.034, isCenter ? 0.038 : 0.034, 0.055, 12), foilMat);
+    lensRing.rotation.z = Math.PI / 2;
+    lensRing.position.set(0.57, 1.24, lz);
     const lens = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.034, 0.034, 0.05, 12),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.8 })
+      new THREE.CylinderGeometry(isCenter ? 0.026 : 0.024, isCenter ? 0.026 : 0.024, 0.062, 12),
+      new THREE.MeshStandardMaterial({ color: isCenter ? 0xfbbf24 : 0x38bdf8, emissive: isCenter ? 0xd97706 : 0x38bdf8, emissiveIntensity: 0.85 })
     );
     lens.rotation.z = Math.PI / 2;
-    lens.position.set(0.57, 1.24, lz);
-    rover.add(lens);
+    lens.position.set(0.575, 1.24, lz);
+    rover.add(lensRing, lens);
   }
 
   const roverDish = buildParabolicDishAssembly({ radius: 0.18, accentColor: 0x38bdf8 });
@@ -504,7 +571,15 @@ export function createRover3D(container) {
   roverDish.elGroup.rotation.x = -0.5;
   rover.add(roverDish.azGroup);
 
-  // 6 Detailed Chevron-Grouser Wheels + Articulated Rocker-Bogie Suspension
+  // Differential averaging linkage beam across top of chassis
+  const diffBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.88, 10), metalMat);
+  diffBar.rotation.x = Math.PI / 2;
+  diffBar.position.set(-0.08, 0.72, 0);
+  const diffCenterPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.06, 12), darkMat);
+  diffCenterPivot.position.set(-0.08, 0.71, 0);
+  rover.add(diffBar, diffCenterPivot);
+
+  // 6 Detailed Chevron-Grouser Spoked Wheels + Articulated Rocker-Bogie Suspension
   const wheelGroups = [];
   const wheelXs = [-0.58, 0.0, 0.58];
   const wheelZs = [-0.52, 0.52];
@@ -517,15 +592,26 @@ export function createRover3D(container) {
     tire.rotation.x = Math.PI / 2;
     tire.castShadow = true;
     wg.add(tire);
-    // 10 raised titanium traction grousers around tire circumference
-    for (let g = 0; g < 10; g++) {
-      const a = (g / 10) * Math.PI * 2;
-      const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, wheelW * 0.94), grouserMat);
+    // Spun-aluminum side rims + 6 spoked ribs
+    for (const sgn of [-1, 1]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(wheelR * 0.84, 0.016, 6, 20), metalMat);
+      rim.position.z = sgn * (wheelW * 0.48);
+      wg.add(rim);
+    }
+    for (let s = 0; s < 3; s++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(wheelR * 1.55, 0.02, wheelW + 0.012), metalMat);
+      spoke.rotation.z = (s * Math.PI) / 3;
+      wg.add(spoke);
+    }
+    // 12 raised titanium traction grousers around tire circumference
+    for (let g = 0; g < 12; g++) {
+      const a = (g / 12) * Math.PI * 2;
+      const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, wheelW * 0.94), grouserMat);
       cleat.position.set(Math.cos(a) * wheelR, Math.sin(a) * wheelR, 0);
       cleat.rotation.z = a + Math.PI / 2;
       wg.add(cleat);
     }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, wheelW + 0.02, 12), hubGlowMat);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, wheelW + 0.028, 12), hubGlowMat);
     hub.rotation.x = Math.PI / 2;
     wg.add(hub);
     return wg;
@@ -673,7 +759,7 @@ export function createRover3D(container) {
         wheelGroups.forEach((w) => { w.rotation.z = -u * 18; });
       }
 
-      foilMat.color.setHex(isStalledNow ? 0xfb7185 : isSlippingNow ? 0xfbbf24 : 0xe3a025);
+      foilMat.color.setHex(isStalledNow ? 0xfb7185 : isSlippingNow ? 0xfbbf24 : 0xfde68a);
       fbdGroup.visible = !!showFbd;
       driveArrow.setColor(slip ? 0xff453a : stall ? 0xfbbf24 : 0x4ade80);
       beaconMat.emissiveIntensity = runPhase === 'passed' ? 1.4 : 0.45;
@@ -763,7 +849,7 @@ export function createCrater3D(container) {
   floorPlate.position.y = -slabDepth;
   scene.add(floorPlate);
 
-  // Subsurface X-ray shock compression hemisphere beneath impact point
+  // Subsurface X-ray shock compression hemisphere beneath impact point (hidden unless X-ray active)
   const shockSubMat = new THREE.MeshBasicMaterial({
     color: 0xf97316,
     wireframe: true,
@@ -771,6 +857,7 @@ export function createCrater3D(container) {
     opacity: 0,
   });
   const shockSub = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shockSubMat);
+  shockSub.visible = false;
   scene.add(shockSub);
 
   // Composition-authentic Impactor Assembly (Ice / Rock / Iron) + Entry Plasma Halo + Tail Cone
@@ -783,7 +870,13 @@ export function createCrater3D(container) {
     astPos.setXYZ(i, astPos.getX(i) * f, astPos.getY(i) * f, astPos.getZ(i) * f);
   }
   astGeo.computeVertexNormals();
-  const astMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.72, metalness: 0.2 });
+  const astMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    normalMap: getRegolithNormalTexture(),
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    roughness: 0.72,
+    metalness: 0.2,
+  });
   const asteroid = new THREE.Mesh(astGeo, astMat);
   asteroid.castShadow = true;
   const tailCone = new THREE.Mesh(
@@ -843,6 +936,22 @@ export function createCrater3D(container) {
   seismicRing.position.y = 0.04;
   scene.add(seismicRing);
 
+  // Translucent Volumetric Ejecta Curtain Plume Cone
+  const ejectaCurtainMat = new THREE.MeshBasicMaterial({
+    color: 0xfdba74,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const ejectaCurtain = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 0.34, 1.0, 32, 1, true),
+    ejectaCurtainMat
+  );
+  ejectaCurtain.visible = false;
+  scene.add(ejectaCurtain);
+
   // 32 Tumbling 3D Ejecta Boulders
   const randEj = mulberry32(777);
   const ejecta = Array.from({ length: 32 }, (_, i) => {
@@ -858,11 +967,14 @@ export function createCrater3D(container) {
     return { m, ang, speed: 1.15 + randEj() * 1.45, peak: 0.7 + randEj() * 1.25 };
   });
 
+  let isXray = false;
   h.onSeeThrough((flag) => {
-    regMat.opacity = flag ? 0.35 : 1;
-    strataMat.opacity = flag ? 0.45 : 1;
-    regMat.depthWrite = !flag;
-    shockSubMat.opacity = flag ? 0.48 : 0.14;
+    isXray = !!flag;
+    regMat.opacity = isXray ? 0.35 : 1;
+    strataMat.opacity = isXray ? 0.45 : 1;
+    regMat.depthWrite = !isXray;
+    shockSubMat.opacity = isXray ? 0.52 : 0;
+    shockSub.visible = isXray && shockSub.scale.x > 0.05;
   });
 
   return {
@@ -968,7 +1080,7 @@ export function createCrater3D(container) {
       meltMat.emissiveIntensity = 1.6 * Math.max(0.2, 1 - u * 0.75);
 
       shockSub.scale.setScalar(Math.max(0.01, bowlR * 1.08 * excavate));
-      shockSub.visible = excavate > 0.05;
+      shockSub.visible = isXray && excavate > 0.05;
 
       if (u < impactU) {
         const p = 1 - u / impactU;
@@ -979,6 +1091,7 @@ export function createCrater3D(container) {
         asteroid.rotation.y += 0.05;
         shockDome.material.opacity = 0;
         seismicRing.material.opacity = 0;
+        ejectaCurtain.visible = false;
         flashLight.intensity = 0;
         ejecta.forEach((e) => { e.m.visible = false; });
       } else {
@@ -994,6 +1107,15 @@ export function createCrater3D(container) {
         seismicRing.scale.setScalar(0.4 + sp * bowlR * 2.4);
 
         const ep = Math.min(1, (u - impactU) / 0.58);
+        ejectaCurtain.visible = ep > 0.02 && ep < 0.78;
+        if (ejectaCurtain.visible) {
+          const cFade = Math.sin((ep / 0.78) * Math.PI);
+          const cScaleXZ = Math.max(0.45, bowlR * (0.45 + ep * 0.85));
+          const cScaleY = Math.max(0.3, Math.sin(ep * Math.PI) * (0.75 + craterNorm * 0.95));
+          ejectaCurtain.scale.set(cScaleXZ, cScaleY, cScaleXZ);
+          ejectaCurtain.position.y = cScaleY * 0.45;
+          ejectaCurtainMat.opacity = cFade * 0.26;
+        }
         ejecta.forEach((e, idx) => {
           e.m.visible = ep > 0.01 && ep < 0.98;
           const dist = bowlR * 0.42 + ep * e.speed * (0.9 + craterNorm * 1.1);
@@ -1015,10 +1137,10 @@ export function createCrater3D(container) {
 // =============================================================================
 export function createTides3D(container) {
   const h = makeScene3D(container, {
-    theta: 0.18,
-    phi: 0.72,
-    dist: 8.6,
-    target: [0, 0, 0],
+    theta: 0.22,
+    phi: 0.86,
+    dist: 9.6,
+    target: [0, 0.25, 0],
     bg: 0x050812,
     fogDensity: 0.008,
   });

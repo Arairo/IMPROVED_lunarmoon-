@@ -179,10 +179,13 @@ function labSolar() {
     renderStage: (el) => {
       el.innerHTML = `
         <div class="lb-canvas-box">
-          <svg viewBox="0 0 700 355" data-svg role="img" aria-label="Sun angle side view, top compass, and 360 degree power curve"></svg>
-          <div class="lb-solar-3d" data-solar-3d hidden>
-            <div class="lb-solar-3d-host" data-solar-3d-host></div>
-            <span class="lb-solar-badge" data-solar-badge></span>
+          <div class="lb-3d-host" data-3d-host hidden>
+            <span class="lb-3d-badge" data-3d-badge></span>
+            <svg viewBox="0 0 176 176" class="lb-solar-compass" data-solar-compass role="img" aria-label="Top-down Sun orbit azimuth compass"></svg>
+          </div>
+          <svg viewBox="0 0 700 205" data-svg class="lb-2d-chart" role="img" aria-label="Power across 360 degree Sun cycle"></svg>
+          <div class="lb-2d-alt" data-2d-alt hidden>
+            <svg viewBox="0 0 700 355" data-svg-alt role="img" aria-label="Sun angle side view, top compass, and 360 degree power curve"></svg>
           </div>
         </div>
         <div class="lb-playbar">
@@ -200,8 +203,8 @@ function labSolar() {
       el.innerHTML = `
         <div class="lb-field" data-ctl="mode">
           <div class="lb-field-top"><span>Solar panel orientation</span></div>
-          <div class="lb-seg" data-seg="mode">
-            ${[['horizontal', 'Horizontal (flat)'], ['fixed_vertical', 'Fixed vertical'], ['vertical_tracking', 'Vertical tracking'], ['two_axis', 'Two-axis']].map(([k, lbl]) => `<button type="button" data-val="${k}" class="${s.mode === k ? 'is-on' : ''}">${lbl}</button>`).join('')}
+          <div class="lb-seg lb-seg-4" data-seg="mode">
+            ${[['horizontal', 'Horizontal', 'Horizontal (flat roof)'], ['fixed_vertical', 'Vertical', 'Fixed vertical panel (0° Az)'], ['vertical_tracking', '1-axis', 'Vertical tracking (follows azimuth)'], ['two_axis', 'Two-axis', 'Two-axis gimbal (tracks azimuth + elevation)']].map(([k, lbl, tip]) => `<button type="button" data-val="${k}" title="${tip}" class="${s.mode === k ? 'is-on' : ''}">${lbl}</button>`).join('')}
           </div>
         </div>
         <div class="lb-field" data-ctl="lat">
@@ -224,13 +227,13 @@ function labSolar() {
     bind: (stage, ctrl, ctx) => {
       const scrub = stage.querySelector('[data-scrub]');
       const playBtn = stage.querySelector('[data-a="play"]');
-      const solarBox = stage.querySelector('[data-solar-3d]');
-      const solarHost = stage.querySelector('[data-solar-3d-host]');
-      const solarBadge = stage.querySelector('[data-solar-badge]');
+      const host3d = stage.querySelector('[data-3d-host]');
+      const badge3d = stage.querySelector('[data-3d-badge]');
+      const compassEl = stage.querySelector('[data-solar-compass]');
 
-      if (hasWebGL() && solarBox && solarHost) {
-        solarBox.hidden = false;
-        solar3d = createSolar3D(solarHost);
+      if (hasWebGL() && host3d) {
+        host3d.hidden = false;
+        solar3d = createSolar3D(host3d);
         stage.__vpTarget = solar3d;
       }
 
@@ -266,15 +269,15 @@ function labSolar() {
         stage.querySelector('[data-st="cos"]').className = `lb-stat ${cos >= 0.7 ? 'is-ok' : cos >= 0.2 ? 'is-warn' : 'is-bad'}`;
         stage.querySelector('[data-st="w"]').className = `lb-stat ${p.watts >= 350 ? 'is-ok' : p.watts >= 120 ? 'is-warn' : 'is-bad'}`;
 
-        // Top-left: Side elevation (0..455) | Top-right: Overhead 360° Compass (462..686) | Bottom: Power curve
-        const svg = stage.querySelector('[data-svg]');
+        // Full-width bottom 360° power curve (3D mode) + full 2D schematic fallback (2D / Efficient mode)
+        const svgChart = stage.querySelector('[data-svg]');
+        const svgAlt = stage.querySelector('[data-svg-alt]');
         const cx = 205, gy = 166;
         const visEl = clamp(sunEl, -12, 90);
         const rad = (visEl * Math.PI) / 180;
         const sunSide = Math.cos((s.sunAzDeg * Math.PI) / 180) >= 0 ? 1 : -1;
         const sx = cx + sunSide * Math.cos(rad) * 145, sy = gy - Math.sin(rad) * 124;
 
-        // Visual panel tilt in side view
         const panelAngle = s.mode === 'horizontal' ? 0 : s.mode === 'two_axis' ? 90 - Math.max(0, sunEl) : 90;
         const pRad = (panelAngle * Math.PI) / 180;
         const halfWing = 15 + s.areaM2 * 5.2;
@@ -282,7 +285,6 @@ function labSolar() {
         const px1 = pcx - Math.cos(pRad) * halfWing, py1 = pcy - Math.sin(pRad) * halfWing;
         const px2 = pcx + Math.cos(pRad) * halfWing, py2 = pcy + Math.sin(pRad) * halfWing;
 
-        // Panel normal vector for side elevation (tracks Sun side unless fixed_vertical)
         const nSide = s.mode === 'fixed_vertical' ? 1 : sunSide;
         const nAngle = s.mode === 'horizontal' ? 90 : s.mode === 'two_axis' ? Math.max(0, sunEl) : 0;
         const nRad = (nAngle * Math.PI) / 180;
@@ -298,123 +300,140 @@ function labSolar() {
             ? 'Sun behind fixed panel · 0%'
             : `θ = ${thetaDeg}° · ${Math.round(cos * 100)}% hit`;
 
-        // Top-right: Overhead Compass (center 574, 102, R=64)
-        const ox = 574, oy = 102, oR = 64;
-        const azRad = ((s.sunAzDeg - 90) * Math.PI) / 180; // 0° Az = top (North)
-        const sunOx = ox + Math.cos(azRad) * oR, sunOy = oy + Math.sin(azRad) * oR;
-        // Panel yaw from above: fixed_vertical faces 0° (top), vertical_tracking/two_axis faces Sun
+        const azRad = ((s.sunAzDeg - 90) * Math.PI) / 180;
         const pYawDeg = (s.mode === 'vertical_tracking' || s.mode === 'two_axis') ? s.sunAzDeg : 0;
         const pYawRad = (pYawDeg * Math.PI) / 180;
-        const halfBar = 20;
-        const wx1 = ox - Math.cos(pYawRad) * halfBar, wy1 = oy - Math.sin(pYawRad) * halfBar;
-        const wx2 = ox + Math.cos(pYawRad) * halfBar, wy2 = oy + Math.sin(pYawRad) * halfBar;
-        const lookX = ox + Math.sin(pYawRad) * 14, lookY = oy - Math.cos(pYawRad) * 14;
 
-        // Bottom: 360° power curve
-        const cL = 52, cR = 674, cT = 236, cB = 322;
-        const peakMax = Math.round(Math.max(600, s.areaM2 * (s.effPct / 100) * SOLAR_CONSTANT_W_M2 * 1.15));
-        const curveFor = (c, closeArea = false) => {
-          const pc = cfg(c);
-          let d = '';
-          for (let a = 0; a <= 360; a += 5) {
-            const e = sunElForLat(c.latDeg, a);
-            const w = e > -0.25 ? solarPower({ sunElDeg: Math.max(0, e), sunAzDeg: a, horizonElDeg: -2, sunDistM: 149597870700 }, pc).watts : 0;
-            const px = cL + (a / 360) * (cR - cL);
-            const py = cB - (w / peakMax) * (cB - cT - 6);
-            d += `${a === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)} `;
-          }
-          if (closeArea) d += `L${cR} ${cB} L${cL} ${cB} Z`;
-          return d;
+        const renderCompassBody = (ox, oy, oR) => {
+          const sunOx = ox + Math.cos(azRad) * oR, sunOy = oy + Math.sin(azRad) * oR;
+          const halfBar = Math.round(oR * 0.31);
+          const wx1 = ox - Math.cos(pYawRad) * halfBar, wy1 = oy - Math.sin(pYawRad) * halfBar;
+          const wx2 = ox + Math.cos(pYawRad) * halfBar, wy2 = oy + Math.sin(pYawRad) * halfBar;
+          const lookX = ox + Math.sin(pYawRad) * Math.round(oR * 0.24);
+          const lookY = oy - Math.cos(pYawRad) * Math.round(oR * 0.24);
+          return `
+            <circle cx="${ox}" cy="${oy}" r="${oR}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-dasharray="4 3"/>
+            <text x="${ox}" y="${oy - oR - 5}" text-anchor="middle" fill="#94a3b8" font-size="9">0°</text>
+            <text x="${ox + oR + 10}" y="${oy + 3}" text-anchor="middle" fill="#64748b" font-size="9">90°</text>
+            <text x="${ox}" y="${oy + oR + 11}" text-anchor="middle" fill="#64748b" font-size="9">180°</text>
+            <text x="${ox - oR - 12}" y="${oy + 3}" text-anchor="middle" fill="#64748b" font-size="9">270°</text>
+            <line x1="${ox}" y1="${oy}" x2="${sunOx.toFixed(1)}" y2="${sunOy.toFixed(1)}" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="3 3" opacity="${lit ? 0.7 : 0.22}"/>
+            <circle cx="${sunOx.toFixed(1)}" cy="${sunOy.toFixed(1)}" r="6.5" fill="${lit ? '#fef08a' : '#78350f'}" stroke="#f59e0b" stroke-width="1.2"/>
+            ${s.mode === 'horizontal'
+              ? `<rect x="${ox - 12}" y="${oy - 12}" width="24" height="24" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="1.8"/><text x="${ox}" y="${oy + 3}" text-anchor="middle" fill="#e0f2fe" font-size="8" font-weight="700">FLAT</text>`
+              : `<line x1="${wx1.toFixed(1)}" y1="${wy1.toFixed(1)}" x2="${wx2.toFixed(1)}" y2="${wy2.toFixed(1)}" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+                 <line x1="${wx1.toFixed(1)}" y1="${wy1.toFixed(1)}" x2="${wx2.toFixed(1)}" y2="${wy2.toFixed(1)}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+                 <line x1="${ox}" y1="${oy}" x2="${lookX.toFixed(1)}" y2="${lookY.toFixed(1)}" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                 <circle cx="${ox}" cy="${oy}" r="4.2" fill="#fbbf24"/>`}`;
         };
-        const curX = cL + (s.sunAzDeg / 360) * (cR - cL);
-        const curY = cB - (p.watts / peakMax) * (cB - cT - 6);
-        const shadowLen = lit ? clamp(38 / Math.max(0.18, Math.sin(Math.max(0.08, rad))), 14, 120) : 0;
+
+        const peakMax = Math.round(Math.max(600, s.areaM2 * (s.effPct / 100) * SOLAR_CONSTANT_W_M2 * 1.15));
         const prevAvg = s.prevCfg ? cycleAvg(s.prevCfg) : null;
         const prevLabel = s.prevCfg ? `${PANEL_MODES[s.prevCfg.mode].label.split(',')[0]} · ${Math.abs(s.prevCfg.latDeg)}° (${Math.round(prevAvg)} W avg)` : '';
+        const makeCurveSvg = (cL, cR, cT, cB, uid) => {
+          const curveFor = (c, closeArea = false) => {
+            const pc = cfg(c);
+            let d = '';
+            for (let a = 0; a <= 360; a += 5) {
+              const e = sunElForLat(c.latDeg, a);
+              const w = e > -0.25 ? solarPower({ sunElDeg: Math.max(0, e), sunAzDeg: a, horizonElDeg: -2, sunDistM: 149597870700 }, pc).watts : 0;
+              const px = cL + (a / 360) * (cR - cL);
+              const py = cB - (w / peakMax) * (cB - cT - 6);
+              d += `${a === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)} `;
+            }
+            if (closeArea) d += `L${cR} ${cB} L${cL} ${cB} Z`;
+            return d;
+          };
+          const curX = cL + (s.sunAzDeg / 360) * (cR - cL);
+          const curY = cB - (p.watts / peakMax) * (cB - cT - 6);
+          return `
+            <text x="${cL}" y="${cT - 12}" fill="#cbd5e1" font-size="11.5" font-weight="600">Power across 360° Sun cycle</text>
+            <text x="${cR}" y="${cT - 12}" text-anchor="end" fill="#94a3b8" font-size="10.5"><tspan fill="#38bdf8">● Current (${Math.round(avgW)} W avg)</tspan>${s.compareGhost && s.prevCfg ? `  <tspan fill="#f97316">--- Prev: ${esc(prevLabel)}</tspan>` : ''}</text>
+            <rect x="${cL}" y="${cT}" width="${cR - cL}" height="${cB - cT}" fill="#0c1220" stroke="rgba(255,255,255,0.1)" rx="8"/>
+            <line x1="${cL}" y1="${(cT + cB) / 2}" x2="${cR}" y2="${(cT + cB) / 2}" stroke="rgba(255,255,255,0.06)"/>
+            <text x="${cL - 6}" y="${cT + 10}" text-anchor="end" fill="#64748b" font-size="9.5">${peakMax}W</text>
+            <text x="${cL - 6}" y="${cB}" text-anchor="end" fill="#64748b" font-size="9.5">0W</text>
+            <path d="${curveFor(curCfg, true)}" fill="url(#${uid})"/>
+            ${s.compareGhost && s.prevCfg ? `<path d="${curveFor(s.prevCfg)}" fill="none" stroke="#f97316" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.9"/>` : ''}
+            <path d="${curveFor(curCfg)}" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="${curX.toFixed(1)}" y1="${cT}" x2="${curX.toFixed(1)}" y2="${cB}" stroke="#fbbf24" stroke-width="1.5" opacity="0.8"/>
+            <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.5" fill="#fbbf24" stroke="#070a12" stroke-width="1.5"/>
+            <text x="${cL}" y="${cB + 15}" fill="#94a3b8" font-size="10">0°</text>
+            <text x="${(cL + cR) / 2}" y="${cB + 15}" text-anchor="middle" fill="#94a3b8" font-size="10">180° (Sun Azimuth)</text>
+            <text x="${cR}" y="${cB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">360°</text>`;
+        };
 
-        svg.innerHTML = `
-          <defs>
-            <linearGradient id="lbSky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
-            <linearGradient id="lbReg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient>
-            <linearGradient id="lbFoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="55%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
-            <radialGradient id="lbSunGlow"><stop offset="0%" stop-color="#fffbeb"/><stop offset="25%" stop-color="#ffb300" stop-opacity="0.85"/><stop offset="60%" stop-color="#f59e0b" stop-opacity="0.22"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
-            <linearGradient id="lbArea1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/></linearGradient>
-            <clipPath id="lbSkyClip1"><rect x="0" y="0" width="452" height="202"/></clipPath>
-          </defs>
-          <rect width="700" height="355" fill="#070a12"/>
-          <g clip-path="url(#lbSkyClip1)">
-            <rect width="452" height="202" fill="url(#lbSky1)"/>
-            ${STARS_SVG}
-            <path d="M0 164 L95 152 L175 160 L265 148 L360 158 L452 150 L452 202 L0 202 Z" fill="#131b2e"/>
-            ${lit ? `
-              <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="42" fill="url(#lbSunGlow)"/>
-              <g stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 5" opacity="${(0.28 + cos * 0.55).toFixed(2)}">
-                <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${pcx}" y2="${pcy}"/>
-                <line x1="${sx.toFixed(1)}" y1="${(sy - 10).toFixed(1)}" x2="${px1.toFixed(1)}" y2="${py1.toFixed(1)}"/>
-                <line x1="${sx.toFixed(1)}" y1="${(sy + 10).toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}"/>
-              </g>` : ''}
-            <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9" fill="${lit ? '#fef08a' : '#78350f'}" opacity="${lit ? 1 : 0.45}"/>
-            <path d="M0 ${gy} Q 226 ${gy - 10} 452 ${gy} L452 202 L0 202 Z" fill="url(#lbReg1)" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
-            ${lit ? `<polygon points="${cx - 14},${gy} ${cx + 14},${gy} ${(cx - shadowLen).toFixed(1)},${gy + 7} ${(cx - shadowLen - 16).toFixed(1)},${gy + 7}" fill="rgba(2,6,23,0.65)"/>` : ''}
-            <!-- Lander -->
-            <g stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round">
-              <line x1="${cx - 11}" y1="${gy - 12}" x2="${cx - 21}" y2="${gy + 1}"/>
-              <line x1="${cx + 11}" y1="${gy - 12}" x2="${cx + 21}" y2="${gy + 1}"/>
-              <line x1="${cx - 25}" y1="${gy + 1}" x2="${cx - 17}" y2="${gy + 1}" stroke-width="3"/>
-              <line x1="${cx + 17}" y1="${gy + 1}" x2="${cx + 25}" y2="${gy + 1}" stroke-width="3"/>
+        if (svgChart) {
+          svgChart.innerHTML = `
+            <defs>
+              <linearGradient id="lbArea1Chart" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/></linearGradient>
+            </defs>
+            <rect width="700" height="205" fill="#070a12"/>
+            ${makeCurveSvg(54, 676, 36, 174, 'lbArea1Chart')}`;
+        }
+
+        if (compassEl) {
+          compassEl.innerHTML = `
+            <text x="88" y="18" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="650">Sun Orbit (Az)</text>
+            ${renderCompassBody(88, 90, 52)}
+            <text x="88" y="166" text-anchor="middle" fill="#94a3b8" font-size="9">${s.mode === 'fixed_vertical' ? 'Locked 0°' : s.mode === 'horizontal' ? 'Flat deck' : 'Faces Sun'}</text>`;
+        }
+
+        if (svgAlt) {
+          const shadowLen = lit ? clamp(38 / Math.max(0.18, Math.sin(Math.max(0.08, rad))), 14, 120) : 0;
+          svgAlt.innerHTML = `
+            <defs>
+              <linearGradient id="lbSky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient>
+              <linearGradient id="lbReg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient>
+              <linearGradient id="lbFoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="55%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
+              <radialGradient id="lbSunGlow"><stop offset="0%" stop-color="#fffbeb"/><stop offset="25%" stop-color="#ffb300" stop-opacity="0.85"/><stop offset="60%" stop-color="#f59e0b" stop-opacity="0.22"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+              <linearGradient id="lbArea1Alt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/></linearGradient>
+              <clipPath id="lbSkyClip1"><rect x="0" y="0" width="452" height="202"/></clipPath>
+            </defs>
+            <rect width="700" height="355" fill="#070a12"/>
+            <g clip-path="url(#lbSkyClip1)">
+              <rect width="452" height="202" fill="url(#lbSky1)"/>
+              ${STARS_SVG}
+              <path d="M0 164 L95 152 L175 160 L265 148 L360 158 L452 150 L452 202 L0 202 Z" fill="#131b2e"/>
+              ${lit ? `
+                <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="42" fill="url(#lbSunGlow)"/>
+                <g stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 5" opacity="${(0.28 + cos * 0.55).toFixed(2)}">
+                  <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${pcx}" y2="${pcy}"/>
+                  <line x1="${sx.toFixed(1)}" y1="${(sy - 10).toFixed(1)}" x2="${px1.toFixed(1)}" y2="${py1.toFixed(1)}"/>
+                  <line x1="${sx.toFixed(1)}" y1="${(sy + 10).toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}"/>
+                </g>` : ''}
+              <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9" fill="${lit ? '#fef08a' : '#78350f'}" opacity="${lit ? 1 : 0.45}"/>
+              <path d="M0 ${gy} Q 226 ${gy - 10} 452 ${gy} L452 202 L0 202 Z" fill="url(#lbReg1)" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+              ${lit ? `<polygon points="${cx - 14},${gy} ${cx + 14},${gy} ${(cx - shadowLen).toFixed(1)},${gy + 7} ${(cx - shadowLen - 16).toFixed(1)},${gy + 7}" fill="rgba(2,6,23,0.65)"/>` : ''}
+              <g stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round">
+                <line x1="${cx - 11}" y1="${gy - 12}" x2="${cx - 21}" y2="${gy + 1}"/>
+                <line x1="${cx + 11}" y1="${gy - 12}" x2="${cx + 21}" y2="${gy + 1}"/>
+                <line x1="${cx - 25}" y1="${gy + 1}" x2="${cx - 17}" y2="${gy + 1}" stroke-width="3"/>
+                <line x1="${cx + 17}" y1="${gy + 1}" x2="${cx + 25}" y2="${gy + 1}" stroke-width="3"/>
+              </g>
+              <polygon points="${cx - 7},${gy - 8} ${cx + 7},${gy - 8} ${cx + 10},${gy - 2} ${cx - 10},${gy - 2}" fill="#475569"/>
+              <polygon points="${cx - 14},${gy - 28} ${cx + 14},${gy - 28} ${cx + 17},${gy - 10} ${cx - 17},${gy - 10}" fill="url(#lbFoil)" stroke="#fef3c7" stroke-width="0.8" stroke-opacity="0.45"/>
+              <line x1="${cx}" y1="${gy - 28}" x2="${cx}" y2="${pcy}" stroke="#cbd5e1" stroke-width="3"/>
+              <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
+              <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" opacity="${(0.45 + cos * 0.55).toFixed(2)}"/>
+              <line x1="${pcx}" y1="${pcy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2"/>
+              ${lit ? `<line x1="${pcx}" y1="${pcy}" x2="${ux.toFixed(1)}" y2="${uy.toFixed(1)}" stroke="#fbbf24" stroke-width="1.5" opacity="0.7"/>` : ''}
+              <text x="${sx.toFixed(1)}" y="${(sy - 15).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700">${lit ? `SUN ${sunEl.toFixed(1)}°` : 'BELOW'}</text>
+              <rect x="14" y="10" width="166" height="22" rx="11" fill="rgba(7,10,18,0.8)" stroke="${angleColor}" stroke-opacity="0.5"/>
+              <text x="97" y="25" text-anchor="middle" fill="${angleColor}" font-size="10.5" font-weight="700">${angleBadge}</text>
             </g>
-            <polygon points="${cx - 7},${gy - 8} ${cx + 7},${gy - 8} ${cx + 10},${gy - 2} ${cx - 10},${gy - 2}" fill="#475569"/>
-            <polygon points="${cx - 14},${gy - 28} ${cx + 14},${gy - 28} ${cx + 17},${gy - 10} ${cx - 17},${gy - 10}" fill="url(#lbFoil)" stroke="#fef3c7" stroke-width="0.8" stroke-opacity="0.45"/>
-            <line x1="${cx}" y1="${gy - 28}" x2="${cx}" y2="${pcy}" stroke="#cbd5e1" stroke-width="3"/>
-            <!-- Panel + Normal Vector -->
-            <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
-            <line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" opacity="${(0.45 + cos * 0.55).toFixed(2)}"/>
-            <line x1="${pcx}" y1="${pcy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2"/>
-            ${lit ? `<line x1="${pcx}" y1="${pcy}" x2="${ux.toFixed(1)}" y2="${uy.toFixed(1)}" stroke="#fbbf24" stroke-width="1.5" opacity="0.7"/>` : ''}
-            <text x="${sx.toFixed(1)}" y="${(sy - 15).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700">${lit ? `SUN ${sunEl.toFixed(1)}°` : 'BELOW'}</text>
-            <rect x="14" y="10" width="166" height="22" rx="11" fill="rgba(7,10,18,0.8)" stroke="${angleColor}" stroke-opacity="0.5"/>
-            <text x="97" y="25" text-anchor="middle" fill="${angleColor}" font-size="10.5" font-weight="700">${angleBadge}</text>
-          </g>
-
-          <!-- Top-right: 360° Overhead Compass -->
-          <rect x="462" y="8" width="224" height="190" rx="12" fill="#0c1220" stroke="rgba(255,255,255,0.12)"/>
-          <text x="574" y="25" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="650">Top-Down Sun Orbit (Azimuth)</text>
-          <circle cx="${ox}" cy="${oy}" r="${oR}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-dasharray="4 3"/>
-          <text x="${ox}" y="${oy - oR - 5}" text-anchor="middle" fill="#94a3b8" font-size="9">0°</text>
-          <text x="${ox + oR + 10}" y="${oy + 3}" text-anchor="middle" fill="#64748b" font-size="9">90°</text>
-          <text x="${ox}" y="${oy + oR + 12}" text-anchor="middle" fill="#64748b" font-size="9">180°</text>
-          <text x="${ox - oR - 12}" y="${oy + 3}" text-anchor="middle" fill="#64748b" font-size="9">270°</text>
-          <line x1="${ox}" y1="${oy}" x2="${sunOx.toFixed(1)}" y2="${sunOy.toFixed(1)}" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="3 3" opacity="${lit ? 0.65 : 0.2}"/>
-          <circle cx="${sunOx.toFixed(1)}" cy="${sunOy.toFixed(1)}" r="7" fill="${lit ? '#fef08a' : '#78350f'}" stroke="#f59e0b" stroke-width="1.2"/>
-          ${s.mode === 'horizontal'
-            ? `<rect x="${ox - 13}" y="${oy - 13}" width="26" height="26" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="1.8"/><text x="${ox}" y="${oy + 3}" text-anchor="middle" fill="#e0f2fe" font-size="8.5" font-weight="700">FLAT</text>`
-            : `<line x1="${wx1.toFixed(1)}" y1="${wy1.toFixed(1)}" x2="${wx2.toFixed(1)}" y2="${wy2.toFixed(1)}" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
-               <line x1="${wx1.toFixed(1)}" y1="${wy1.toFixed(1)}" x2="${wx2.toFixed(1)}" y2="${wy2.toFixed(1)}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-               <line x1="${ox}" y1="${oy}" x2="${lookX.toFixed(1)}" y2="${lookY.toFixed(1)}" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-               <circle cx="${ox}" cy="${oy}" r="4.5" fill="#fbbf24"/>`}
-          <text x="574" y="191" text-anchor="middle" fill="#94a3b8" font-size="9.5">${s.mode === 'fixed_vertical' ? 'Locked facing 0°' : s.mode === 'horizontal' ? 'Facing straight up' : 'Turns to face Sun'}</text>
-
-          <!-- Bottom: 360° power curve + ghost comparison -->
-          <text x="${cL}" y="224" fill="#cbd5e1" font-size="11.5" font-weight="600">Power across 360° Sun cycle</text>
-          <text x="${cR}" y="224" text-anchor="end" fill="#94a3b8" font-size="10.5"><tspan fill="#38bdf8">● Current (${Math.round(avgW)} W avg)</tspan>${s.compareGhost && s.prevCfg ? `  <tspan fill="#f97316">--- Prev: ${esc(prevLabel)}</tspan>` : ''}</text>
-          <rect x="${cL}" y="${cT}" width="${cR - cL}" height="${cB - cT}" fill="#0c1220" stroke="rgba(255,255,255,0.1)" rx="8"/>
-          <line x1="${cL}" y1="${(cT + cB) / 2}" x2="${cR}" y2="${(cT + cB) / 2}" stroke="rgba(255,255,255,0.06)"/>
-          <text x="${cL - 6}" y="${cT + 10}" text-anchor="end" fill="#64748b" font-size="9.5">${peakMax}W</text>
-          <text x="${cL - 6}" y="${cB}" text-anchor="end" fill="#64748b" font-size="9.5">0W</text>
-          <path d="${curveFor(curCfg, true)}" fill="url(#lbArea1)"/>
-          ${s.compareGhost && s.prevCfg ? `<path d="${curveFor(s.prevCfg)}" fill="none" stroke="#f97316" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.9"/>` : ''}
-          <path d="${curveFor(curCfg)}" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
-          <line x1="${curX.toFixed(1)}" y1="${cT}" x2="${curX.toFixed(1)}" y2="${cB}" stroke="#fbbf24" stroke-width="1.5" opacity="0.8"/>
-          <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.5" fill="#fbbf24" stroke="#070a12" stroke-width="1.5"/>
-          <text x="${cL}" y="${cB + 15}" fill="#94a3b8" font-size="10">0°</text>
-          <text x="${(cL + cR) / 2}" y="${cB + 15}" text-anchor="middle" fill="#94a3b8" font-size="10">180° (Sun Azimuth)</text>
-          <text x="${cR}" y="${cB + 15}" text-anchor="end" fill="#94a3b8" font-size="10">360°</text>`;
+            <rect x="462" y="8" width="224" height="190" rx="12" fill="#0c1220" stroke="rgba(255,255,255,0.12)"/>
+            <text x="574" y="25" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="650">Top-Down Sun Orbit (Azimuth)</text>
+            ${renderCompassBody(574, 102, 64)}
+            <text x="574" y="191" text-anchor="middle" fill="#94a3b8" font-size="9.5">${s.mode === 'fixed_vertical' ? 'Locked facing 0°' : s.mode === 'horizontal' ? 'Facing straight up' : 'Turns to face Sun'}</text>
+            ${makeCurveSvg(52, 674, 236, 322, 'lbArea1Alt')}`;
+        }
 
         solar3d?.update({ sunEl, sunAzDeg: s.sunAzDeg, mode: s.mode, areaM2: s.areaM2, lit });
-        if (solarBadge) {
-          solarBadge.textContent = angleBadge;
-          solarBadge.style.color = angleColor;
-          solarBadge.style.borderColor = angleColor;
+        if (badge3d) {
+          badge3d.textContent = angleBadge;
+          badge3d.style.color = angleColor;
+          badge3d.style.borderColor = angleColor;
         }
         ctx.setEquation?.(lit ? `P = 1361 × ${cos.toFixed(2)} × ${s.areaM2.toFixed(1)} m² × ${(s.effPct / 100).toFixed(2)} = ${Math.round(p.watts)} W | Cycle avg: ${Math.round(avgW)} W` : `Sun below horizon → P = 0 W | Cycle avg: ${Math.round(avgW)} W`);
         ctx.setSnap?.([String(s.latDeg), PANEL_MODES[s.mode]?.label.split(',')[0] || s.mode, s.areaM2.toFixed(1), String(Math.round(p.watts)), String(Math.round(avgW))]);
@@ -1400,23 +1419,9 @@ root.innerHTML = `
   <main class="lb-workspace-shell" data-workspace-shell hidden>
     <div class="lb-wrap" data-workspace>
       <section class="lb-stage-card" data-stage-card></section>
+      <div class="lb-split-handle" data-split-handle role="separator" aria-orientation="vertical" aria-label="Resize 3D stage and control sidebar" tabindex="0"></div>
       <aside class="lb-ctrl-card" data-ctrl-card></aside>
     </div>
-    <section class="lb-readings-shell" data-logger-host></section>
-    <details class="lb-drawer">
-      <summary>Background, Standards &amp; Full Sweep Export</summary>
-      <div class="lb-drawer-body">
-        <div class="lb-formula-row">
-          <div>
-            <div class="lb-formula" data-formula-box></div>
-            <div class="lb-live-eq" data-live-eq></div>
-          </div>
-          <button type="button" class="lb-btn" data-a="csv">${icon('download', 13)} Export Sweep CSV</button>
-        </div>
-        <section class="lb-meta-shell" data-meta-host></section>
-        <ul class="lb-cites" data-cites-list></ul>
-      </div>
-    </details>
   </main>
   <section class="lb-companion" data-companion hidden></section>`;
 
@@ -1438,9 +1443,53 @@ themeToggleBtn?.addEventListener('click', () => {
 
 const catalogEl = root.querySelector('[data-catalog]');
 const workShellEl = root.querySelector('[data-workspace-shell]');
+const workspaceEl = root.querySelector('[data-workspace]');
+const splitHandleEl = root.querySelector('[data-split-handle]');
 const companionEl = root.querySelector('[data-companion]');
 const allLabsBtn = root.querySelector('[data-all-labs]');
 const layerTabsEl = root.querySelector('[data-layer-tabs]');
+
+{
+  const savedPct = parseFloat(sessionStorage.getItem('lsp.splitLeft') || '64');
+  const clampPct = (v) => Math.max(50, Math.min(74, Number.isFinite(v) ? v : 64));
+  const applySplit = (pct) => {
+    const next = clampPct(pct);
+    workspaceEl?.style.setProperty('--lb-split-left', `${next.toFixed(1)}%`);
+    try { sessionStorage.setItem('lsp.splitLeft', next.toFixed(1)); } catch {}
+  };
+  applySplit(savedPct);
+
+  if (splitHandleEl && workspaceEl) {
+    let dragging = false;
+    const onMove = (clientX) => {
+      const rect = workspaceEl.getBoundingClientRect();
+      if (!rect.width) return;
+      applySplit(((clientX - rect.left) / rect.width) * 100);
+      window.dispatchEvent(new Event('resize'));
+    };
+    splitHandleEl.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      splitHandleEl.classList.add('is-dragging');
+      document.body.style.userSelect = 'none';
+      splitHandleEl.setPointerCapture?.(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => { if (dragging) onMove(e.clientX); });
+    window.addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      splitHandleEl.classList.remove('is-dragging');
+      document.body.style.userSelect = '';
+      window.dispatchEvent(new Event('resize'));
+    });
+    splitHandleEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const cur = parseFloat(workspaceEl.style.getPropertyValue('--lb-split-left') || '64');
+      applySplit(cur + (e.key === 'ArrowRight' ? 2 : -2));
+      window.dispatchEvent(new Event('resize'));
+    });
+  }
+}
 
 let activeLab = null, activeView = 'lab', activeVpChrome = null, activeShelf = 'all', levelFilter = 'all';
 let lastCatalogScrollY = 0;
@@ -1489,6 +1538,7 @@ function openCatalog({ restoreScroll = false } = {}) {
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
   allLabsBtn.hidden = true;
   layerTabsEl.hidden = true;
+  document.body.classList.remove('is-lab-view', 'is-studio-split');
   workShellEl.hidden = true;
   companionEl.hidden = true;
   catalogEl.hidden = false;
@@ -1513,6 +1563,7 @@ function openCatalog({ restoreScroll = false } = {}) {
   if (restoreScroll && lastCatalogScrollY > 0) {
     const targetY = lastCatalogScrollY;
     lastCatalogScrollY = 0;
+    window.scrollTo({ top: targetY, behavior: 'instant' });
     requestAnimationFrame(() => window.scrollTo({ top: targetY, behavior: 'instant' }));
   }
 }
@@ -1542,6 +1593,7 @@ function openLab(id) {
   if (location.hash !== `#${nextHash}`) history.replaceState(null, '', `#${nextHash}`);
 
   allLabsBtn.hidden = false;
+  document.body.classList.add('is-lab-view', 'is-studio-split');
   setLayerTabs('lab', lab);
   catalogEl.hidden = true;
   companionEl.hidden = true;
@@ -1550,43 +1602,68 @@ function openLab(id) {
 
   const stageCard = root.querySelector('[data-stage-card]');
   const ctrlCard = root.querySelector('[data-ctrl-card]');
-  const loggerHost = root.querySelector('[data-logger-host]');
-  const metaHost = root.querySelector('[data-meta-host]');
-  const formulaBox = root.querySelector('[data-formula-box]');
-  const citesList = root.querySelector('[data-cites-list]');
-  if (formulaBox) formulaBox.textContent = lab.formula;
-  if (citesList) citesList.innerHTML = (lab.citations || []).map((ct) => `<li>${ct}</li>`).join('');
 
   stageCard.innerHTML = `
-    <div class="lb-head">
-      <div>
+    <div class="lb-hud-host" data-hud-host></div>
+    <div class="lb-stage-viewport" data-stage></div>`;
+
+  ctrlCard.innerHTML = `
+    <div class="lb-ctrl-scroll" data-ctrl-scroll>
+      <div class="lb-ctrl-head-inline">
         <div class="lb-title-row">
           <h2>${lab.title}</h2>
           <span class="lb-lvl-badge ${levelCls(lab.level)}">${esc(levelLabel(lab.level))}</span>
         </div>
         <p class="lb-hook-q">${esc(lab.mission?.question || lab.sub)}</p>
       </div>
-      <div class="lb-head-acts">
-        <button type="button" class="lb-btn" data-a="reset" title="Reset this challenge">${icon('reset', 14)} Reset</button>
-      </div>
+      ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
+      <div class="lb-controls" data-ctrls></div>
+      <details class="lb-drawer lb-ref-drawer" data-ref-drawer>
+        <summary>Background, Standards &amp; Full Sweep Export</summary>
+        <div class="lb-drawer-body">
+          <div class="lb-formula-row">
+            <div>
+              <div class="lb-formula" data-formula-box></div>
+              <div class="lb-live-eq" data-live-eq></div>
+            </div>
+            <button type="button" class="lb-btn" data-a="csv">${icon('download', 13)} Export Sweep CSV</button>
+          </div>
+          <section class="lb-meta-shell" data-meta-host></section>
+          <ul class="lb-cites" data-cites-list></ul>
+        </div>
+      </details>
     </div>
-    <div data-stage></div>`;
+    <div class="lb-ctrl-dock" data-ctrl-dock>
+      <button type="button" class="lb-btn is-primary" data-dock-log>+ Log Trial</button>
+      <button type="button" class="lb-btn" data-a="reset" title="Reset this challenge">${icon('reset', 14)} Reset</button>
+      <button type="button" class="lb-btn is-ok" data-dock-next hidden>Next challenge →</button>
+    </div>`;
 
-  ctrlCard.innerHTML = `
-    ${lab.mission ? '<div class="lb-mission" data-mission></div>' : ''}
-    <div class="lb-controls" data-ctrls></div>`;
-
+  const hudHost = stageCard.querySelector('[data-hud-host]');
   const stageEl = stageCard.querySelector('[data-stage]');
   const ctrlEl = ctrlCard.querySelector('[data-ctrls]');
-  const liveEqEl = root.querySelector('[data-live-eq]');
   const missionHost = ctrlCard.querySelector('[data-mission]');
-
-  if (missionHost && window.matchMedia?.('(max-width: 960px)').matches) {
-    stageCard.querySelector('.lb-head').after(missionHost);
-  }
+  const metaHost = ctrlCard.querySelector('[data-meta-host]');
+  const formulaBox = ctrlCard.querySelector('[data-formula-box]');
+  const liveEqEl = ctrlCard.querySelector('[data-live-eq]');
+  const citesList = ctrlCard.querySelector('[data-cites-list]');
+  const dockNextBtn = ctrlCard.querySelector('[data-dock-next]');
+  if (formulaBox) formulaBox.textContent = lab.formula;
+  if (citesList) citesList.innerHTML = (lab.citations || []).map((ct) => `<li>${ct}</li>`).join('');
 
   activeVpChrome = mountViewportChrome({ stageCard, lab, labIndex: labIdx });
-  const dataLogger = mountDataLogger({ host: loggerHost, lab, downloadCsv });
+  const dataLogger = mountDataLogger({ host: hudHost, lab, downloadCsv });
+
+  const syncDockNext = () => {
+    if (!dockNextBtn || !missionHost) return;
+    const inlineNext = missionHost.querySelector('.lm-diag [data-m="next"], .lm-diag [data-m="summary"]');
+    dockNextBtn.hidden = !inlineNext;
+    if (inlineNext) dockNextBtn.textContent = inlineNext.textContent;
+  };
+  dockNextBtn?.addEventListener('click', () => {
+    const inlineNext = missionHost?.querySelector('.lm-diag [data-m="next"], .lm-diag [data-m="summary"]');
+    inlineNext?.click();
+  });
 
   let runner = null;
   let lastLoggedSolveKey = '';
@@ -1609,6 +1686,7 @@ function openLab(id) {
           dataLogger?.autoLog();
         }
       }
+      syncDockNext();
       activeVpChrome?.updateTelemetry(stageEl);
     },
   };
@@ -1620,6 +1698,7 @@ function openLab(id) {
     lab.renderControls(ctrlEl);
     applyProgressiveDisclosure({ ctrlEl, lab, runner, coreByLevel: CORE_BY_LEVEL });
     lab.bind(stageEl, ctrlEl, labCtx);
+    syncDockNext();
     activeVpChrome?.updateTelemetry(stageEl);
   }
 
@@ -1637,6 +1716,7 @@ function openLab(id) {
   lab.renderControls(ctrlEl);
   applyProgressiveDisclosure({ ctrlEl, lab, runner, coreByLevel: CORE_BY_LEVEL });
   lab.bind(stageEl, ctrlEl, labCtx);
+  syncDockNext();
   activeVpChrome?.updateTelemetry(stageEl);
 
   renderMetadataBlock({
@@ -1645,16 +1725,15 @@ function openLab(id) {
     onNavigate: (view) => { location.hash = `lab=${lab.id}&view=${view}`; },
   });
 
-  stageCard.querySelector('[data-a="read"]')?.addEventListener('click', () => {
-    playLabSound('click');
-    location.hash = `lab=${lab.id}&view=read`;
+  ctrlCard.querySelector('[data-dock-log]')?.addEventListener('click', () => {
+    dataLogger?.logManual();
   });
-  stageCard.querySelector('[data-a="reset"]').addEventListener('click', () => {
+  ctrlCard.querySelector('[data-a="reset"]').addEventListener('click', () => {
     playLabSound('click');
     if (runner) runner.resetChallenge();
     else { lab.reset(); rebindLab(); }
   });
-  root.querySelector('[data-a="csv"]')?.addEventListener('click', () => {
+  ctrlCard.querySelector('[data-a="csv"]')?.addEventListener('click', () => {
     playLabSound('record');
     downloadCsv(`lunar-lab-${lab.id}.csv`, lab.exportRows());
   });
@@ -1671,6 +1750,8 @@ function openCompanion(id, view) {
   if (brandSubEl) brandSubEl.textContent = `${lab.kicker} · NASA LOLA & JPL`;
 
   allLabsBtn.hidden = false;
+  document.body.classList.add('is-lab-view');
+  document.body.classList.remove('is-studio-split');
   setLayerTabs(view, lab);
   catalogEl.hidden = true;
   workShellEl.hidden = true;
@@ -1694,7 +1775,7 @@ function route() {
     if (['read', 'guide', 'quiz', 'cards'].includes(parsed.view)) openCompanion(parsed.labId, parsed.view);
     else openLab(parsed.labId);
   } else {
-    openCatalog();
+    openCatalog({ restoreScroll: !!activeLab });
   }
 }
 window.addEventListener('hashchange', route);

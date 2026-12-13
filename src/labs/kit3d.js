@@ -6,8 +6,11 @@ import {
   getRegolithTexture,
   getRegolithNormalTexture,
   getSolarCellTexture,
+  getKaptonColorTexture,
   getKaptonBumpTexture,
   getKaptonNormalTexture,
+  getCarbonWeaveTexture,
+  getRadiatorLouverTexture,
   getBrushedMetalTexture,
   getSoftParticleTexture,
 } from './textures3d.js';
@@ -289,18 +292,99 @@ export function makeScene3D(container, {
 // =============================================================================
 export function makeGoldFoilMat(opts = {}) {
   return new THREE.MeshStandardMaterial({
-    color: 0xe3a025,
-    metalness: 0.78,
-    roughness: 0.34,
+    color: 0xfde68a,
+    map: getKaptonColorTexture(),
+    metalness: 0.84,
+    roughness: 0.30,
     normalMap: getKaptonNormalTexture(),
-    normalScale: new THREE.Vector2(0.85, 0.85),
+    normalScale: new THREE.Vector2(0.9, 0.9),
     bumpMap: getKaptonBumpTexture(),
-    bumpScale: 0.016,
-    envMapIntensity: 1.35,
+    bumpScale: 0.018,
+    envMapIntensity: 1.4,
     transparent: true,
     opacity: 1,
     ...opts,
   });
+}
+
+export function makeCarbonMat(opts = {}) {
+  return new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    map: getCarbonWeaveTexture(),
+    roughness: 0.42,
+    metalness: 0.38,
+    envMapIntensity: 1.0,
+    ...opts,
+  });
+}
+
+export function makeRadiatorMat(opts = {}) {
+  return new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    map: getRadiatorLouverTexture(),
+    roughness: 0.34,
+    metalness: 0.22,
+    envMapIntensity: 1.1,
+    ...opts,
+  });
+}
+
+function addStrutBetween(parent, a, b, radius, mat, radialSegments = 6) {
+  const dir = b.clone().sub(a);
+  const len = dir.length();
+  if (len < 1e-4) return null;
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, radialSegments), mat);
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+/** Unit-height open 3-chord aerospace triangular lattice mast segment centered at y = 0 (y in [-0.5, 0.5]). */
+export function buildTriangularTrussMastSegment({
+  radius = 0.09,
+  height = 1.0,
+  bays = 4,
+  chordR = 0.011,
+  mat,
+  braceMat,
+} = {}) {
+  const g = new THREE.Group();
+  const cMat = mat || makeMetalMat(0xcbd5e1, 0.26, 0.84);
+  const bMat = braceMat || makeMetalMat(0x64748b, 0.38, 0.78);
+  const verts = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3;
+    verts.push(new THREE.Vector2(Math.cos(a) * radius, Math.sin(a) * radius));
+  }
+  const y0 = -height * 0.5;
+  const dy = height / bays;
+  // 3 main vertical longerons + corner joints
+  for (let i = 0; i < 3; i++) {
+    const chord = new THREE.Mesh(new THREE.CylinderGeometry(chordR, chordR * 1.04, height, 8), cMat);
+    chord.position.set(verts[i].x, 0, verts[i].y);
+    chord.castShadow = true;
+    g.add(chord);
+  }
+  for (let b = 0; b <= bays; b++) {
+    const y = y0 + b * dy;
+    const collarR = chordR * 0.72;
+    for (let i = 0; i < 3; i++) {
+      const n = (i + 1) % 3;
+      const pA = new THREE.Vector3(verts[i].x, y, verts[i].y);
+      const pB = new THREE.Vector3(verts[n].x, y, verts[n].y);
+      addStrutBetween(g, pA, pB, collarR, cMat, 5);
+      if (b < bays) {
+        const pNext = b % 2 === 0
+          ? new THREE.Vector3(verts[n].x, y + dy, verts[n].y)
+          : new THREE.Vector3(verts[i].x, y + dy, verts[i].y);
+        const pStart = b % 2 === 0 ? pA : pB;
+        addStrutBetween(g, pStart, pNext, chordR * 0.58, bMat, 5);
+      }
+    }
+  }
+  return g;
 }
 
 export function makeMetalMat(color = 0xb8c4d4, roughness = 0.28, metalness = 0.84, opts = {}) {
@@ -426,14 +510,19 @@ export function buildParabolicDishAssembly({ radius = 0.36, accentColor = 0x38bd
 export function buildSolarWingAssembly({ width = 1.48, height = 0.94, showArrow = true } = {}) {
   const root = new THREE.Group();
   const metalMat = makeMetalMat(0xcbd5e1, 0.24, 0.85);
-  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.35 });
+  const darkMetal = makeMetalMat(0x475569, 0.35, 0.82);
+  const carbonMat = makeCarbonMat();
+  const foilMat = makeGoldFoilMat();
   const cellMat = makeSolarPanelMat();
 
-  // Azimuth motor collar
-  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.14, 16), makeMetalMat(0x475569, 0.35, 0.8));
+  // Azimuth motor collar & Kapton thermal skirt
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.14, 16), darkMetal);
   root.add(motor);
+  const motorRing = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.036, 16), foilMat);
+  motorRing.position.y = -0.04;
+  root.add(motorRing);
 
-  // Machined elevation U-yoke
+  // Machined elevation U-yoke + gold actuator hinges
   const yoke = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.06, 0.12, 2, 0.015), metalMat);
   yoke.position.y = 0.09;
   root.add(yoke);
@@ -441,13 +530,17 @@ export function buildSolarWingAssembly({ width = 1.48, height = 0.94, showArrow 
     const ear = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.12, 0.1, 2, 0.01), metalMat);
     ear.position.set(sgn * 0.14, 0.14, 0);
     root.add(ear);
+    const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.06, 10), foilMat);
+    knuckle.rotation.z = Math.PI / 2;
+    knuckle.position.set(sgn * 0.17, 0.17, 0);
+    root.add(knuckle);
   }
 
   const panelGroup = new THREE.Group();
   panelGroup.position.y = 0.17;
   root.add(panelGroup);
 
-  // Aluminum bezel frame + PV cell face + dark carbon backplate
+  // Aluminum bezel frame + PV cell face + textured carbon backplate
   const frame = new THREE.Mesh(
     new RoundedBoxGeometry(width + 0.06, 0.042, height + 0.06, 2, 0.012),
     metalMat
@@ -462,18 +555,30 @@ export function buildSolarWingAssembly({ width = 1.48, height = 0.94, showArrow 
   cellPlate.castShadow = true;
   panelGroup.add(cellPlate);
 
-  // Rear structural spine ribs & power junction box
-  const spine = new THREE.Mesh(new RoundedBoxGeometry(width * 0.88, 0.032, 0.07, 2, 0.008), carbonMat);
+  // Edge bezel clamp brackets & busbar rail caps
+  for (const sx of [-width * 0.36, 0, width * 0.36]) {
+    for (const sz of [-1, 1]) {
+      const clamp = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.056, 0.045, 2, 0.008), darkMetal);
+      clamp.position.set(sx, 0, sz * (height * 0.5 + 0.018));
+      panelGroup.add(clamp);
+    }
+  }
+
+  // Rear carbon structural spine ribs & anodized power junction box
+  const spine = new THREE.Mesh(new RoundedBoxGeometry(width * 0.88, 0.032, 0.075, 2, 0.008), carbonMat);
   spine.position.y = -0.036;
   panelGroup.add(spine);
   for (const rx of [-width * 0.32, 0, width * 0.32]) {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.025, height * 0.88), carbonMat);
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.025, height * 0.88), carbonMat);
     rib.position.set(rx, -0.034, 0);
     panelGroup.add(rib);
   }
-  const jbox = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.05, 0.14, 2, 0.01), makeMetalMat(0x64748b, 0.4, 0.7));
-  jbox.position.set(0, -0.045, 0);
+  const jbox = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.055, 0.15, 2, 0.01), darkMetal);
+  jbox.position.set(0, -0.046, 0);
   panelGroup.add(jbox);
+  const jboxLead = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.025, 0.07, 2, 0.006), foilMat);
+  jboxLead.position.set(0, -0.072, 0);
+  panelGroup.add(jboxLead);
 
   let normalArrow = null;
   if (showArrow) {
@@ -488,10 +593,10 @@ export function buildSolarWingAssembly({ width = 1.48, height = 0.94, showArrow 
 export function buildLanderModel({ withDish = true } = {}) {
   const group = new THREE.Group();
   const foilMat = makeGoldFoilMat();
-  const foilAccentMat = makeGoldFoilMat({ color: 0xf59e0b, roughness: 0.28 });
+  const foilAccentMat = makeGoldFoilMat({ color: 0xfcd34d, roughness: 0.26 });
   const metalMat = makeMetalMat(0xb8c4d4, 0.26, 0.85);
   const darkMetal = makeMetalMat(0x334155, 0.42, 0.78);
-  const whiteRadMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.15 });
+  const whiteRadMat = makeRadiatorMat();
 
   const outerMeshes = [];
   const addOuter = (m) => { outerMeshes.push(m); group.add(m); return m; };
@@ -581,6 +686,20 @@ export function buildLanderModel({ withDish = true } = {}) {
     const tank = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 14), i % 2 === 0 ? tankMat : oxMat);
     tank.position.set(Math.cos(a) * 0.3, 0.68, Math.sin(a) * 0.3);
     innerGroup.add(tank);
+    // Feed manifold piping linking propellant spheres to descent engine center
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 6), metalMat);
+    pipe.position.set(Math.cos(a) * 0.15, 0.52, Math.sin(a) * 0.15);
+    pipe.rotation.z = Math.cos(a) * 0.65;
+    pipe.rotation.x = -Math.sin(a) * 0.65;
+    innerGroup.add(pipe);
+  }
+
+  // Dual vernier attitude thruster nozzles flanking engine skirt
+  for (const sgn of [-1, 1]) {
+    const vNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.036, 0.11, 10, 1, true), bellMat);
+    vNozzle.position.set(sgn * 0.34, 0.36, 0);
+    vNozzle.rotation.z = -sgn * 0.16;
+    group.add(vNozzle);
   }
 
   // 4 Articulated telescoping shock-absorber landing legs & crush-core dish footpads

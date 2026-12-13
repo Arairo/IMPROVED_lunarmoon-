@@ -6,7 +6,10 @@ import {
   mulberry32,
   makeGoldFoilMat,
   makeMetalMat,
+  makeCarbonMat,
+  makeRadiatorMat,
   makeSolarPanelMat,
+  buildTriangularTrussMastSegment,
   buildLanderModel,
   buildSolarWingAssembly,
   buildParabolicDishAssembly,
@@ -31,8 +34,8 @@ export function createHorizon3D(container) {
   const h = makeScene3D(container, {
     theta: 0.45,
     phi: 1.24,
-    dist: 7.4,
-    target: [0, 1.05, 0],
+    dist: 8.2,
+    target: [0, 1.35, 0],
     bg: 0x050914,
     fogDensity: 0.01,
   });
@@ -56,24 +59,51 @@ export function createHorizon3D(container) {
   lander.group.scale.setScalar(0.76);
   scene.add(lander.group);
 
-  // Telescoping Lattice Tower Mast (0.5 m to 50 m) with anodized gauge rings
+  // Telescoping Triangular Lattice Truss Mast (0.5 m to 50 m) with anodized gauge collars
   const metalMat = makeMetalMat(0xcbd5e1, 0.25, 0.85);
   const darkMat = makeMetalMat(0x334155, 0.4, 0.78);
+  const foilMat = makeGoldFoilMat();
   const segCount = 4;
   const mastSegs = [];
   for (let i = 0; i < segCount; i++) {
-    const r = 0.078 - i * 0.013;
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.06, 1.0, 12), i % 2 === 0 ? metalMat : darkMat);
-    seg.castShadow = true;
+    const r = 0.112 - i * 0.016;
+    const seg = buildTriangularTrussMastSegment({
+      radius: r,
+      height: 1.0,
+      bays: 4,
+      chordR: 0.012 - i * 0.0014,
+      mat: i % 2 === 0 ? metalMat : darkMat,
+      braceMat: i % 2 === 0 ? darkMat : metalMat,
+    });
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 1.14, r * 1.14, 0.055, 12),
+      i === segCount - 1 ? foilMat : metalMat
+    );
+    collar.position.y = -0.47;
+    seg.add(collar);
     scene.add(seg);
     mastSegs.push(seg);
   }
 
-  // Mast head: tracking solar wing + optical horizon sensor beacon
+  // Mast head: instrument collar, tracking solar wing + optical horizon sensor turret
   const mastHead = new THREE.Group();
   scene.add(mastHead);
+  const headHub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.125, 0.12, 12), foilMat);
+  headHub.position.y = 0.02;
+  mastHead.add(headHub);
+  const camBody = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.1, 0.18, 2, 0.015), darkMat);
+  camBody.position.set(0, 0.04, 0.14);
+  const lens = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.042, 0.05, 12),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.8 })
+  );
+  lens.rotation.x = Math.PI / 2;
+  lens.position.set(0, 0.04, 0.24);
+  mastHead.add(camBody, lens);
+
   const wing = buildSolarWingAssembly({ width: 0.94, height: 0.58, showArrow: false });
   wing.root.scale.setScalar(0.76);
+  wing.root.position.y = 0.08;
   wing.panelGroup.rotation.x = Math.PI / 2;
   mastHead.add(wing.root);
 
@@ -290,10 +320,10 @@ export function createComms3D(container) {
         lastSiteId = siteId;
         lolaRing.updateHorizon(horizonAtFn, horizon);
 
-        // Auto-frame camera at a 3/4 oblique angle opposite Earth's azimuth so Earth + LOLA rim + dish all fit cleanly!
-        const camTh = azRad + Math.PI - 0.36;
-        const camPh = 1.18;
-        const camD = 7.8;
+        // Auto-frame camera at a 3/4 oblique angle opposite Earth's azimuth (+0.42 rad swings Earth center-right away from top-left HUD)
+        const camTh = azRad + Math.PI + 0.42;
+        const camPh = 1.24;
+        const camD = 8.4;
         camera.position.set(
           camD * Math.sin(camPh) * Math.sin(camTh),
           1.35 + camD * Math.cos(camPh),
@@ -365,10 +395,10 @@ export function createComms3D(container) {
 // =============================================================================
 export function createBattery3D(container) {
   const h = makeScene3D(container, {
-    theta: 0.42,
-    phi: 1.12,
-    dist: 6.2,
-    target: [0, 0.92, 0],
+    theta: 0.44,
+    phi: 1.1,
+    dist: 6.5,
+    target: [0, 0.88, 0],
     bg: 0x050914,
     fogDensity: 0.015,
   });
@@ -380,46 +410,75 @@ export function createBattery3D(container) {
   const foilMat = makeGoldFoilMat();
   const metalMat = makeMetalMat(0xcbd5e1, 0.25, 0.85);
   const darkMat = makeMetalMat(0x334155, 0.42, 0.78);
+  const carbonMat = makeCarbonMat();
+  const radMat = makeRadiatorMat();
+  const copperMat = makeMetalMat(0xd97706, 0.26, 0.9);
 
-  // 4-Legged Lunar Power Lander Frame
+  // CLPS Articulated Lunar Power Skid Frame
   const rig = new THREE.Group();
   scene.add(rig);
 
-  const deck = new THREE.Mesh(new RoundedBoxGeometry(3.4, 0.14, 1.65, 3, 0.03), metalMat);
-  deck.position.y = 0.42;
+  // Carbon deck plate + chamfered anodized perimeter chassis rails
+  const deck = new THREE.Mesh(new RoundedBoxGeometry(3.46, 0.1, 1.66, 3, 0.024), carbonMat);
+  deck.position.y = 0.43;
   deck.castShadow = true;
   deck.receiveShadow = true;
   rig.add(deck);
+  for (const rz of [-0.82, 0.82]) {
+    const rail = new THREE.Mesh(new RoundedBoxGeometry(3.52, 0.14, 0.08, 2, 0.016), metalMat);
+    rail.position.set(0, 0.42, rz);
+    rail.castShadow = true;
+    rig.add(rail);
+  }
+  for (const rx of [-1.72, 1.72]) {
+    const endRail = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.14, 1.7, 2, 0.016), metalMat);
+    endRail.position.set(rx, 0.42, 0);
+    rig.add(endRail);
+  }
 
   for (const lx of [-1.45, 1.45]) {
     for (const lz of [-0.72, 0.72]) {
       const footX = lx * 1.18;
       const footZ = lz * 1.25;
       const top = new THREE.Vector3(lx, 0.42, lz);
+      const mid = top.clone().lerp(new THREE.Vector3(footX, 0.03, footZ), 0.54);
       const bot = new THREE.Vector3(footX, 0.03, footZ);
-      const len = top.distanceTo(bot);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, len, 10), foilMat);
-      leg.position.copy(top).add(bot).multiplyScalar(0.5);
-      leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bot.clone().sub(top).normalize());
-      leg.castShadow = true;
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.04, 14), metalMat);
-      pad.position.set(footX, 0.02, footZ);
+      const upperLen = top.distanceTo(mid);
+      const legUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, upperLen, 10), foilMat);
+      legUpper.position.copy(top).add(mid).multiplyScalar(0.5);
+      legUpper.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mid.clone().sub(top).normalize());
+      legUpper.castShadow = true;
+      const lowerLen = mid.distanceTo(bot);
+      const legLower = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.024, lowerLen, 10), metalMat);
+      legLower.position.copy(mid).add(bot).multiplyScalar(0.5);
+      legLower.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bot.clone().sub(mid).normalize());
+      legLower.castShadow = true;
+      // Diagonal inner A-frame brace to deck underside
+      const braceAnchor = new THREE.Vector3(lx * 0.72, 0.37, lz * 0.55);
+      const bLen = braceAnchor.distanceTo(mid);
+      const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, bLen, 6), darkMat);
+      brace.position.copy(braceAnchor).add(mid).multiplyScalar(0.5);
+      brace.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mid.clone().sub(braceAnchor).normalize());
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.045, 16), metalMat);
+      pad.position.set(footX, 0.022, footZ);
       pad.receiveShadow = true;
-      rig.add(leg, pad);
+      rig.add(legUpper, legLower, brace, pad);
     }
   }
 
-  // Left (-1.22): Solar Wing Mast
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.18, 12), metalMat);
-  mast.position.set(-1.22, 1.05, 0);
-  mast.castShadow = true;
+  // Left (-1.22): Truss Solar Wing Mast + Gimbal Pedestal
+  const mastBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.12, 12), darkMat);
+  mastBase.position.set(-1.22, 0.52, 0);
+  rig.add(mastBase);
+  const mast = buildTriangularTrussMastSegment({ radius: 0.072, height: 1.16, bays: 5, chordR: 0.01, mat: metalMat, braceMat: darkMat });
+  mast.position.set(-1.22, 1.1, 0);
   rig.add(mast);
   const wing = buildSolarWingAssembly({ width: 1.24, height: 0.86, showArrow: false });
-  wing.root.position.set(-1.22, 1.65, 0);
+  wing.root.position.set(-1.22, 1.7, 0);
   wing.panelGroup.rotation.x = Math.PI / 2 - 0.15;
   rig.add(wing.root);
 
-  // Center (0): Open-Front Cutaway Modular Li-Ion Battery Bay (gold MLI roof, rear, side walls)
+  // Center (0): Open-Front Cutaway Modular Li-Ion Battery Bay (gold Kapton MLI + corner posts + white louvers)
   const shroudMat = makeGoldFoilMat({ opacity: 1 });
   const roof = new THREE.Mesh(new RoundedBoxGeometry(1.48, 0.08, 1.04, 2, 0.015), shroudMat);
   roof.position.set(0, 1.28, 0);
@@ -431,7 +490,22 @@ export function createBattery3D(container) {
   rightWall.position.set(0.7, 0.88, 0);
   rig.add(roof, backWall, leftWall, rightWall);
 
-  // Protective clear glass door on front + 10 glowing Li-ion cell cartridges visibly exposed!
+  // Structural corner posts + exterior white thermal louver fin panels
+  for (const px of [-0.71, 0.71]) {
+    for (const pz of [-0.49, 0.49]) {
+      const post = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.86, 0.075, 2, 0.012), metalMat);
+      post.position.set(px, 0.88, pz);
+      rig.add(post);
+    }
+    const louverSide = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.56, 0.72, 2, 0.008), radMat);
+    louverSide.position.set(px + Math.sign(px) * 0.052, 0.88, 0);
+    rig.add(louverSide);
+  }
+  const topBusBar = new THREE.Mesh(new RoundedBoxGeometry(1.22, 0.036, 0.08, 2, 0.008), copperMat);
+  topBusBar.position.set(0, 1.33, 0);
+  rig.add(topBusBar);
+
+  // Protective clear glass door on front + 10 glowing Li-ion cell cartridges with aluminum cap rails
   const glassDoor = new THREE.Mesh(
     new THREE.BoxGeometry(1.34, 0.74, 0.02),
     new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.16, roughness: 0.1, clearcoat: 1, depthWrite: false })
@@ -444,6 +518,8 @@ export function createBattery3D(container) {
     const cx = -0.54 + i * 0.12;
     const shell = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.66, 0.68, 2, 0.014), darkMat);
     shell.position.set(cx, 0.86, -0.02);
+    const termCap = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.04, 0.56, 2, 0.006), metalMat);
+    termCap.position.set(cx, 1.2, -0.02);
     const barMat = new THREE.MeshStandardMaterial({
       color: 0x30d158,
       emissive: 0x30d158,
@@ -452,30 +528,49 @@ export function createBattery3D(container) {
     });
     const bar = new THREE.Mesh(new RoundedBoxGeometry(0.064, 0.58, 0.72, 2, 0.01), barMat);
     bar.position.set(cx, 0.86, 0);
-    rig.add(shell, bar);
+    rig.add(shell, termCap, bar);
     cellStacks.push({ shell, bar, barMat });
   }
 
-  // Right (+1.22): Survival Heater Coils & Science Avionics Bay
+  // Right (+1.22): Finned Thermal Radiator & Ceramic IR Survival Heater Avionics Bay
   const loadChassis = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.64, 0.88, 3, 0.03), darkMat);
   loadChassis.position.set(1.22, 0.8, 0);
   loadChassis.castShadow = true;
   rig.add(loadChassis);
+  const loadCap = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.06, 0.9, 2, 0.012), metalMat);
+  loadCap.position.set(1.22, 1.14, 0);
+  rig.add(loadCap);
+  const ceramicMount = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.52, 0.05, 2, 0.01), radMat);
+  ceramicMount.position.set(1.22, 0.8, 0.43);
+  rig.add(ceramicMount);
+  // Extruded aluminum heatsink fins along right exterior face
+  for (let f = -2; f <= 2; f++) {
+    const fin = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.54, 0.045, 2, 0.008), metalMat);
+    fin.position.set(1.62, 0.8, f * 0.16);
+    fin.castShadow = true;
+    rig.add(fin);
+  }
 
   const heaterMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.9, roughness: 0.35 });
   for (let i = 0; i < 4; i++) {
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.026, 8, 20), heaterMat);
-    coil.position.set(1.22, 0.62 + i * 0.11, 0.46);
+    coil.position.set(1.22, 0.62 + i * 0.11, 0.47);
     rig.add(coil);
   }
 
-  // High-visibility energy bus conduits + animated particle packets
-  const busLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.6, 8), foilMat);
+  // Flanged copper-foil power bus conduits
+  const busLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.6, 10), copperMat);
   busLeft.rotation.z = Math.PI / 2;
   busLeft.position.set(-0.96, 0.56, 0.22);
-  const busRight = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.45, 8), foilMat);
+  const busRight = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.45, 10), copperMat);
   busRight.rotation.z = Math.PI / 2;
   busRight.position.set(0.88, 0.56, 0.22);
+  for (const fx of [-1.18, -0.74, 0.72, 1.04]) {
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.035, 10), metalMat);
+    flange.rotation.z = Math.PI / 2;
+    flange.position.set(fx, 0.56, 0.22);
+    rig.add(flange);
+  }
   rig.add(busLeft, busRight);
 
   const flowStream = buildParticleStream({ count: 26, color: 0xfbbf24, size: 0.22, additive: true, opacity: 0.95 });
@@ -626,11 +721,11 @@ export function createThermal3D(container) {
   coreInertia.position.y = -0.32;
   scene.add(coreInertia);
 
-  // Detailed Apollo ALSEP / Diviner IR Radiometer Tripod Station + Heat-Flow Probe
+  // Detailed Apollo ALSEP / Diviner IR Radiometer Tripod Station + Heat-Flow Probe (center-right away from HUD)
   const metalMat = makeMetalMat(0xcbd5e1, 0.25, 0.85);
   const foilMat = makeGoldFoilMat();
   const station = new THREE.Group();
-  station.position.set(-1.05, 0, 0.95);
+  station.position.set(1.15, 0, 0.85);
   for (let i = 0; i < 3; i++) {
     const a = (i * Math.PI * 2) / 3;
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.72, 8), metalMat);
@@ -646,13 +741,13 @@ export function createThermal3D(container) {
   const instrBox = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.22, 0.28, 2, 0.025), foilMat);
   instrBox.position.y = 1.22;
   instrBox.castShadow = true;
-  const shadeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+  const shadeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.04, 16), makeRadiatorMat());
   shadeCap.position.y = 1.42;
   const lensCone = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.6 }));
   lensCone.rotation.x = Math.PI * 0.72;
-  lensCone.position.set(0.18, 1.15, -0.14);
+  lensCone.position.set(-0.18, 1.15, -0.14);
   const probeRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.88, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.65 }));
-  probeRod.position.set(0.55, 0.02, -0.25);
+  probeRod.position.set(-0.48, 0.02, -0.22);
   station.add(mast, instrBox, shadeCap, lensCone, probeRod);
   scene.add(station);
 
@@ -940,10 +1035,10 @@ export function createEclipse3D(container) {
 // =============================================================================
 export function createIsru3D(container) {
   const h = makeScene3D(container, {
-    theta: 0.34,
-    phi: 1.1,
-    dist: 8.2,
-    target: [0, 0.95, 0],
+    theta: 0.44,
+    phi: 1.08,
+    dist: 9.2,
+    target: [0.22, 0.92, 0],
     bg: 0x050914,
     fogDensity: 0.014,
   });
@@ -955,6 +1050,8 @@ export function createIsru3D(container) {
   const metalMat = makeMetalMat(0xcbd5e1, 0.25, 0.85);
   const darkMat = makeMetalMat(0x334155, 0.42, 0.78);
   const foilMat = makeGoldFoilMat();
+  const carbonMat = makeCarbonMat();
+  const radMat = makeRadiatorMat();
 
   // --- LEFT (-2.6): Sculpted Icy Regolith Crater Bank + Rotary Auger + Sublimation Dome ---
   const moundGeo = new THREE.CylinderGeometry(1.05, 1.35, 0.78, 20, 4);
@@ -1008,13 +1105,39 @@ export function createIsru3D(container) {
   scene.add(dome);
 
   const auger = new THREE.Group();
-  auger.position.set(-2.4, 1.0, 0);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.88, 10), metalMat);
+  auger.position.set(-2.4, 1.02, 0);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.96, 12), metalMat);
+  const driveHead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.18, 12), foilMat);
+  driveHead.position.y = 0.46;
   const bit = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 8), foilMat);
   bit.rotation.x = Math.PI;
   bit.position.y = -0.44;
-  auger.add(shaft, bit);
+  auger.add(shaft, driveHead, bit);
+  // Helical auger cutter flights along the shaft
+  for (let f = 0; f < 6; f++) {
+    const flight = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.025, 14), metalMat);
+    flight.position.y = -0.26 + f * 0.11;
+    flight.rotation.z = 0.26;
+    flight.rotation.y = f * 0.9;
+    auger.add(flight);
+  }
   scene.add(auger);
+
+  // Stationary tripod drill gantry straddling sublimation dome
+  for (let t = 0; t < 3; t++) {
+    const ang = (t * Math.PI * 2) / 3 + 0.4;
+    const gTop = new THREE.Vector3(-2.4 + Math.cos(ang) * 0.1, 1.56, Math.sin(ang) * 0.1);
+    const gBot = new THREE.Vector3(-2.4 + Math.cos(ang) * 0.76, 0.62, Math.sin(ang) * 0.76);
+    const gLen = gTop.distanceTo(gBot);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, gLen, 8), darkMat);
+    leg.position.copy(gTop).add(gBot).multiplyScalar(0.5);
+    leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), gBot.clone().sub(gTop).normalize());
+    scene.add(leg);
+  }
+  const gantryRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 18), metalMat);
+  gantryRing.rotation.x = Math.PI / 2;
+  gantryRing.position.set(-2.4, 1.54, 0);
+  scene.add(gantryRing);
 
   const vaporStream = buildParticleStream({ count: 28, color: 0xbae6fd, size: 0.2, additive: true, opacity: 0.82 });
   scene.add(vaporStream.points);
@@ -1024,10 +1147,10 @@ export function createIsru3D(container) {
   pipe1.position.set(-1.35, 0.62, 0);
   scene.add(pipe1);
 
-  // --- CENTER (0): Open-Frame Truss Solar PEM Electrolysis Reactor ---
+  // --- CENTER (0): Open-Frame Truss Solar PEM Electrolysis Reactor + Cyclone Separators ---
   const reactorFrame = new THREE.Group();
   scene.add(reactorFrame);
-  const basePlate = new THREE.Mesh(new RoundedBoxGeometry(1.45, 0.14, 1.2, 2, 0.025), darkMat);
+  const basePlate = new THREE.Mesh(new RoundedBoxGeometry(1.52, 0.14, 1.24, 2, 0.025), carbonMat);
   basePlate.position.y = 0.08;
   reactorFrame.add(basePlate);
 
@@ -1038,10 +1161,19 @@ export function createIsru3D(container) {
 
   for (const cx of [-0.58, 0.58]) {
     for (const cz of [-0.46, 0.46]) {
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), metalMat);
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.02, 8), metalMat);
       strut.position.set(cx, 0.58, cz);
       reactorFrame.add(strut);
     }
+  }
+  // Twin stainless vapor/gas cyclone separator drums + manifold gauges
+  for (const sx of [-0.8, 0.8]) {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.66, 14), metalMat);
+    cyl.position.set(sx, 0.68, 0.36);
+    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12), radMat);
+    gauge.rotation.x = Math.PI / 2;
+    gauge.position.set(sx * 0.86, 0.92, 0.54);
+    reactorFrame.add(cyl, gauge);
   }
 
   // Glowing vertical PEM H2O -> 2H2 + O2 catalytic tubes inside open frame
@@ -1052,7 +1184,7 @@ export function createIsru3D(container) {
     reactorFrame.add(tube);
   }
 
-  const solarMast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.88, 10), metalMat);
+  const solarMast = buildTriangularTrussMastSegment({ radius: 0.08, height: 0.9, bays: 4, chordR: 0.01, mat: metalMat, braceMat: darkMat });
   solarMast.position.set(0, 1.48, 0);
   scene.add(solarMast);
 
@@ -1069,7 +1201,7 @@ export function createIsru3D(container) {
   pipeH2.position.set(1.75, 0.42, 0.42);
   scene.add(pipeO2, pipeH2);
 
-  // --- RIGHT: Truss-Supported Cutaway Cryogenic LOX & LH2 Propellant Tanks ---
+  // --- RIGHT: Sunshield-Cradled Cutaway Cryogenic LOX & LH2 Dewar Tanks ---
   const makeTank = (x, z, r, height, liquidHex) => {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -1083,23 +1215,34 @@ export function createIsru3D(container) {
     });
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r, height, 24, 1, true), glassMat);
     wall.position.y = height / 2 + 0.24;
-    const capTop = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), metalMat);
+    const capTop = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), radMat);
     capTop.position.y = height + 0.24;
+    const reliefDome = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.18, 12), foilMat);
+    reliefDome.position.y = height + r + 0.25;
     const capBot = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.15, 0.24, 20), darkMat);
     capBot.position.y = 0.12;
+    // Conical gold Kapton V-groove cryogenic sunshield cradling the base
+    const sunShield = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 1.46, r * 1.12, 0.26, 20, 1, true),
+      makeGoldFoilMat({ side: THREE.DoubleSide })
+    );
+    sunShield.position.y = 0.34;
+    g.add(reliefDome, sunShield);
 
-    // External structural collars + 4 truss struts
+    // External structural collars + 4 truss struts + diagonal cross-braces
     for (const cy of [0.28, 0.24 + height * 0.5, 0.24 + height]) {
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(r * 1.03, 0.02, 8, 24), metalMat);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(r * 1.03, 0.022, 8, 24), metalMat);
       collar.rotation.x = Math.PI / 2;
       collar.position.y = cy;
       g.add(collar);
     }
     for (let s = 0; s < 4; s++) {
       const a = (s * Math.PI) / 2 + Math.PI / 4;
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, height + 0.2, 6), metalMat);
-      leg.position.set(Math.cos(a) * r * 1.06, height / 2 + 0.2, Math.sin(a) * r * 1.06);
-      g.add(leg);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, height + 0.22, 8), metalMat);
+      leg.position.set(Math.cos(a) * r * 1.08, height / 2 + 0.2, Math.sin(a) * r * 1.08);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.04, 10), darkMat);
+      pad.position.set(Math.cos(a) * r * 1.08, 0.02, Math.sin(a) * r * 1.08);
+      g.add(leg, pad);
     }
 
     const liqMat = new THREE.MeshStandardMaterial({

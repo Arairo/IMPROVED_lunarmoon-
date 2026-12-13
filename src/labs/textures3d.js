@@ -14,18 +14,19 @@ function mulberry32(seed) {
   };
 }
 
-function makeCanvas(size, drawFn, { repeat = 1, srgb = false } = {}) {
+function makeCanvas(width, drawFn, { height = width, repeat = 1, srgb = false } = {}) {
   const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
+  c.width = width;
+  c.height = height;
   const ctx = c.getContext('2d');
-  drawFn(ctx, size);
+  drawFn(ctx, width, height);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   if (repeat !== 1) tex.repeat.set(repeat, repeat);
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
+  tex._canvasCtx = ctx;
   return tex;
 }
 
@@ -237,6 +238,89 @@ export function getSolarCellTexture() {
   return tex;
 }
 
+export function getKaptonColorTexture() {
+  if (cache.has('kaptonColor')) return cache.get('kaptonColor');
+  const rand = mulberry32(84211);
+  const tex = makeCanvas(256, (ctx, s) => {
+    const g = ctx.createLinearGradient(0, 0, s, s);
+    g.addColorStop(0, '#f59e0b');
+    g.addColorStop(0.45, '#fbbf24');
+    g.addColorStop(0.8, '#d97706');
+    g.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+
+    // Crinkled specular amber/gold foil facets
+    for (let i = 0; i < 160; i++) {
+      const x = rand() * s;
+      const y = rand() * s;
+      ctx.fillStyle = rand() > 0.45 ? 'rgba(254, 243, 199, 0.24)' : 'rgba(146, 64, 14, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (rand() - 0.5) * 32, y + (rand() - 0.5) * 32);
+      ctx.lineTo(x + (rand() - 0.5) * 32, y + (rand() - 0.5) * 32);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Aerospace Kapton quilt pocket seams + brass grommet fasteners
+    const step = 64;
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.42)';
+    ctx.lineWidth = 1.6;
+    for (let p = -s; p <= s * 2; p += step) {
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p + s, s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p + s, 0); ctx.lineTo(p, s); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.26)';
+    ctx.lineWidth = 0.8;
+    for (let y = 0; y <= s; y += step) {
+      for (let x = 0; x <= s; x += step) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }, { repeat: 2, srgb: true });
+  cache.set('kaptonColor', tex);
+  return tex;
+}
+
+export function getCarbonWeaveTexture() {
+  if (cache.has('carbonWeave')) return cache.get('carbonWeave');
+  const tex = makeCanvas(64, (ctx, s) => {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, s, s);
+    const cell = 8;
+    for (let y = 0; y < s; y += cell) {
+      for (let x = 0; x < s; x += cell) {
+        const alt = ((x + y) / cell) % 2 === 0;
+        ctx.fillStyle = alt ? '#1e293b' : '#293548';
+        ctx.fillRect(x, y, cell - 1, cell - 1);
+      }
+    }
+  }, { repeat: 6, srgb: true });
+  cache.set('carbonWeave', tex);
+  return tex;
+}
+
+export function getRadiatorLouverTexture() {
+  if (cache.has('radiator')) return cache.get('radiator');
+  const tex = makeCanvas(128, (ctx, s) => {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 6; y < s; y += 12) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(6, y, s - 12, 3);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(6, y + 3, s - 12, 5);
+    }
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, s - 4, s - 4);
+  }, { srgb: true });
+  cache.set('radiator', tex);
+  return tex;
+}
+
 export function getKaptonBumpTexture() {
   if (cache.has('kaptonBump')) return cache.get('kaptonBump');
   const rand = mulberry32(99173);
@@ -360,7 +444,14 @@ function loadNasaImageIntoTexture(tex, relPath, onLoaded) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
-    tex.image = img;
+    const ctx = tex._canvasCtx;
+    const c = tex.image;
+    if (ctx && c?.width && c?.height) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+    } else {
+      tex.image = img;
+    }
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.needsUpdate = true;
@@ -371,27 +462,27 @@ function loadNasaImageIntoTexture(tex, relPath, onLoaded) {
 
 export function getEarthTexture(onLoaded) {
   if (cache.has('earth')) return cache.get('earth');
-  const tex = makeCanvas(512, (ctx, s) => {
-    const g = ctx.createLinearGradient(0, 0, 0, s);
+  const tex = makeCanvas(1024, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#0f3f6b');
     g.addColorStop(0.5, '#1b649c');
     g.addColorStop(1, '#0f3f6b');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
+    ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#387756';
     const blobs = [
-      [110, 180, 55, 40], [140, 260, 35, 55], [270, 150, 75, 45],
-      [290, 240, 48, 60], [390, 175, 65, 50], [420, 310, 42, 32],
+      [220, 180, 110, 40], [280, 260, 70, 55], [540, 150, 150, 45],
+      [580, 240, 96, 60], [780, 175, 130, 50], [840, 310, 84, 32],
     ];
     for (const [bx, by, rx, ry] of blobs) {
       ctx.beginPath();
-      ctx.ellipse(bx, by, rx, ry, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(bx, by, rx, ry, 0.2, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
-    ctx.fillRect(0, 0, s, 22);
-    ctx.fillRect(0, s - 22, s, 22);
-  }, { srgb: true });
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 24, w, 24);
+  }, { height: 512, srgb: true });
   tex.wrapT = THREE.ClampToEdgeWrapping;
   cache.set('earth', tex);
   loadNasaImageIntoTexture(tex, 'data/earth_blue_marble_2k.jpg', onLoaded);
@@ -401,27 +492,29 @@ export function getEarthTexture(onLoaded) {
 export function getEarthCloudsTexture() {
   if (cache.has('earthClouds')) return cache.get('earthClouds');
   const rand = mulberry32(20408);
-  const tex = makeCanvas(512, (ctx, s) => {
-    ctx.clearRect(0, 0, s, s);
-    for (let i = 0; i < 95; i++) {
-      const x = rand() * s;
-      const y = 30 + rand() * (s - 60);
-      const rx = 20 + rand() * 68;
+  const tex = makeCanvas(1024, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      const x = rand() * w;
+      const y = h * 0.14 + rand() * (h * 0.72);
+      const latAtten = Math.sin((y / h) * Math.PI);
+      const rx = 28 + rand() * 88;
       const ry = 4 + rand() * 14;
+      const alpha = (0.18 + rand() * 0.28) * latAtten;
       const g = ctx.createRadialGradient(x, y, 0, x, y, rx);
-      g.addColorStop(0, `rgba(255,255,255,${0.25 + rand() * 0.35})`);
+      g.addColorStop(0, `rgba(255,255,255,${alpha.toFixed(3)})`);
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate((rand() - 0.5) * 0.4);
+      ctx.rotate((rand() - 0.5) * 0.28);
       ctx.scale(1, ry / rx);
       ctx.beginPath();
       ctx.arc(0, 0, rx, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
-  }, { srgb: true });
+  }, { height: 512, srgb: true });
   tex.wrapT = THREE.ClampToEdgeWrapping;
   cache.set('earthClouds', tex);
   return tex;
@@ -430,25 +523,25 @@ export function getEarthCloudsTexture() {
 export function getMoonTexture(onLoaded) {
   if (cache.has('moon')) return cache.get('moon');
   const rand = mulberry32(31415);
-  const tex = makeCanvas(512, (ctx, s) => {
+  const tex = makeCanvas(1024, (ctx, w, h) => {
     ctx.fillStyle = '#9aa5b4';
-    ctx.fillRect(0, 0, s, s);
+    ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(51, 65, 85, 0.58)';
     for (let i = 0; i < 16; i++) {
       ctx.beginPath();
-      ctx.ellipse(rand() * s, rand() * s, 26 + rand() * 48, 20 + rand() * 36, rand(), 0, Math.PI * 2);
+      ctx.ellipse(rand() * w, rand() * h, 48 + rand() * 88, 22 + rand() * 38, rand(), 0, Math.PI * 2);
       ctx.fill();
     }
-    for (let i = 0; i < 90; i++) {
-      const x = rand() * s;
-      const y = rand() * s;
-      const r = 3 + rand() * 12;
+    for (let i = 0; i < 110; i++) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const r = 3 + rand() * 14;
       ctx.fillStyle = 'rgba(30, 41, 59, 0.24)';
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
-  }, { srgb: true });
+  }, { height: 512, srgb: true });
   tex.wrapT = THREE.ClampToEdgeWrapping;
   cache.set('moon', tex);
   loadNasaImageIntoTexture(tex, 'data/moonGlobal.jpg', onLoaded);
