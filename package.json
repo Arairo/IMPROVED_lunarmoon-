@@ -25,7 +25,7 @@
     "api:maps": "python3 tools/export_geotiff.py"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/nunito": "^5.3.0",
