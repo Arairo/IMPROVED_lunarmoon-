@@ -520,7 +520,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
         terrain: 'Not quantified per site. LOLA heights are interpolated between laser tracks; grid size at the site is in site.terrainQuality. Sampling effect on yearly sunlight: at most 0.2 points at 19 south-polar sites (docs/validation/azimuth-resolution.json).',
         model: 'Not quantified. Simplifications are listed in assumptions and docs/VALIDATION.md (error budget).',
         input: 'Not quantified. Results depend on the spacecraft settings above (array, load, battery efficiency, radio); change them to see the effect.',
-        referenceComparisons: 'Observed differences against independent data, not error bounds for every site and date: Sun/Earth positions vs JPL Horizons (worst 0.007°), sunlight vs NASA PGDA (site median 1.2 points, worst 8.1), shadows vs LROC photos (93% of pixels). Records in docs/validation/.',
+        referenceComparisons: 'Observed differences against independent data, not error bounds for every site and date: Sun/Earth positions vs JPL Horizons (worst 0.007°), sunlight vs NASA PGDA (site median 1.2 points, worst 10.8), shadows vs LROC photos (93% of pixels). Records in docs/validation/.',
       },
       provenance: { terrain: 'NASA LRO LOLA (20 m PGDA tiles over the nine Artemis III candidate regions and other main south-polar sites, 240 m / 1 km south-polar grids, LDEM_16 elsewhere)', ephemeris: 'astronomy-engine with the IAU lunar rotation model, checked against NASA JPL Horizons' },
     };

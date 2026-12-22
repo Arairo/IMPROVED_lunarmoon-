@@ -1,11 +1,11 @@
 {
  "schemaVersion": 1,
  "kind": "terrain shadows vs photographs",
- "applicationCommit": "f1f2303c0c7c0b5b95ec8074297ed78d20095a82",
- "datasetVersion": "public/data/manifest.json sha256 8e21d260a2c10699649d0722d45d916a248db4e3883129d61bd27631f3673152",
- "validationDateUtc": "2026-11-22T15:48:18.395Z",
+ "applicationCommit": "15ee31c667ffe6892c61626f8d917493c5991040",
+ "datasetVersion": "public/data/manifest.json sha256 7041638de26de60fce866ef525edeb6e7e93266aa348d2fefec57fd75689a7a1",
+ "validationDateUtc": "2026-12-22T09:49:40.550Z",
  "reference": "LROC images M1260376212, M1260383231, M1260390268, M1260397299 (NAC_ROI_CABEUSPKLOB_P836S2912_20M), https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/BDR/NAC_ROI/CABEUSPKLOB/NAC_ROI_CABEUSPKLOB_P836S2912_20M.IMG",
- "caseCount": 103584,
+ "caseCount": 103589,
  "sites": [
   "a3-cb"
  ],
@@ -19,18 +19,17 @@
   "gridM": 40,
   "areaKm": 16,
   "threshold": "Otsu 9718.571968078613",
-  "method": "Photo: Otsu threshold on the 20 m mosaic, 40 m cells kept only when all four 20 m pixels agree. Prediction: Sun centre above the LOLA skyline 0.5 m above the ground at all four image times, skipped within the Sun radius of the skyline. Same comparison with and without the 20 m terrain tile.",
-  "note": "Run before the 20 m region tiles (22 Nov 2026) replaced the site tile here; re-run the \"Check shadows against an LROC photo\" workflow to refresh."
+  "method": "Photo: Otsu threshold on the 20 m mosaic, 40 m cells kept only when all four 20 m pixels agree. Prediction: Sun centre above the LOLA skyline 0.5 m above the ground at all four image times, skipped within the Sun radius of the skyline. Same comparison with and without the 20 m terrain tile."
  },
  "metrics": {
   "with20m": {
-   "agreementPct": 93.5,
-   "kappa": 0.87,
-   "pixels": 103584,
-   "litPredictedLitPhoto": 46732,
-   "falseLit": 6736,
+   "agreementPct": 93.4,
+   "kappa": 0.869,
+   "pixels": 103589,
+   "litPredictedLitPhoto": 46733,
+   "falseLit": 6804,
    "falseShadow": 0,
-   "darkDark": 50116
+   "darkDark": 50052
   },
   "with240m": {
    "agreementPct": 88.6,

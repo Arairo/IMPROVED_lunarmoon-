@@ -76,7 +76,7 @@ Moving a site 60 m changes its sunlight share by a median 1.26 points (worst 41.
 
 Sunlight share, %. One thing changes per column; everything else is as in the reference (20 m terrain, 2 m mast).
 
-| Site | Reference | 60 m grid | 120 m grid | 240 m grid | Heights rounded to 1 m | 60 m away | Mast 0 m | Mast 5 m | Mast 10 m |
+| Site | Reference | 60 m grid | 120 m grid | 240 m grid | Heights rounded to 1 m | 60 m away | Mast 0.1 m | Mast 5 m | Mast 10 m |
 |---|---|---|---|---|---|---|---|---|---|
 | a3-hw | 10.17 | 11.35 | 12.04 | 12.31 | 9.21 | 6.24-13.84 | 2.76 | 15.21 | 19.48 |
 | a3-ma | 20.62 | 23.11 | 35.94 | 40.37 | 20.46 | 5.14-38.12 | 11.21 | 33.6 | 45.05 |

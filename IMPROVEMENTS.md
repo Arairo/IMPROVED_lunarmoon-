@@ -14,8 +14,8 @@ Status: ✅ done · 🔨 in progress · ⏳ planned
 |---|---|---|---|
 | 1.1 | **Nudge the site** 0.1–10 km north / south / east / west, or ±1 day, with the old spot left as a grey ghost and a plain sentence saying what changed (sunlight, Earth time, longest night), plus Undo | Darksight's "nudge" | ✅ |
 | 1.2 | **Find a date**: search up to 12 months ahead for the first landing time with the Sun and Earth both up for at least N days | Darksight "Find a date", Penumbra "30-date landing window" | ✅ |
-| 1.3 | **Landing-window calendar**: a 12-month strip showing, for each possible landing day, how many days of power and Earth contact follow | Penumbra, our own 7 Nov plan | ⏳ |
-| 1.4 | Compare up to 3 pinned scenarios with the best value in each row highlighted | Darksight | ⏳ |
+| 1.3 | **Landing-window calendar**: a 12-month strip showing, for each possible landing day, how many days of power and Earth contact follow | Penumbra, our own 7 Nov plan | ✅ as a month calendar |
+| 1.4 | Compare up to 3 pinned scenarios with the best value in each row highlighted | Darksight | ✅ |
 
 ## 2. Accuracy and validity
 
@@ -23,11 +23,11 @@ Status: ✅ done · 🔨 in progress · ⏳ planned
 |---|---|---|---|
 | 2.1 | **Uncertainty ranges**: show how sunlight and Earth time change within ±250 m (one terrain cell), so ridge-top numbers read as ranges, not false precision | PolarWindow (± margins), Penumbra | ✅ |
 | 2.2 | **JPL Horizons checks in the test suite** (our three published cases), so every build proves the ephemeris | Penumbra V1 scoreboard | ✅ |
-| 2.3 | **Validation script** that queries JPL Horizons for 20+ site/time pairs and writes a scoreboard (run locally or in GitHub Actions, where Horizons is reachable) | Penumbra V1 (0.00011°) | ✅ script · ⏳ published results |
-| 2.4 | **20 m LOLA terrain near the site** (LDEM_80S_20M from NASA PGDA), 240 m beyond: sharper ridges and crater rims | Penumbra, PolarWindow, Lunar Mission Navigator (80 m) | ⏳ needs the data download |
-| 2.5 | Compare our long-term sunlight map against NASA PGDA's 18.6-year average-visibility map and publish the error | Penumbra V2, Lunar Horizon Wheel | ⏳ |
-| 2.6 | Replay real landings (IM-1, IM-2, Blue Ghost 1) and show the predicted sunset vs what happened | Penumbra IM-2 replay, PolarWindow | ⏳ |
-| 2.7 | Slope at the landing point from the terrain grid | Darksight, Penumbra | ⏳ |
+| 2.3 | **Validation script** that queries JPL Horizons for 20+ site/time pairs and writes a scoreboard (run locally or in GitHub Actions, where Horizons is reachable) | Penumbra V1 (0.00011°) | ✅ |
+| 2.4 | **20 m LOLA terrain near the site** (LDEM_80S_20M from NASA PGDA), 240 m beyond: sharper ridges and crater rims | Penumbra, PolarWindow, Lunar Mission Navigator (80 m) | ✅ |
+| 2.5 | Compare our long-term sunlight map against NASA PGDA's 18.6-year average-visibility map and publish the error | Penumbra V2, Lunar Horizon Wheel | ✅ |
+| 2.6 | Replay real landings (IM-1, IM-2, Blue Ghost 1) and show the predicted sunset vs what happened | Penumbra IM-2 replay, PolarWindow | ✅ for Blue Ghost M1, Chandrayaan-3 and SLIM (test/flown.spec.js) |
+| 2.7 | Slope at the landing point from the terrain grid | Darksight, Penumbra | ✅ |
 | 2.8 | Use the DE440 lunar orientation (MOON_PA) instead of the IAU rotation model for sub-arcsecond libration | LunarSafe AI notes, PolarWindow | ⏳ |
 
 ## 3. Experience and design

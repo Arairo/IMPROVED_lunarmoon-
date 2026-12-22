@@ -15,13 +15,13 @@ The version submitted during the event stays frozen at [Arairo/NASA_lunarmoon-](
 
 ## The problem, in one example
 
-At the lunar south pole the Sun skims the horizon, so a ridge a few hundred metres high can hide it for days. On the Shackleton connecting ridge, from 16 Nov 2026:
+At the lunar south pole the Sun skims the horizon, so a ridge a few hundred metres high can hide it for days. On the Shackleton connecting ridge, from 16 Nov 2026, 22:00 UTC (the app's starting point):
 
 | | On the ridge | 1 km north | Anywhere within 500 m (landing error) |
 |---|---|---|---|
-| Sunlight, next 30 days | **100 %** | **56 %** | – |
-| Earth in view, next 30 days | 47 % | **0 %** | – |
-| Sunlight and Earth together | 47 % | 0 % | **0 % to 54 %** (typical 36 %) |
+| Sunlight, next 30 days | **100 %** | **57 %** | – |
+| Earth in view, next 30 days | 41 % | **0 %** | – |
+| Sunlight and Earth together | 41 % | 0 % | **0 % to 56 %** (typical 36 %) |
 
 One kilometre, or one bad landing, can decide a mission. Lunar Site Planner shows that in a click, in plain words, for planners, teachers and the public alike.
 
@@ -94,7 +94,7 @@ Everything below is in the app under **Help → Accuracy, data and sources**, wr
 
 - **Checked against NASA JPL Horizons**: 154 Sun and Earth positions (11 sites including both poles' surroundings, the far side and the western limb × 7 dates from 1969 to 2030): worst elevation difference **0.007°**, median 0.001° (the Sun's disk is 0.53° wide). Re-run any time with the *Validate against JPL Horizons* workflow; the scoreboard is published in the app.
 - **Checked against what flew**: the Sun's height at the Apollo 11, 12, 14, 15 and 17 touchdowns is within **0.35°** of the mission reports, and our sunsets at Blue Ghost Mission 1, Chandrayaan-3 and SLIM fall on the days their teams reported.
-- **Checked against NASA Goddard's lighting maps**: our south-pole sunlight map matches NASA PGDA's average-illumination map with a correlation of **0.92** (Earth in view: **0.97**), average difference about 4 points, across 24,000 cells. At the Shackleton connecting ridge, 20 m terrain gives 64 % sunlight for 2027 (Sun's centre up); NASA's map, which counts a partly visible Sun over many years, says 68 %.
+- **Checked against NASA Goddard's lighting maps**: our south-pole sunlight map matches NASA PGDA's average-illumination map with a correlation of **0.92** (Earth in view: **0.97**), average difference about 4 points, across 24,000 cells. At the Shackleton connecting ridge, 20 m terrain gives 66 % sunlight for 2027 (Sun's centre up); NASA's maps, which count a partly visible Sun over many years, say 68 % at 120 m and 56 % at 60 m. Crests like this one are where maps disagree most.
 - **Real terrain at every site**: NASA LOLA **20 m** terrain (PGDA, Barker et al. 2023) covering everything within about 160 km of the south pole (to ~85°S), all nine Artemis III candidate regions and the other main south-polar sites; a point's skyline uses it out to 10 km (enough to match 20 m terrain all the way out within 0.1 point: [terrain study](docs/validation/terrain-study.md)), 240 m and 1 km grids around the pole, and the global LDEM_16 map (~1.9 km) everywhere else, ray-cast 300 km out in every direction. Each 20 m tile is checked against our 240 m grid before use (2–4 m average difference). A test checks the horizon over a synthetic mountain against the exact geometric answer.
 - **One engine**: all the maths is in [`src/core/`](src/core): pure functions with tests. The 3D Moon, maps, charts, Lumi and Compare only show what `core/` returns.
 - **Known limits are stated**: terrain detail (boulders and the lander footprint are smaller than even a 20 m cell), the slope is a ~0.5 km average, and the GO / NO GO lights are our own rules of thumb, not a NASA standard.

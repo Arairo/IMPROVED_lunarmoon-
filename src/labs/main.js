@@ -506,7 +506,7 @@ function labHorizon() {
     citations: [
       'Lunar terrain skylines from <a href="https://pgda.gsfc.nasa.gov/products/78" target="_blank" rel="noopener">NASA LRO LOLA altimetry</a> (20 m south-pole tiles, 240 m polar grid, 1.9 km global DEM).',
       'Solar angular radius & circular-segment disk occlusion in <code>src/core/power.js</code>.',
-      'Validated against LROC NAC mosaics (93.5% shadow agreement; <code>docs/VALIDATION.md</code>).',
+      'Validated against LROC NAC mosaics (93.4% shadow agreement; <code>docs/VALIDATION.md</code>).',
     ],
     reset: () => { cancelAnimationFrame(raf); Object.assign(s, def); },
     cleanup: () => {

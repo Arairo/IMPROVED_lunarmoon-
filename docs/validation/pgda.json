@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "kind": "terrain + illumination: average sunlight / Earth visibility maps",
- "applicationCommit": "not recorded",
- "datasetVersion": "public/data/manifest.json sha256 8e21d260a2c10699649d0722d45d916a248db4e3883129d61bd27631f3673152",
- "validationDateUtc": "2026-11-22T07:34:55.926Z",
+ "applicationCommit": "b3b8d3e822356af055eb25ad32271bf5589bf6c2",
+ "datasetVersion": "public/data/manifest.json sha256 7041638de26de60fce866ef525edeb6e7e93266aa348d2fefec57fd75689a7a1",
+ "validationDateUtc": "2026-12-07T11:26:33.927Z",
  "reference": "NASA GSFC PGDA average visibility (Mazarico et al. 2011 method, product 201608): https://pgda.gsfc.nasa.gov/data/MoonIllumination/AVGVISIB_75S_120M_201608.TIF, https://pgda.gsfc.nasa.gov/data/MoonIllumination/AVGVISIB_75S_120M_201608_EARTH.TIF, https://pgda.gsfc.nasa.gov/data/MoonIllumination/AVGVISIB_85S_060M_201608.TIF",
  "caseCount": 48710,
  "sites": [
@@ -83,18 +83,30 @@
   },
   "sitesSunAbsDiffPtsVsFinestPgda": {
    "n": 22,
-   "median": 1.2,
-   "p95": 7.95,
-   "max": 8.1
+   "median": 1.15,
+   "p95": 9.735,
+   "max": 10.8
   },
   "sitesSunAbsDiffPtsVsPgda120": {
    "n": 22,
-   "median": 1.55,
-   "p95": 13.07,
-   "max": 16.5
+   "median": 1.4,
+   "p95": 13.355,
+   "max": 16.2
   }
  },
- "failedCases": [],
+ "failedCases": [
+  {
+   "id": "ridge",
+   "ours20mSun": 66.3,
+   "ours240mSun": 74.1,
+   "pgdaSun120": 67.7,
+   "pgdaSun60": 55.5,
+   "pgdaEarth120": 52.3,
+   "comparedWith": "PGDA 60 m",
+   "diffPts": 10.8,
+   "threshold": "more than 10 points from PGDA at its finest resolution here (quantities differ: Sun centre for 2027 vs disk fraction over many years; see docs/VALIDATION.md)"
+  }
+ ],
  "perSite": [
   {
    "id": "a3-cb",
@@ -108,33 +120,33 @@
   },
   {
    "id": "a3-hw",
-   "ours20mSun": 9,
+   "ours20mSun": 9.9,
    "ours240mSun": 11.2,
    "pgdaSun120": 10.3,
    "pgdaSun60": 9.1,
    "pgdaEarth120": 43.9,
    "comparedWith": "PGDA 60 m",
-   "diffPts": -0.1
+   "diffPts": 0.8
   },
   {
    "id": "a3-ma",
-   "ours20mSun": 21.6,
+   "ours20mSun": 21.9,
    "ours240mSun": 42.5,
    "pgdaSun120": 38.1,
    "pgdaSun60": 27.9,
    "pgdaEarth120": 52.9,
    "comparedWith": "PGDA 60 m",
-   "diffPts": -6.3
+   "diffPts": -6
   },
   {
    "id": "a3-mp",
-   "ours20mSun": 23.6,
+   "ours20mSun": 23.8,
    "ours240mSun": 26.2,
    "pgdaSun120": 26.2,
    "pgdaSun60": 25.6,
    "pgdaEarth120": 66.4,
    "comparedWith": "PGDA 60 m",
-   "diffPts": -2
+   "diffPts": -1.8
   },
   {
    "id": "a3-mm",
@@ -158,13 +170,13 @@
   },
   {
    "id": "a3-n2",
-   "ours20mSun": 39.9,
+   "ours20mSun": 40,
    "ours240mSun": 39.5,
    "pgdaSun120": 41.6,
    "pgdaSun60": null,
    "pgdaEarth120": 68.8,
    "comparedWith": "PGDA 120 m",
-   "diffPts": -1.7
+   "diffPts": -1.6
   },
   {
    "id": "a3-g2",
@@ -178,33 +190,33 @@
   },
   {
    "id": "a3-sp",
-   "ours20mSun": 1.7,
+   "ours20mSun": 1.8,
    "ours240mSun": 2.1,
    "pgdaSun120": 3,
    "pgdaSun60": 2.9,
    "pgdaEarth120": 41.4,
    "comparedWith": "PGDA 60 m",
-   "diffPts": -1.2
+   "diffPts": -1.1
   },
   {
    "id": "ridge",
-   "ours20mSun": 63.6,
+   "ours20mSun": 66.3,
    "ours240mSun": 74.1,
    "pgdaSun120": 67.7,
    "pgdaSun60": 55.5,
    "pgdaEarth120": 52.3,
    "comparedWith": "PGDA 60 m",
-   "diffPts": 8.1
+   "diffPts": 10.8
   },
   {
    "id": "peak-shackleton",
-   "ours20mSun": 63.6,
+   "ours20mSun": 65.5,
    "ours240mSun": 77.1,
    "pgdaSun120": 72.3,
    "pgdaSun60": 55.6,
    "pgdaEarth120": 55.9,
    "comparedWith": "PGDA 60 m",
-   "diffPts": 8
+   "diffPts": 9.9
   },
   {
    "id": "shackleton",
@@ -218,23 +230,23 @@
   },
   {
    "id": "best-1",
-   "ours20mSun": 66.4,
+   "ours20mSun": 66,
    "ours240mSun": 66.4,
    "pgdaSun120": 79.7,
    "pgdaSun60": 59.4,
    "pgdaEarth120": 61.1,
    "comparedWith": "PGDA 60 m",
-   "diffPts": 7
+   "diffPts": 6.6
   },
   {
    "id": "best-2",
-   "ours20mSun": 49.7,
+   "ours20mSun": 49.9,
    "ours240mSun": 57.9,
    "pgdaSun120": 51.4,
    "pgdaSun60": 50,
    "pgdaEarth120": 53.2,
    "comparedWith": "PGDA 60 m",
-   "diffPts": -0.3
+   "diffPts": -0.1
   },
   {
    "id": "degerlache",

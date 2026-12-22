@@ -111,7 +111,7 @@ const write = (name, rec) => { fs.mkdirSync(outDir, { recursive: true }); fs.wri
     caseCount: l.with20m.n,
     sites: [l.site],
     dates: l.imageTimes,
-    configuration: { gridM: l.gridM, areaKm: l.areaKm, threshold: `Otsu ${l.otsuThreshold}`, method: l.method, note: 'Run before the 20 m region tiles (22 Nov 2026) replaced the site tile here; re-run the "Check shadows against an LROC photo" workflow to refresh.' },
+    configuration: { gridM: l.gridM, areaKm: l.areaKm, threshold: `Otsu ${l.otsuThreshold}`, method: l.method },
     metrics: { with20m: m(l.with20m), with240m: m(l.with240m) },
     failedCases: [],
   });

@@ -284,7 +284,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
         <h2 class="xa-h2 xa-reveal" id="xa-proof-h">Checked against NASA data.</h2>
         <div class="xa-nums">
           <div class="xa-num xa-reveal"><b>154</b><span>checks against NASA JPL Horizons for the Sun and Earth. Worst: 0.007°.</span></div>
-          <div class="xa-num xa-reveal"><b>93.5%</b><span>of pixels agree with lit and shadowed ground in Lunar Reconnaissance Orbiter photos.</span></div>
+          <div class="xa-num xa-reveal"><b>93.4%</b><span>of pixels agree with lit and shadowed ground in Lunar Reconnaissance Orbiter photos.</span></div>
           <div class="xa-num xa-reveal"><b>20 m</b><span>NASA LOLA terrain across all nine Artemis III candidate regions.</span></div>
           <div class="xa-num xa-reveal"><b>${siteCount}</b><span>sites, each with a skyline cast from real terrain.</span></div>
         </div>

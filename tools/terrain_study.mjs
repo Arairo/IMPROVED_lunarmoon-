@@ -355,7 +355,7 @@ for (const r of rows.filter((x) => x.kind === 'site')) {
   L.push(`| ${r.id} | ${r.ref.sun} / ${r.ref.earth} | ${f(r.variants.shipped)} | ${f(r.variants.near10_m60)} | ${r.pgdaSun60 ?? '-'} | ${r.refMast0?.sun ?? '-'} | ${r.sunWithin60m ? `${r.sunWithin60m.min}-${r.sunWithin60m.max}` : '-'} |`);
 }
 L.push('', '## What moves the answer at each site', '', 'Sunlight share, %. One thing changes per column; everything else is as in the reference (20 m terrain, 2 m mast).', '');
-L.push('| Site | Reference | 60 m grid | 120 m grid | 240 m grid | Heights rounded to 1 m | 60 m away | Mast 0 m | Mast 5 m | Mast 10 m |', '|---|---|---|---|---|---|---|---|---|---|');
+L.push('| Site | Reference | 60 m grid | 120 m grid | 240 m grid | Heights rounded to 1 m | 60 m away | Mast 0.1 m | Mast 5 m | Mast 10 m |', '|---|---|---|---|---|---|---|---|---|---|');
 for (const r of rows.filter((x) => x.kind === 'site' && x.insideMosaic)) {
   const v = r.variants;
   L.push(`| ${r.id} | ${r.ref.sun} | ${v.all60?.sun ?? '-'} | ${v.all120?.sun ?? '-'} | ${v.all240?.sun ?? '-'} | ${v.m20_whole_metres?.sun ?? '-'} | ${r.sunWithin60m.min}-${r.sunWithin60m.max} | ${r.refMast0.sun} | ${r.refMast5.sun} | ${r.refMast10.sun} |`);
