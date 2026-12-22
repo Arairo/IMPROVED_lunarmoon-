@@ -139,6 +139,58 @@ async function setRange(page, sel, val) {
     return `phone ${sw[0]}/${sw[1]}`;
   });
 
+  await check('No challenge opens already solved (36 challenges)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
+    await ctx.addInitScript(() => { if (!location.search) return; const [, id, n] = location.search.slice(1).split('.'); const solved = {}; for (let i = 0; i < +n; i++) solved[i] = true; localStorage.setItem('lsp.efficient', '1'); localStorage.setItem('lsp.labs.missions', JSON.stringify({ [id]: { mode: 'challenge', level: +n, solved, best: {}, stars: {}, phase: 'level' } })); });
+    const page = await ctx.newPage();
+    const open = [];
+    for (const id of ALL_LABS) for (const n of [0, 1, 2]) {
+      await page.goto(`${BASE}?c.${id}.${n}#lab=${id}`, { waitUntil: 'load' });
+      await page.waitForSelector('.lb-mission .lm-pills');
+      await page.waitForTimeout(250);
+      const r = await page.evaluate(([l, k]) => { const p = JSON.parse(localStorage.getItem('lsp.labs.missions') || '{}')[l]; return { level: p?.level, solved: !!p?.solved?.[k] }; }, [id, n]);
+      assert(r.level === n, `${id}: expected challenge ${n + 1}, got ${r.level}`);
+      if (r.solved) open.push(`${id} ${n + 1}`);
+    }
+    assert(!open.length, `already solved on opening: ${open.join(', ')}`);
+    await ctx.close();
+    return '36/36 start unsolved';
+  });
+
+  await check('Phone (390x664): the model stays on screen while the sliders are used', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const seen = [];
+    for (const id of ALL_LABS) {
+      await page.goto(`${BASE}?p.${id}#lab=${id}`, { waitUntil: 'load' });
+      await page.waitForSelector('.lb-controls');
+      await page.waitForTimeout(400);
+      const m = await page.evaluate(() => {
+        document.querySelector('.lb-controls').scrollIntoView({ block: 'end' });
+        const c = document.querySelector('.lb-canvas-box').getBoundingClientRect(), k = document.querySelector('.lb-controls').getBoundingClientRect();
+        return { top: Math.round(c.top), bottom: Math.round(c.bottom), ctrl: Math.round(k.bottom), room: Math.round(innerHeight - c.bottom), sw: document.documentElement.scrollWidth };
+      });
+      assert(m.top >= 0 && m.top < 60, `${id}: model at ${m.top} px`);
+      assert(m.room >= 240, `${id}: only ${m.room} px left under the model`);
+      assert(m.sw <= 390, `${id}: sideways scroll ${m.sw}`);
+      seen.push(m.room);
+      // Scroll through the page: nothing may slide over the pinned model.
+      const over = await page.evaluate(async () => {
+        const bad = new Set(), box = document.querySelector('.lb-canvas-box');
+        for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 120) {
+          scrollTo(0, y); await new Promise((r) => requestAnimationFrame(r));
+          const b = box.getBoundingClientRect();
+          if (b.top > 1) continue;
+          for (const f of [0.2, 0.5, 0.8]) for (const x of [60, 195, 330]) { const e = document.elementFromPoint(x, b.top + b.height * f); if (e && !box.contains(e) && !e.contains(box)) bad.add(String(e.className.baseVal ?? e.className) || e.tagName); }
+        }
+        return [...bad];
+      });
+      assert(!over.length, `${id}: drawn over the model: ${over.join(', ')}`);
+    }
+    await ctx.close();
+    return `${Math.min(...seen)}-${Math.max(...seen)} px free under the model`;
+  });
+
   await browser.close();
   const pass = results.filter((r) => r[0] === 'PASS').length;
   for (const [s, n, d, ms] of results) console.log(`${s} ${n} (${(ms / 1000).toFixed(1)}s)${d ? ` — ${d}` : ''}`);

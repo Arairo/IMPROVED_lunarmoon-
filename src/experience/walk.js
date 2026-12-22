@@ -1,4 +1,4 @@
-// Beginner mode: "Mission: Land on the Moon". Six interactive chapters with Lumi:
+// Beginner mode: "Mission: Land on the Moon". Seven interactive chapters with Lumi:
 //   Brief → Sunny spot (guess on real NASA lighting data) → Pick a day (forecast)
 //   → Fly (3D launch & landing) → Survive 30 days (power, battery, radio, skyline)
 //   → Mission badge.
@@ -605,7 +605,7 @@ export function createWalk({ app, sites, onOpenPro, onToggleTheme, onToggleSound
             <circle cx="70" cy="120" r="42" fill="url(#wE)"/><circle cx="540" cy="100" r="24" fill="url(#wM)"/>
             <g class="w-hero-rocket">${rocketSvg()}</g>
           </svg>
-          ${say('Mission: Land on the Moon', 'You’re the mission planner. Your job: land a robot on the Moon and keep it alive for a month.', 'To survive, it needs two things every day. Six quick steps, and I’ll guide you through each one.')}
+          ${say('Mission: Land on the Moon', 'You’re the mission planner. Your job: land a robot on the Moon and keep it alive for a month.', 'To survive, it needs two things every day. Seven quick steps, and I’ll guide you through each one.')}
           <div class="w-rules">
             <div class="w-rule"><i class="sun">${icon('sun', 18)}</i><div><b>1. Catch the Sun</b><span>Sunlight powers the solar panels and keeps the battery charged.</span></div></div>
             <div class="w-rule"><i class="earth">${icon('globe', 18)}</i><div><b>2. Keep Earth in view</b><span>No hills in the way means your lander can radio home.</span></div></div>

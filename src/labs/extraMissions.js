@@ -37,12 +37,14 @@ export const COMMS_MISSION = {
     },
     {
       title: 'High-rate science downlink',
-      goal: 'Deliver high-rate science telemetry: at least 2,000 kbps with a clean link margin (≥ +3.0 dB) when Earth is visible.',
+      goal: 'Deliver science data at 2,000 kbps or more with at least +20 dB of margin, so the link still closes when a 5 m university dish listens instead of NASA’s 34 m one.',
       reveal: ['preset', 'kbps'],
+      // At 2,000 kbps the presets give about 5, 15 and 29 dB. A 5 m dish gathers 16.7 dB less
+      // than a 34 m one (same receiver noise), so 20 dB leaves the usual 3 dB.
       setup: { siteId: 'ridge', preset: 's_mga', kbps: 2000, dayOffset: 10 },
-      check: (m) => m.los && m.kbps >= 2000 && m.margin >= 3,
-      progress: (m) => ({ value: m.los && m.kbps >= 2000 ? Math.max(0, m.margin + 10) : 0, target: 13, label: m.los ? `Margin ${m.margin.toFixed(1)} dB at ${m.kbps} kbps` : 'Line of sight blocked' }),
-      score: { label: 'Margin', value: (m) => (m.los ? m.margin : -20), better: 'higher', bestPossible: 10, format: (v) => `${v.toFixed(1)} dB` },
+      check: (m) => m.los && m.kbps >= 2000 && m.margin >= 20,
+      progress: (m) => ({ value: m.los && m.kbps >= 2000 ? Math.max(0, m.margin) : 0, target: 20, label: m.los ? `Margin ${m.margin.toFixed(1)} dB at ${m.kbps} kbps (need +20 dB)` : 'Line of sight blocked' }),
+      score: { label: 'Margin', value: (m) => (m.los ? m.margin : -20), better: 'higher', bestPossible: 28.9, format: (v) => `${v.toFixed(1)} dB` },
       hint: 'Compare the antenna/frequency presets—higher gain focuses the beam toward Earth.',
       explain: {
         prompt: 'Why does a higher-gain X-band dish allow much faster data rates?',
@@ -52,8 +54,8 @@ export const COMMS_MISSION = {
           { text: 'Higher frequency avoids gravity', correct: false, feedback: 'Gravity does not attenuate RF link margin here; beam focus and bandwidth do.' },
         ],
       },
-      recap: 'High-gain X-band antennas overcome 384,000 km path loss to support megabit science downlinks.',
-      answer: 'Use the high-gain X-band preset at ≥ 2,000 kbps while Earth has line of sight.',
+      recap: 'The high-gain X-band dish adds about 14 dB over medium-gain S-band: room for faster data or a much smaller ground dish.',
+      answer: 'Use the high-gain X-band preset at ≥ 2,000 kbps while Earth has line of sight (about +29 dB; S-band stops near +15 dB).',
     },
     {
       title: 'The far-side blackout',
@@ -193,12 +195,14 @@ export const ROCKET_MISSION = {
   levels: [
     {
       title: 'Fit inside the 3,000 kg fairing',
-      goal: 'Deliver at least 1,000 kg of dry lander mass to the Moon while keeping total wet mass ≤ 3,000 kg.',
+      goal: 'Deliver at least 1,200 kg of dry lander mass to the Moon while keeping total wet mass ≤ 3,000 kg.',
       reveal: ['dry', 'isp'],
-      setup: { route: 'direct', launchSite: 'ksc', dryKg: 1000, isp: 300 },
-      check: (m) => m.dryKg >= 1000 && m.wetKg <= 3000,
-      progress: (m) => ({ value: m.dryKg >= 1000 ? Math.max(0, 4000 - m.wetKg) : 0, target: 1000, label: `Wet mass ${Math.round(m.wetKg)} kg (cap 3,000 kg)` }),
-      score: { label: 'Dry mass', value: (m) => m.dryKg, better: 'higher', bestPossible: 1200, format: (v) => `${v} kg` },
+      // Lander Δv 2.87 km/s: 1,200 kg dry weighs 3,278 kg wet at 300 s and first fits at 330 s;
+      // the most that fits at all is 1,500 kg, from 440 s (test/labsMissions.spec.js).
+      setup: { route: 'direct', launchSite: 'ksc', dryKg: 1200, isp: 300 },
+      check: (m) => m.dryKg >= 1200 && m.wetKg <= 3000,
+      progress: (m) => ({ value: m.dryKg >= 1200 ? Math.max(0, 4000 - m.wetKg) : 0, target: 1000, label: `Wet mass ${Math.round(m.wetKg)} kg (cap 3,000 kg)` }),
+      score: { label: 'Dry mass', value: (m) => m.dryKg, better: 'higher', bestPossible: 1500, format: (v) => `${v.toLocaleString('en-GB')} kg` },
       hint: 'Watch the wet mass readout as you raise Engine Isp (exhaust velocity).',
       explain: {
         prompt: 'Why did raising Isp shrink propellant mass so dramatically?',
@@ -209,7 +213,7 @@ export const ROCKET_MISSION = {
         ],
       },
       recap: 'Higher engine Isp cuts propellant mass exponentially via the Rocket Equation.',
-      answer: 'At 1,000 kg dry mass on Direct route, raising Isp ≥ 350 s keeps wet mass ≤ 3,000 kg.',
+      answer: 'At 1,200 kg dry mass on the Direct route, an Isp of 330 s or more keeps wet mass ≤ 3,000 kg. The most that fits is 1,500 kg, from 440 s.',
     },
     {
       title: 'Borrow Earth’s spin',

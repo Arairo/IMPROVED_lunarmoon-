@@ -19,7 +19,9 @@ import {
 } from '../src/labs/extraMissions.js';
 import { rateScore } from '../src/labs/challenge.js';
 import sites from '../src/data/sites.js';
-import { prepareSite, scanWindow, DEFAULT_CONFIG } from '../src/core/analysis.js';
+import { prepareSite, scanWindow, evaluate, DEFAULT_CONFIG } from '../src/core/analysis.js';
+import { DEFAULT_COMMS_CONFIG } from '../src/core/comms.js';
+import { planFlight } from '../src/core/flight.js';
 
 const MISSIONS = {
   solar: SOLAR_MISSION,
@@ -114,7 +116,8 @@ test('Extra missions (3-12): challenge checks pass and fail as expected', () => 
   assert.equal(COMMS_MISSION.levels[0].check({ siteId: 'ridge', los: true, margin: 4 }), true);
   assert.equal(COMMS_MISSION.levels[2].check({ siteId: 'ce4', los: false }), true);
   assert.equal(BATTERY_MISSION.levels[0].check({ siteId: 'ridge', hoursEmpty: 0, minPct: 24, capKwh: 10 }), true);
-  assert.equal(ROCKET_MISSION.levels[0].check({ dryKg: 1000, wetKg: 2900 }), true);
+  assert.equal(ROCKET_MISSION.levels[0].check({ dryKg: 1200, wetKg: 2995 }), true);
+  assert.equal(ROCKET_MISSION.levels[0].check({ dryKg: 1000, wetKg: 2732 }), false, 'the old starting point no longer passes');
   assert.equal(GRAVITY_MISSION.levels[0].check({ body: 'moon', range: 120.8 }), true);
   assert.equal(THERMAL_MISSION.levels[0].check({ latDeg: 0, tempC: 118 }), true);
   assert.equal(ECLIPSE_MISSION.levels[0].check({ phase: 'Total (Blood Moon)', irr: 0 }), true);
@@ -125,4 +128,41 @@ test('Extra missions (3-12): challenge checks pass and fail as expected', () => 
   assert.equal(CRATER_MISSION.levels[0].check({ complex: true, dcKm: 15.4 }), true);
   assert.equal(TIDES_MISSION.levels[0].check({ type: 'Spring Tide', amp: 1.46 }), true);
   assert.equal(ISRU_MISSION.levels[0].check({ unknownIce: false, icePct: 5.6, usableProp: 2100 }), true);
+});
+
+// Same model as the labs (src/labs/main.js), so the goals stay reachable but never start solved.
+const LAB_MS = Date.UTC(2027, 2, 1, 12);
+
+test('Rocket challenge 1: starts over the cap, 330 s solves it, 1,500 kg is the most that fits', () => {
+  const l = ROCKET_MISSION.levels[0];
+  const wet = (dryKg, isp) => {
+    const { landerDv } = planFlight(LAB_MS, { route: l.setup.route, launchSite: l.setup.launchSite, lander: 'small' });
+    return { dryKg, wetKg: dryKg * (1 + (Math.exp(landerDv / ((9.80665 * isp) / 1000)) - 1) * 1.05) };
+  };
+  assert.equal(l.check(wet(l.setup.dryKg, l.setup.isp)), false, 'not solved on opening');
+  assert.equal(l.check(wet(1200, 325)), false);
+  assert.equal(l.check(wet(1200, 330)), true);
+  assert.equal(l.score.bestPossible, 1500);
+  assert.equal(l.check(wet(1500, 435)), false);
+  assert.equal(l.check(wet(1500, 440)), true);
+  assert.equal(l.check(wet(1600, 450)), false);
+});
+
+test('Comms challenge 2: only the X-band dish has the margin, and it starts unsolved', () => {
+  const l = COMMS_MISSION.levels[1];
+  const best = (preset) => {
+    const cfg = { ...DEFAULT_CONFIG, comms: { ...DEFAULT_COMMS_CONFIG, preset, dataRateBps: l.setup.kbps * 1000 } };
+    const site = prepareSite(sites.find((x) => x.id === l.setup.siteId), null, cfg);
+    let top = { los: false, margin: -99, kbps: l.setup.kbps };
+    for (let d = 0; d <= 29.5; d += 0.25) {
+      const e = evaluate(LAB_MS + d * 86400000, site, cfg, { withDsn: false });
+      if (e.earth.los && e.link.margin > top.margin) top = { los: true, margin: e.link.margin, kbps: l.setup.kbps };
+    }
+    return top;
+  };
+  assert.equal(l.check(best('s_lga')), false);
+  assert.equal(l.check(best('s_mga')), false, 'the starting antenna never passes, on any day');
+  const x = best('x_hga');
+  assert.equal(l.check(x), true);
+  assert.ok(x.margin >= l.score.bestPossible, `best possible ${l.score.bestPossible} dB is reachable (${x.margin.toFixed(2)})`);
 });

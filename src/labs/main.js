@@ -144,16 +144,9 @@ function labSolar() {
     time: '10 min',
     kicker: 'Lab 1 · Energy & Geometry',
     title: 'Solar Power & Panel Geometry',
-    sub: 'Compare side elevation and top-down Sun angle to see why polar landers need upright tracking wings while Apollo used flat panels.',
+    sub: 'Compare the Sun’s path at the pole and at the equator, and work out why polar landers and Apollo needed very different solar panels.',
     notebookCols: ['Lat (°)', 'Mode', 'Area (m²)', 'Power (W)', 'Avg (W)'],
     defaultPlot: [0, 3],
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Side View, Top Compass & 360° Curve', body: 'Top-left: side view showing the Sun angle vs. panel normal (⊥). Top-right: overhead compass showing the Sun orbiting 360° around the lander. Bottom: full-day power curve with your previous try as a dashed ghost.', why: 'At the South Pole the Sun stays ~1.5° above the horizon, grazing across a flat roof. Standing the panel upright turns a 3% catch into 100%!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Sweep the Sun', body: 'Press Sweep Sun (or drag the slider) to watch the Sun orbit around the compass and see when a fixed panel goes dark.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Angle, Output & Cycle Average', body: 'Watch how cos(θ) drops to near 0% on grazing rays and climbs to 100% head-on.', mood: 'think' },
-      { target: '.lb-controls', title: 'Compare Setups Freely', body: 'Switch orientation or slide Latitude between −90° S (Pole) and 0° (Equator) — your previous curve stays dashed on the chart so you can see why it changed!', mood: 'happy' },
-      { target: '.lb-mission', title: '3 Discovery Challenges', body: 'Work through the 3 challenges or switch to Free Play anytime.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient><linearGradient id="tFoil1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="60%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/></linearGradient><radialGradient id="tSun1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="35%" stop-color="#ffb300" stop-opacity="0.8"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky1)"/>${THUMB_STARS}<path d="M0 96 L45 87 L98 94 L152 84 L205 93 L240 88 L240 120 L0 120 Z" fill="#131b2e"/><circle cx="186" cy="34" r="28" fill="url(#tSun1)"/><circle cx="186" cy="34" r="7" fill="#fef08a"/><g stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.55"><line x1="186" y1="34" x2="108" y2="70"/><line x1="186" y1="26" x2="88" y2="66"/></g><path d="M0 98 Q120 88 240 98 L240 120 L0 120 Z" fill="url(#tReg1)" stroke="rgba(148,163,184,0.22)"/><g stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"><line x1="100" y1="90" x2="93" y2="99"/><line x1="116" y1="90" x2="123" y2="99"/></g><polygon points="97,79 119,79 121,91 95,91" fill="url(#tFoil1)"/><line x1="108" y1="79" x2="108" y2="70" stroke="#cbd5e1" stroke-width="2"/><line x1="86" y1="65" x2="130" y2="75" stroke="#0284c7" stroke-width="5.5" stroke-linecap="round"/><line x1="86" y1="65" x2="130" y2="75" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/></svg>`,
     formula: 'P = I₀ · cos(θ_incidence) · A · η   (I₀ = 1361 W/m² at 1 AU)',
     citations: [
@@ -508,13 +501,6 @@ function labHorizon() {
     sub: 'Watch the 0.53° solar disk skim real NASA LOLA crater rims and see how raising a mast clears nearby hills.',
     notebookCols: ['Site', 'Mast (m)', 'Month', 'Disk (%)', '30d Sun (%)'],
     defaultPlot: [1, 4],
-    tourSteps: [
-      { target: '.lb-canvas-box', title: '360° Horizon & Solar Zoom', body: 'Left: the 360° mountain skyline around your lander from real NASA LOLA laser scans. Right: a 10× zoom showing how much of the 0.53° Sun disk clears the ridge.', why: 'The Sun isn’t a single point—it’s 0.53° wide. At the poles, a ridge often slices the Sun in half for hours!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Watch a full lunar month', body: 'Press Play Month (or scrub Day 1–30) to watch the Sun circle the horizon and dip behind crater rims.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Sun vs. Terrain', body: 'Compare Sun elevation against Terrain horizon. When Sun elevation is lower than the terrain, Solar disk visible drops toward 0%.', mood: 'think' },
-      { target: '.lb-controls', title: 'Raise the Mast', body: 'Switch between real landing sites (like Connecting Ridge or Shackleton Crater) and raise Mast height up to 50 m to peek over nearby hills.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Work through the 3 challenges or explore freely.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="tTerr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><radialGradient id="tSun2"><stop offset="0%" stop-color="#fffbeb"/><stop offset="35%" stop-color="#ffb300" stop-opacity="0.8"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky2)"/>${THUMB_STARS}<circle cx="152" cy="54" r="24" fill="url(#tSun2)"/><circle cx="152" cy="54" r="8" fill="#fef08a"/><path d="M0 120 L0 74 L38 66 L76 82 L118 52 L152 60 L194 46 L240 70 L240 120 Z" fill="url(#tTerr2)" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
     formula: 'visibleDisk = f((el_sun − el_horizon) / r_sun),   r_sun ≈ 0.266°',
     citations: [
@@ -731,13 +717,6 @@ function labComms() {
     sub: 'Watch Earth wobble across the polar horizon, track Deep Space Network handoffs, and balance your RF link budget.',
     notebookCols: ['Site', 'Band', 'Rate (kbps)', 'Margin (dB)', 'LOS'],
     defaultPlot: [2, 3],
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Earth’s 28-Day Wobble', body: 'This tracks Earth’s position in the lunar sky over 28 days relative to local mountains, plus which NASA Deep Space Network dish can see it.', why: 'Even though the same side of the Moon faces Earth, optical libration makes Earth bob ±7°—enough for polar hills to block your radio!', mood: 'happy' },
-      { target: '[data-waterfall]', title: 'RF Link Budget', body: 'See every decibel in your radio connection: transmitter power (EIRP), 384,000 km distance loss (FSPL), and terrain grazing loss.', mood: 'think' },
-      { target: '.lb-readouts', title: 'Line of Sight & Margin', body: 'Light time (~1.28 s) is the one-way speed-of-light delay. Link margin above +3 dB means clean, reliable data.', mood: 'curious' },
-      { target: '.lb-controls', title: 'Pick Antenna & Speed', body: 'Switch between S-band and X-band dishes, change data rate (kbps), or jump to Chang’e 4 on the far side to see a total blackout.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Complete the 3 challenges or explore freely.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tTerr3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><radialGradient id="tEarth3" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient><radialGradient id="tHalo3"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky3)"/>${THUMB_STARS}<line x1="120" y1="115" x2="156" y2="44" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45"/><ellipse cx="120" cy="48" rx="44" ry="18" fill="none" stroke="rgba(56,189,248,.45)" stroke-width="1.6"/><circle cx="156" cy="44" r="19" fill="url(#tHalo3)"/><circle cx="156" cy="44" r="9.5" fill="url(#tEarth3)" stroke="#bae6fd" stroke-width="1.2"/><path d="M152 41 q3 -2 6 0 q-2 3 -6 0 Z" fill="#4ade80" opacity="0.65"/><path d="M0 120 L0 84 L70 76 L140 88 L240 72 L240 120 Z" fill="url(#tTerr3)" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
     formula: 'FSPL = 20·log₁₀(4πd/λ),   Margin = EIRP + G/T − FSPL − 10·log₁₀(R_b) − k_B − req',
     citations: [
@@ -968,13 +947,6 @@ function labBattery() {
     sub: 'Track solar surplus and night-time deficit across 30 days to size a survival battery with round-trip losses.',
     notebookCols: ['Site', 'Load (W)', 'Cap (kWh)', 'Eff (%)', 'Min SOC (%)'],
     defaultPlot: [2, 4],
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Solar Power vs. Battery Level', body: 'Top chart: incoming solar power (gold) vs. constant rover power draw (dashed). Bottom chart: your battery’s state of charge (0–100%) over 30 days.', why: 'When the Sun sets, solar power drops to 0 W. If your battery hits 0%, the rover freezes—unless you pick a sunny polar ridge or carry a bigger battery.', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Play the 30-Day Cycle', body: 'Press Play 30 Days or drag the scrubber to watch the battery charge during sunlight and drain during shadow.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Survival Metrics', body: 'Min battery SOC should stay above 20% for safety, and Hours empty must stay at 0.0 h.', mood: 'think' },
-      { target: '.lb-controls', title: 'Size Your Power System', body: 'Try switching from Connecting Ridge to Apollo 11 to see how a 14-day equatorial night changes battery size.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Complete the 3 challenges or explore freely.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tSoc4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#30d158" stop-opacity="0.38"/><stop offset="100%" stop-color="#30d158" stop-opacity="0.02"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky4)"/>${THUMB_STARS}<line x1="0" y1="96" x2="240" y2="96" stroke="#ffd60a" stroke-dasharray="4 4" opacity=".45"/><path d="M0 44 L56 44 L102 98 L150 48 L202 48 L240 76 L240 120 L0 120 Z" fill="url(#tSoc4)"/><path d="M0 44 L56 44 L102 98 L150 48 L202 48 L240 76" fill="none" stroke="#30d158" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 26 L60 26 L104 92 L148 30 L204 30 L240 60" fill="none" stroke="#ffb300" stroke-width="1.5" opacity="0.65"/><circle cx="150" cy="48" r="3.5" fill="#30d158" stroke="#070a12" stroke-width="1.2"/></svg>`,
     formula: 'ΔE_batt = (P_solar − P_load)·η_chg·Δt  (charging)  |  −(P_load − P_solar)/η_dis·Δt  (discharging)',
     citations: [
@@ -1200,13 +1172,6 @@ function labRocket() {
     sub: 'Animate real Earth-to-Moon transfer trajectories, launch-pad spin boosts, and exponential propellant mass.',
     notebookCols: ['Route', 'Launch Pad', 'Isp (s)', 'Prop (kg)', 'λ Fraction'],
     defaultPlot: [2, 3],
-    tourSteps: [
-      { target: '.lb-canvas-box', title: '3D Earth-to-Moon Trajectory', body: 'Drag to rotate this live 3D transfer orbit from Earth to the Moon’s South Pole.', why: 'Different transfer routes trade flight time for fuel: Direct takes 3–4 days with big braking burns, while Low-Energy uses Sun gravity over ~100 days to save fuel!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Fly the Mission', body: 'Press Fly Trajectory or drag the scrubber to watch launch, translunar injection, lunar orbit insertion, and touchdown.', mood: 'curious' },
-      { target: '[data-massbar]', title: 'The Rocket Equation', body: 'Because fuel itself has mass that must be accelerated, propellant grows exponentially with Δv—often more than half your total launch weight!', mood: 'think' },
-      { target: '.lb-controls', title: 'Routes, Launch Pads & Isp', body: 'Switch routes, try an equatorial launch pad like Sriharikota for a bigger Earth-spin boost, or raise Engine Isp to cut propellant mass.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Complete the 3 challenges or explore freely.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky5" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><radialGradient id="tEarth5" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient><radialGradient id="tMoon5" cx="35%" cy="35%"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="65%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky5)"/>${THUMB_STARS}<path d="M38 86 C86 14 156 16 202 60" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/><circle cx="38" cy="86" r="15" fill="url(#tEarth5)" stroke="#bae6fd" stroke-width="1"/><path d="M33 82 q4 -3 8 0 q-3 4 -8 0 Z" fill="#4ade80" opacity="0.6"/><circle cx="202" cy="60" r="9.5" fill="url(#tMoon5)"/><circle cx="199" cy="58" r="2" fill="#64748b" opacity="0.5"/><circle cx="204" cy="63" r="1.5" fill="#64748b" opacity="0.5"/><circle cx="122" cy="34" r="3.5" fill="#fbbf24"/></svg>`,
     formula: 'm_prop = m_dry · (exp(Δv / (g₀·I_sp)) − 1) · 1.05',
     citations: [

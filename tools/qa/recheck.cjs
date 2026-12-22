@@ -7,7 +7,6 @@
 // Local build first:  BASE_PATH=/IMPROVED_lunarmoon-/ npm run build
 //                     BASE_PATH=/IMPROVED_lunarmoon-/ npx vite preview --port 4174 --strictPort
 // Needs Playwright (npm i --no-save playwright && npx playwright install chromium).
-// Expected results for the current main are listed in FIX_INSTRUCTIONS_ROUND2.md.
 const { chromium } = require('playwright');
 const BASE = (process.argv[2] || 'https://arairo.github.io/IMPROVED_lunarmoon-/').replace(/\/?$/, '/');
 const W = [[1458, 812], [1024, 768], [768, 1024], [768, 493], [390, 844]];
