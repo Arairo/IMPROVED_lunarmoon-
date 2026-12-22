@@ -44,7 +44,7 @@ const STEPS = [
   { key: 'report', title: 'Report', lead: 'Your scenario on one page, ready to share or print.' },
 ];
 
-export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, drive = null }) {
+export function mountFlow({ startBox = null, app, setTime, switchMode, getBestSpots, actions, drive = null }) {
   const rail = document.getElementById('paneSite');
   if (!rail) return { refresh() {}, go() {} };
   rail.classList.add('xp-flow');
@@ -52,7 +52,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   const original = [...rail.children];
   rail.innerHTML = `
     <div class="f-top">
-      <div class="f-title"><b>Mission flow</b><small>Six steps from a site to a report</small></div>
+      <div class="f-title"><b data-now>Step 1 of 6</b><small data-nowsub></small></div>
       <ol class="f-steps">${STEPS.map((s, i) => `
         <li><button type="button" data-go="${i}"><span class="f-num">${i + 1}</span><span class="f-txt"><b>${s.title}</b><small data-sub="${s.key}"></small></span></button></li>`).join('')}
       </ol>
@@ -67,6 +67,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   const bestBox = document.createElement('div');
   bestBox.className = 'f-best';
   slot(0).prepend(bestBox);
+  // The start guide sits at the very top of step 1, above the step's own sentence.
+  if (startBox) rail.querySelector('.f-step[data-step="0"]').prepend(startBox);
 
   // 2 · Date
   slot(1).innerHTML = `
@@ -148,6 +150,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   cmp.querySelector('[data-cmp="best"]').addEventListener('click', () => actions.compareBest());
   cmp.querySelector('[data-cmp="open"]').addEventListener('click', () => switchMode('compare'));
 
+  let current = 0;
   // Compare tray: collect plans while you work, like a shop's compare basket.
   const trayAdd = rail.querySelector('[data-tray-add]');
   const trayGo = rail.querySelector('[data-tray-go]');
@@ -161,6 +164,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     trayGo.hidden = n === 0;
     trayGo.innerHTML = n >= 2 ? `Compare ${n} plans ${icon('chevronRight', 14)}` : `1 plan · add one more`;
     trayGo.disabled = n < 2;
+    // Comparing only makes sense once there is a result: from Check on, or once a plan is saved.
+    rail.querySelector('.f-tray').hidden = current < 2 && n === 0;
   }
   trayAdd.addEventListener('click', () => {
     if (inTray()) { switchMode('compare'); return; }
@@ -252,7 +257,6 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   s5.querySelector('[data-r="lumi"]').addEventListener('click', () => actions.lumi());
 
   // ---- Navigation ----
-  let current = 0;
   const visited = new Set([0]);
   rail.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
   rail.querySelector('.f-back').addEventListener('click', () => go(current - 1));
@@ -287,6 +291,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
       b.classList.toggle('is-done', visited.has(k) && k !== i);
       b.setAttribute('aria-current', k === i ? 'step' : 'false');
     });
+    rail.querySelector('[data-now]').textContent = `Step ${i + 1} of ${STEPS.length}: ${STEPS[i].title}`;
+    renderTray();
     rail.querySelector('.f-back').style.visibility = i === 0 ? 'hidden' : 'visible';
     const next = rail.querySelector('.f-next');
     next.innerHTML = i === STEPS.length - 1 ? 'Start again' : `Next: ${STEPS[i + 1].title} ${icon('chevronRight', 16)}`;
@@ -316,9 +322,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     if (k === keys.best) return;
     keys.best = k;
     bestBox.innerHTML = spots.length
-      ? `<small>Shortcut: best spots for the next 30 days</small><div class="f-row f-wrap">${spots.map((sp, k) => `<button type="button" data-best="${k}" title="Share of the window with the Sun up and Earth in view"><i style="background:${sp.color}"></i>${esc(sp.title)}: ${esc(sp.r.site.short || sp.r.site.name)} · ${pct(sp.r.ops)}</button>`).join('')}<button type="button" class="f-linkbtn" data-best-cmp>Compare side by side</button></div>`
+      ? `<small>Shortcut: best spots for the next 30 days</small><div class="f-row f-wrap">${spots.map((sp, k) => `<button type="button" data-best="${k}" title="Share of the window with the Sun up and Earth in view"><i style="background:${sp.color}"></i>${esc(sp.title)}: ${esc(sp.r.site.short || sp.r.site.name)} · ${pct(sp.r.ops)}</button>`).join('')}</div>`
       : '<small>Finding the best spots…</small>';
-    bestBox.querySelector('[data-best-cmp]')?.addEventListener('click', () => actions.compareBest());
     bestBox.querySelectorAll('[data-best]').forEach((b) => b.addEventListener('click', () => actions.selectSite(getBestSpots()[Number(b.dataset.best)].r.site)));
   }
   function renderDate() {
@@ -549,6 +554,9 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     sub('whatif', 'Nudge, slip, compare');
     sub('drive', drive?.hasResult ? drive.subtitle() : 'Plan a drive from here');
     sub('report', 'Share or print');
+    // One full-width line for the current step (six tiny ones were cut off).
+    rail.querySelector('[data-nowsub]').textContent = rail.querySelector(`[data-sub="${STEPS[current].key}"]`).textContent;
+    startLine(v);
     drive?.refresh();
     if (current === 0) renderBest();
     if (current === 1) { renderDate(); cal.refresh(); }
@@ -563,6 +571,16 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
         if (full) full.innerHTML = reportHtml();
       }
     }
+  }
+  /** The start guide's last sentence: why the plan on screen is GO or NO GO. */
+  function startLine(v) {
+    const el = startBox?.querySelector('[data-s="state"]');
+    if (!el || startBox.hidden || !v) return;
+    const why = v.power === 'red' && v.earth === 'red' ? 'the Sun is down and Earth is hidden' : v.power === 'red' ? 'the Sun is down, so there is no power' : 'Earth is hidden behind the hills, so there is no radio link';
+    const txt = v.overall === 'red' ? `The plan on screen is a <b class="is-bad">NO GO</b>: ${why}. A new site or date can fix that.`
+      : v.overall === 'amber' ? 'The plan on screen is <b>GO WITH CARE</b>. See if you can make it a GO.'
+        : 'The plan on screen is a <b class="is-ok">GO</b>. Try other sites and dates.';
+    if (el.innerHTML !== txt) el.innerHTML = txt;
   }
   let reportKey = '';
   window.addEventListener('lsp-range', () => { if (current === 5) refresh(); });

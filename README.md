@@ -52,7 +52,7 @@ Near the south pole (within about 160 km of it, where NASA's 20 m LOLA terrain i
 - **How sure is this?** Every plan is re-planned 20 times on terrain nudged by NASA's own height-error map (LDEM_80S_20MPP_ADJ_ERR): if the route keeps its line, it doesn't hinge on detail finer than the data can pin down ([`src/core/routeConfidence.js`](src/core/routeConfidence.js)). The card under each plan says what is checked, what is estimated, and the result for that route. The planner itself is checked against NASA's 20 m slope map and the 60 m sunlight map: [docs/validation/drive-check.md](docs/validation/drive-check.md).
 - **Limits, stated in the app:** 20 m terrain cannot show boulders, small craters or 20 cm steps, and no rock map covers the pole, so this is a planning sketch, not a path to drive blind. The cost weights are our own choice (no published lunar values). Earth in view is geometry, not a radio link.
 
-**Efficient mode** (the ⚡ button at the top of every page: landing, Beginner, Professional, Terrain 3D and Classroom Labs; it is remembered and applies everywhere) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
+**Efficient mode** (the ⚡ button at the top of the landing page, Beginner, Terrain 3D and Classroom Labs, and in Settings in Professional mode; it is remembered and applies everywhere) turns off animations, camera flights, the star field and extra pixels, so a slow device spends its effort on the answers. People whose system asks to reduce motion get no animations either way.
 
 ## Flight: from the launch pad to touchdown
 

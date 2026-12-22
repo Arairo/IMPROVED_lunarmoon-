@@ -200,7 +200,8 @@ export function createGlobeRenderer(canvas, onPickSite, options = {}) {
       label.style.setProperty('--c', item.color);
       label.innerHTML = `<b>${item.title}</b><span>${item.sub || ''}</span>`;
       labelLayer.appendChild(label);
-      highlights.push({ ...item, pos, obj, dot, ring, line, label, earthUp: item.earthUp });
+      const size = { w: label.offsetWidth || 130, h: label.offsetHeight || 38 };
+      highlights.push({ ...item, pos, obj, dot, ring, line, label, size, earthUp: item.earthUp });
     }
     renderGlobe();
   }
@@ -259,6 +260,11 @@ export function createGlobeRenderer(canvas, onPickSite, options = {}) {
       selMark.style.transform = `translate(${s0.x}px, ${s0.y}px)`;
       if (s0.on) boxes.push({ x0: s0.x - 18, x1: s0.x + 18, y0: s0.y - 18, y1: s0.y + 18 });
     } else selMark.style.display = 'none';
+    // The "Best overall" / "Best flown site" cards keep their space too.
+    for (const h of highlights) {
+      const p = project([h.pos.x, h.pos.y, h.pos.z]);
+      if (p.on) boxes.push({ x0: p.x + 10, x1: p.x + 14 + h.size.w, y0: p.y - 48, y1: p.y - 44 + h.size.h });
+    }
     const order = [...marks].sort((a, b) => (b.id === selectedSite?.id) - (a.id === selectedSite?.id) || (a.kind === 'region' ? 0 : 1) - (b.kind === 'region' ? 0 : 1));
     for (const m of order) {
       const p = project(m.v);

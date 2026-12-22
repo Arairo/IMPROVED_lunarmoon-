@@ -107,7 +107,7 @@ export function toggleTimeline(forceCollapse = null) {
   wrap.classList.toggle('is-collapsed', shouldCollapse);
   if (canvas) canvas.classList.toggle('hidden', shouldCollapse);
   if (icon) icon.textContent = shouldCollapse ? '▴' : '▾';
-  if (label) label.textContent = shouldCollapse ? 'Maximize' : 'Minimize';
+  if (label) label.textContent = shouldCollapse ? 'Show timeline' : 'Hide timeline';
   app.ui.timelineCollapsed = shouldCollapse;
   try { localStorage.setItem('lsp.uiState', JSON.stringify(app.ui)); } catch {}
   setTimeout(onLayoutChange, 260);
@@ -344,6 +344,10 @@ export function switchMode(mode) {
 
 export function switchSubView(view) {
   app.view = view;
+  document.body.dataset.view = view;
+  // On phones the centre is a tab: call it by what is in it.
+  const mobLabel = document.querySelector('[data-mob="view"] span')?.lastChild;
+  if (mobLabel) mobLabel.textContent = ` ${{ polar: 'Map', flight: 'Flight', drive: 'Drive map' }[view] || 'Moon'}`;
   const isPolar = view === 'polar';
   const isGlobe = view === 'globe';
   document.getElementById('globeViewport')?.classList.toggle('hidden', !isGlobe);
@@ -590,7 +594,7 @@ function boot() {
   const tour = createTour([
     {
       title: '1. Clean Workspace & Mode Switcher',
-      body: 'Switch between the 3D Mission Explorer and the Scenario Compare Lab from the top header.',
+      body: 'Switch between Plan and Compare from the top header.',
       action: () => switchMode('explorer'),
     },
     {
@@ -776,9 +780,9 @@ function boot() {
   if (app.ui.resultsCollapsed) toggleResultsPanel(true);
   if (app.ui.timelineCollapsed) toggleTimeline(true);
 
-  // On phones the panes are tabs: start on the Moon view, matching the highlighted tab.
+  // On phones the panes are tabs: start on the steps, where the next thing to do is.
   if (window.matchMedia?.('(max-width: 1023px)').matches) {
-    document.querySelector('[data-mob="view"]')?.click();
+    document.querySelector('[data-mob="site"]')?.click();
     if (!app.ui.timelineCollapsed) toggleTimeline(true);
   }
   const shared = readScenarioHash(); // read before the experience layer tidies the URL

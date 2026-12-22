@@ -43,5 +43,5 @@ with a screen reader.
 - Real phones: touch targets, landscape, the browser bar resizing the page.
 - A "skip to results" link: in Professional mode, keyboard users tab past 38 site
   buttons before reaching Next.
-- The 3D views have no keyboard camera controls; the View menu's preset views are
+- The 3D views have no keyboard camera controls; the Camera menu's preset views are
   the keyboard route.
