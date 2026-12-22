@@ -4088,7 +4088,7 @@
   },
   {
    "id": "validation-results",
-   "version": "4a5e1f9fb9b2",
+   "version": "417debb4104a",
    "title": "Validation results",
    "files": [
     {
@@ -4103,13 +4103,13 @@
     },
     {
      "path": "data/lroc_check.json",
-     "bytes": 1868,
-     "sha256": "73311c0b58c491524a9ba19dad77569141288786da89263dc43b0c0bebed608d"
+     "bytes": 1869,
+     "sha256": "a49ba8e79048a1d4ca7d823e5e9965d43b584943434f75776f9a0b7cb91eb369"
     },
     {
      "path": "data/lroc_check.png",
-     "bytes": 171597,
-     "sha256": "f72905db364d6dc9ea3820053a73a862ee7dbf0fc5e0ebfe815fb9e40d6ce4e5"
+     "bytes": 171436,
+     "sha256": "e8daa01b911b2001079a5eed697c0700707b261b3abbdf946f3feed83c74a5cd"
     },
     {
      "path": "data/drive_check_summary.json",

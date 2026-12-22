@@ -1,6 +1,6 @@
 {
- "generated": "2026-11-22T15:48:18.395Z",
- "commit": "f1f2303c0c7c0b5b95ec8074297ed78d20095a82",
+ "generated": "2026-12-22T09:49:40.550Z",
+ "commit": "15ee31c667ffe6892c61626f8d917493c5991040",
  "product": "NAC_ROI_CABEUSPKLOB_P836S2912_20M",
  "url": "https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/BDR/NAC_ROI/CABEUSPKLOB/NAC_ROI_CABEUSPKLOB_P836S2912_20M.IMG",
  "images": [
@@ -21,16 +21,16 @@
  "areaKm": 16,
  "otsuThreshold": 9718.571968078613,
  "with20m": {
-  "n": 103584,
-  "agree": 96848,
-  "litLit": 46732,
-  "litDark": 6736,
+  "n": 103589,
+  "agree": 96785,
+  "litLit": 46733,
+  "litDark": 6804,
   "darkLit": 0,
-  "darkDark": 50116,
+  "darkDark": 50052,
   "skippedPhoto": 53149,
-  "skippedPred": 3267,
-  "agreement": 93.5,
-  "kappa": 0.87
+  "skippedPred": 3262,
+  "agreement": 93.4,
+  "kappa": 0.869
  },
  "with240m": {
   "n": 103596,
