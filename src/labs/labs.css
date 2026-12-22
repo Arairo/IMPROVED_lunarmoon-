@@ -1208,6 +1208,7 @@ html[data-efficient] .kc-hint-foot { display: none; }
   .lb-wrap .lb-controls { order: 5; }
   .lb-wrap .lb-ctrl-dock { order: 6; margin-top: 0; }
   .lb-wrap .lb-readouts { order: 7; margin-top: 0; }
+  .lb-wrap .lb-readouts .lb-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .lb-wrap .lb-subchart { order: 8; margin-top: 0; }
   .lb-wrap .lb-vp-bar { order: 9; }
   .lb-wrap .lb-hud-host { order: 10; }

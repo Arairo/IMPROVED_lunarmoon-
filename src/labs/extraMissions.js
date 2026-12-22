@@ -395,7 +395,7 @@ export const THERMAL_MISSION = {
       setup: { latDeg: 0, albedo: 0.12, emiss: 0.95, dayOffset: 7.4, thermalLag: false },
       check: (m) => Math.abs(m.latDeg) <= 10 && m.noonC < 40,
       progress: (m) => ({ value: Math.max(0, 140 - m.noonC), target: 100, label: `Peak noon ${Math.round(m.noonC)} °C (need < +40 °C)` }),
-      score: { label: 'Albedo', value: (m) => m.albedo, better: 'lower', bestPossible: 0.65, format: (v) => v.toFixed(2) },
+      score: { label: 'Albedo', value: (m) => m.albedo, better: 'lower', bestPossible: 0.62, format: (v) => v.toFixed(2) },
       hint: 'Raising Bond albedo A reduces absorbed flux (1 − A)·I₀.',
       explain: {
         prompt: 'Why do Apollo spacesuits and spacecraft use bright white coatings and gold Kapton?',
@@ -406,7 +406,7 @@ export const THERMAL_MISSION = {
         ],
       },
       recap: 'High albedo reflects solar flux and dramatically lowers daytime equilibrium temperature.',
-      answer: 'Raise Bond albedo to ≥ 0.65 (peak noon drops below +40 °C).',
+      answer: 'Raise Bond albedo to ≥ 0.62 (peak noon drops below +40 °C).',
     },
     {
       title: 'Sunset thermal lag',

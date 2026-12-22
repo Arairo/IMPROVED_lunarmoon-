@@ -191,6 +191,82 @@ async function setRange(page, sel, val) {
     return `${Math.min(...seen)}-${Math.max(...seen)} px free under the model`;
   });
 
+  await check('Guide tables: every worked example gives the numbers the lab shows', async () => {
+    const { LAB_CONTENT } = await import('../src/labs/labContent.js');
+    const n = (x) => String(x).replace(/,/g, '').replace(/−/g, '-');
+    const SITE = { 'Connecting Ridge': 'ridge', 'Shackleton Floor': 'shackleton', 'Apollo 11': 'a11', 'Chang’e 4': 'ce4' };
+    const RADIO = { 'S-band (medium)': 's_mga', 'X-band (high)': 'x_hga' }, SOIL = { 'Compact Highland': 'compact', 'Soft Mare Dust': 'mare', 'Fluffy Crater Rim': 'rim' };
+    const PANEL = { Horizontal: 'horizontal', 'Fixed Vertical': 'fixed_vertical', 'Vertical Tracking': 'vertical_tracking' };
+    // [lab, row] => [controls to set, buttons to press, text the readouts must hold]
+    const S = (id) => LAB_CONTENT[id].easyRead.sampleTable.rows, G = (id) => LAB_CONTENT[id].practicalGuide.workedTable.rows;
+    const jobs = {
+      solar: S('solar').map((r) => [{ scrub: 0, l1Lat: n(r[0]), l1Area: r[2], l1Eff: 29 }, [PANEL[r[1]]], [`${Math.round(r[4])} W avg`]]),
+      horizon: [...S('horizon').map((r) => [{ l2Site: SITE[r[0]], l2Month: 2, l2Mast: r[1] }, [], [`${r[3]}%`, `${r[4]} h`]]),
+        ...G('horizon').map((r) => [{ l2Site: SITE[r[0]], l2Month: 2, l2Mast: r[1] }, [], [`${r[2]}%`, `${r[3]} h`]])],
+      comms: [...S('comms').map((r) => [{ scrub: 10, l3Site: SITE[r[0]], l3Kbps: r[2] }, [RADIO[r[1]]], [r[3] === '—' ? 'No link' : `${r[3].slice(1)} dB`]]),
+        ...G('comms').map((r) => [{ scrub: 10, l3Site: 'a11', l3Kbps: r[1] }, ['s_mga'], [`${r[3].slice(1)} dB`]])],
+      battery: S('battery').map((r) => [{ l4Site: SITE[r[0]], l4Load: r[1], l4Cap: r[2], l4Eff: r[3] }, [], [`soc ${r[4]}%`]]),
+      rocket: [...S('rocket').map((r) => [{ l5Dry: r[1], l5Isp: r[2] }, ['direct'], [`${r[3]} km/s`, `${r[4]} kg`]]),
+        ...G('rocket').map((r) => [{ l5Dry: 800, l5Isp: r[0] }, ['direct'], [`${r[2]} km/s`, `${r[3]} kg`]])],
+      gravity: S('gravity').map((r) => [{ l6V: r[1], l6Ang: r[2] }, [r[0].toLowerCase()], [`${r[3]} m`, `${r[4]} s`]]),
+      thermal: [...S('thermal').map((r) => [{ lag: false, scrub: 7.4, l7Lat: -r[2], l7Alb: r[1], l7Em: 0.95 }, [], [`${r[3]} w/m`, `${r[4]} k`]]),
+        ...G('thermal').map((r) => [{ lag: false, scrub: 7.4, l7Lat: -r[0], l7Alb: 0.07, l7Em: 0.95 }, [], [`${r[1]} w/m`, `${r[2]} k`]])],
+      eclipse: S('eclipse').map((r) => [{ scrub: 500, l8Off: r[2], l8Dist: n(r[0]) }, [], [r[3], `${r[4]} w/m`, `${r[1]}°`]]),
+      rover: S('rover').map((r) => { const [, kg, v] = r[2].match(/(\d+) kg, ([\d.]+) m/); return [{ l9Slp: r[1], l9Mass: kg, l9Spd: v, l9Mot: 500 }, [SOIL[r[0]]], [r[3], `${r[4]} / 500 w`]]; }),
+      crater: S('crater').map((r) => [{ l10D: r[0], l10V: r[1] }, ['3000'], [r[2], r[3]]]),
+      tides: S('tides').map((r) => [{ scrub: 0, l11Dist: n(r[0]) }, [], [`${r[1]} tide`, `${r[2]}×`, `${r[3]}×`]]),
+      isru: S('isru').map((r) => [{ scrub: 1000, l12Ice: r[0], l12Pwr: r[1], l12Days: 30, l12Boil: 0 }, ['8:1'], [`${n(r[2])} kg h`, `${n(r[3])} kg`, `${r[4]} kg`, `${r[5]} t`]]),
+    };
+    // Whole-degree grip limits: the listed slope climbs and the next one slips.
+    for (const r of G('rover')) jobs.rover.push([{ l9Slp: r[4], l9Mass: 400, l9Spd: 0.5, l9Mot: 500 }, [SOIL[r[0]]], ['ready to drive']], [{ l9Slp: +r[4] + 1 }, [], ['will slip']]);
+    // "Lab needs": the smallest whole-kWh battery that keeps 20% in reserve.
+    for (const r of G('battery')) jobs.battery.push([{ l4Site: SITE[r[0]], l4Load: r[1], l4Eff: r[3], l4Cap: r[5] }, [], [/soc (2\d|[3-9]\d|100)%/]], [{ l4Cap: r[5] - 1 }, [], [/soc 1?\d%/]]);
+    assert(Object.keys(jobs).length === ALL_LABS.length, 'a lab has no guide check');
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
+    await ctx.addInitScript(() => localStorage.setItem('lsp.efficient', '1'));
+    const page = await ctx.newPage();
+    const wrong = [];
+    let rows = 0;
+    for (const [id, list] of Object.entries(jobs)) {
+      await page.goto(`${BASE}?g.${id}#lab=${id}`, { waitUntil: 'load' });
+      await page.waitForSelector('.lb-controls');
+      await page.waitForTimeout(300);
+      for (const [set, press, want] of list) {
+        rows += 1;
+        const got = await page.evaluate(([st, pr]) => {
+          for (const v of pr) document.querySelector(`.lb-controls [data-val="${v}"]`).click();
+          for (const [k, v] of Object.entries(st)) {
+            if (k === 'lag') { const b = document.getElementById('l7Lag'); if (b.checked !== v) b.click(); continue; }
+            const e = k === 'scrub' ? document.querySelector('[data-scrub]') : document.getElementById(k);
+            e.value = String(v);
+            if (+e.value !== +v && Number.isFinite(+v)) return `${k} can't be set to ${v} (went to ${e.value})`;
+            for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
+          }
+          return document.querySelector('.lb-readouts').textContent.replace(/\s+/g, ' ').toLowerCase().replace(/,/g, '').replace(/soc(?=\d)/, 'soc ');
+        }, [set, press]);
+        const flat = got.replace(/−/g, '-');
+        for (const w of want) if (!(w instanceof RegExp ? w.test(flat) : flat.includes(n(w).toLowerCase()))) wrong.push(`${id} ${JSON.stringify(set)}: wanted "${w}", lab shows "${flat}"`);
+      }
+    }
+    assert(!wrong.length, `${wrong.length} mismatches: ${wrong.slice(0, 40).join(' | ')}`);
+    await ctx.close();
+    return `${rows} examples across ${ALL_LABS.length} labs`;
+  });
+
+  await check('Lab 4: the battery estimate does not depend on the order of the sliders', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 820 } });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}?o#lab=battery`, { waitUntil: 'load' });
+    await page.waitForSelector('#l4Load');
+    const read = (steps) => page.evaluate((st) => { for (const [k, v] of st) { const e = document.getElementById(k); e.value = String(v); for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); } return document.querySelector('[data-v="need"]').textContent; }, steps);
+    const a = await read([['l4Load', 200], ['l4Eff', 80], ['l4Site', 'a11']]);
+    await read([['l4Site', 'ridge'], ['l4Load', 60], ['l4Eff', 100]]);
+    const b = await read([['l4Site', 'a11'], ['l4Load', 200], ['l4Eff', 80]]);
+    assert(a === b, `${a} one way, ${b} the other`);
+    await ctx.close();
+    return a;
+  });
+
   await browser.close();
   const pass = results.filter((r) => r[0] === 'PASS').length;
   for (const [s, n, d, ms] of results) console.log(`${s} ${n} (${(ms / 1000).toFixed(1)}s)${d ? ` — ${d}` : ''}`);
