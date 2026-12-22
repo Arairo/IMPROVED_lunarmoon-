@@ -383,7 +383,7 @@ export function initExperience(api) {
       sub: 'Plan a landing in six steps. How would you like to start?',
       opts: `<button type="button" class="wl-opt is-video" data-w="video">
             <span class="wl-thumb" style="background-image:url('${base}tutorial/pro-tutorial-poster.jpg')"><span class="wl-play">${icon('play', 22)}</span><span class="wl-dur">3:15</span></span>
-            <b>Watch the tutorial video</b><small>A narrated two-minute walkthrough</small></button>
+            <b>Watch the tutorial video</b><small>A narrated three-minute walkthrough</small></button>
           <button type="button" class="wl-opt" data-w="tour"><span class="wl-ic">${icon('route', 26)}</span><b>Take the guided tour</b><small>Lumi shows you each part, about a minute</small></button>`,
       onPick: (c) => {
         if (c === 'video') openVideo();

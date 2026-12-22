@@ -272,7 +272,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
         <h2 class="xa-h2 xa-reveal" id="xa-ways-h">Same engine. Your pace.</h2>
         <div class="xa-ways">
           <div class="xa-way xa-reveal"><img data-src="${base}about/beginner.webp" alt="Beginner mode: Lumi asks you to find the sunny spot on a map of the south pole" loading="lazy" width="960" height="600">
-            <div class="xa-way-body"><h3>Beginner</h3><p>A guided mission with Lumi. Six short steps, no jargon, and the “why” whenever you want it.</p><button type="button" class="xp-btn xp-btn-light" data-start="beginner">Start Beginner</button></div></div>
+            <div class="xa-way-body"><h3>Beginner</h3><p>A guided mission with Lumi. Seven short steps, no jargon, and the “why” whenever you want it.</p><button type="button" class="xp-btn xp-btn-light" data-start="beginner">Start Beginner</button></div></div>
           <div class="xa-way xa-reveal"><img data-src="${base}about/pro.webp" alt="Professional mode: the mission flow, the 3D Moon and the report column" loading="lazy" width="960" height="600">
             <div class="xa-way-body"><h3>Professional</h3><p>The full planner: map layers, flight, drive planning, Terrain 3D, side-by-side comparison, reports and data exports.</p><button type="button" class="xp-btn xp-btn-primary" data-start="pro">Open Professional</button></div></div>
           <div class="xa-way xa-reveal"><img data-src="${base}about/labs.webp" alt="Lunar Science Labs: twelve interactive physics labs, such as solar power and panel geometry, and horizons and shadows" loading="lazy" width="960" height="600">
@@ -284,7 +284,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
         <h2 class="xa-h2 xa-reveal" id="xa-proof-h">Checked against NASA data.</h2>
         <div class="xa-nums">
           <div class="xa-num xa-reveal"><b>154</b><span>checks against NASA JPL Horizons for the Sun and Earth. Worst: 0.007°.</span></div>
-          <div class="xa-num xa-reveal"><b>93.5%</b><span>of pixels agree with lit and shadowed ground in Lunar Reconnaissance Orbiter photos.</span></div>
+          <div class="xa-num xa-reveal"><b>93.4%</b><span>of pixels agree with lit and shadowed ground in Lunar Reconnaissance Orbiter photos.</span></div>
           <div class="xa-num xa-reveal"><b>20 m</b><span>NASA LOLA terrain across all nine Artemis III candidate regions.</span></div>
           <div class="xa-num xa-reveal"><b>${siteCount}</b><span>sites, each with a skyline cast from real terrain.</span></div>
         </div>

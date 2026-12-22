@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "kind": "astronomy: Sun and Earth azimuth/elevation",
- "applicationCommit": "59ce3ae34f8bb27ca0d6a5b4bf3260d5061fbf85",
- "datasetVersion": "public/data/manifest.json sha256 8e21d260a2c10699649d0722d45d916a248db4e3883129d61bd27631f3673152",
- "validationDateUtc": "2026-11-22T15:59:49.549Z",
+ "applicationCommit": "4e242827eecf56879ac1a963c3ff7638fd58e75b",
+ "datasetVersion": "public/data/manifest.json sha256 7041638de26de60fce866ef525edeb6e7e93266aa348d2fefec57fd75689a7a1",
+ "validationDateUtc": "2026-12-22T09:50:34.941Z",
  "reference": "NASA JPL Horizons observer tables (CENTER=coord@301, QUANTITIES=4: apparent azimuth/elevation; COMMAND 10 Sun, 399 Earth), fetched 2026-11-21T13:51:16.353Z by tools/validate-horizons.mjs",
  "caseCount": 154,
  "sites": [

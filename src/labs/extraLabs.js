@@ -59,13 +59,6 @@ export function labGravity() {
     kicker: 'Lab 6 · Kinematics & Gravity',
     title: 'Lunar Gravity & Projectile Motion',
     sub: 'Launch a ball or sample canister in 1/6th lunar gravity with zero air resistance and compare its arc to Earth.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Vacuum Trajectory Arc', body: 'Solid cyan curve: your launch on the selected world. Dashed orange curve: the exact same launch on Earth for comparison.', why: 'With 1/6th of Earth’s gravity (1.62 m/s²) and no air drag, a lunar golf ball or kicked regolith flies 6× farther and stays aloft 6× longer!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Play the Launch', body: 'Press Play Launch or drag the progress slider to watch the projectile travel along its parabola.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Range, Height & Hang Time', body: 'Compare Maximum Range, Peak Height, and Flight Time against the Earth baseline.', mood: 'think' },
-      { target: '.lb-controls', title: 'Gravity, Speed & Angle', body: 'Switch between Moon, Mars, and Earth, and test how a 45° launch maximizes range in a vacuum.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Try the 3 guided challenges or jump into Free Play anytime.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky6)"/>${THUMB_STARS}<path d="M24 96 Q 116 14 214 96" fill="none" stroke="#38bdf8" stroke-width="2.5"/><path d="M24 96 Q 48 68 70 96" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.8"/><path d="M0 96 L240 96 L240 120 L0 120 Z" fill="url(#tReg6)"/><circle cx="144" cy="54" r="4.5" fill="#fef08a"/></svg>`,
     formula: 'R = v₀² · sin(2θ) / g,   H = (v₀ · sin θ)² / (2g),   T = 2 v₀ sin θ / g',
     citations: [
@@ -309,13 +302,6 @@ export function labThermal() {
     kicker: 'Lab 7 · Thermodynamics & Radiation',
     title: 'Surface Temperature & Radiative Balance',
     sub: 'Model the Moon’s +120 °C to −170 °C temperature swing across a 29.5-day cycle using Stefan-Boltzmann radiation.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: '29.5-Day Thermal Swing', body: 'With no atmosphere to trap or spread heat, lunar regolith heats up fast in sunlight and radiates directly to deep space at night.', why: 'Apollo equatorial sites hit ~120 °C at noon and plunge below −170 °C at night. Permanently shadowed polar craters stay near −233 °C (40 K), trapping water ice!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Step Through Day & Night', body: 'Press Play Cycle or scrub Day 1–30 to watch surface temperature race up and down with solar elevation.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Kelvin, Celsius & Peak Swing', body: 'Watch both absolute Kelvin (K) and Celsius (°C), plus absorbed solar flux (W/m²).', mood: 'think' },
-      { target: '.lb-controls', title: 'Latitude, Albedo & Emissivity', body: 'Move to the South Pole (−89°) to see mild polar temperatures, or increase Albedo to reflect more sunlight away.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Hit equatorial noon (>110 °C), test high-albedo cooling, and inspect sunset thermal lag.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky7" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tTherm" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.04"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky7)"/>${THUMB_STARS}<path d="M0 98 C34 98 52 24 84 24 C116 24 134 98 168 98 L240 98 L240 120 L0 120 Z" fill="url(#tTherm)"/><path d="M0 98 C34 98 52 24 84 24 C116 24 134 98 168 98 L240 98" fill="none" stroke="#f97316" stroke-width="2.5"/><circle cx="84" cy="24" r="4.5" fill="#fbbf24" stroke="#070a12" stroke-width="1.2"/></svg>`,
     formula: 'T = [ ((1 − A) · I₀ · cos Z + q₀) / (ε · σ) ]^(1/4),   σ = 5.67×10⁻⁸ W/m²K⁴',
     citations: [
@@ -499,13 +485,6 @@ export function labEclipse() {
     kicker: 'Lab 8 · Shadows & Geometry',
     title: 'Lunar Eclipses & Earth’s Umbra',
     sub: 'Sweep the Moon through Earth’s shadow cone to see how umbra, penumbra, and orbital tilt create total and partial eclipses.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Earth’s Shadow Cone', body: 'Sunlight from the left casts two concentric shadow zones behind Earth: the pale Penumbra and the dark central Umbra.', why: 'During a total lunar eclipse, solar-powered landers on the Moon lose 100% of direct sunlight for up to 107 minutes—even during lunar noon!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Watch the Crossing', body: 'Press Play Crossing to move the Moon across Earth’s shadow and watch solar power plunge inside the umbra.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Eclipse Phase & Solar Power', body: 'See whether the Moon is in Totality (Blood Moon), Partial Eclipse, Penumbral, or Full Sun.', mood: 'think' },
-      { target: '.lb-controls', title: 'Orbital Tilt & Distance', body: 'Adjust the Moon’s vertical offset from the ecliptic plane (Earth-Moon tilt is 5.145°) and Earth-Moon distance (apogee vs. perigee).', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Achieve totality, graze the umbra edge, and see how distance changes shadow width.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky8" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><radialGradient id="tEarth8" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="60%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky8)"/>${THUMB_STARS}<polygon points="64,34 240,14 240,106 64,86" fill="rgba(148,163,184,0.12)"/><polygon points="64,38 240,48 240,72 64,82" fill="rgba(2,6,23,0.78)"/><circle cx="64" cy="60" r="22" fill="url(#tEarth8)"/><circle cx="184" cy="60" r="8" fill="#b91c1c" stroke="#fca5a5" stroke-width="1"/></svg>`,
     formula: 'θ_umbra ≈ (R_⊕ / d) − (R_⊙ − R_⊕) / AU,   R_moon ≈ 0.26°',
     citations: [
@@ -726,13 +705,6 @@ export function labRover() {
     kicker: 'Lab 9 · Mechanics & Traction',
     title: 'Rover Mobility & Crater Slopes',
     sub: 'Configure your rover, hit Drive Slope, and see why wheels slip or motors stall on crater walls.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Slope Climb & Force Diagram', body: 'Watch the rover attempt the 100 m climb with live force vectors: wheel traction (green) vs. downhill gravity + rolling drag (orange). A dashed ghost shows your previous attempt.', why: 'If uphill push beats soil traction (μ·F_N), wheels spin and slide back. If power P = F·v exceeds your motor Watt cap, the motor stalls partway up!', mood: 'happy' },
-      { target: '[data-bars]', title: 'Grip & Motor Limits', body: 'See in real time which limit is about to break before or during your climb.', mood: 'think' },
-      { target: '.lb-playbar', title: 'Test Your Setup', body: 'Adjust sliders, then press Drive Slope to test whether the rover reaches the 100 m summit or breaks down on the hill.', mood: 'curious' },
-      { target: '.lb-controls', title: 'Terrain, Slope, Speed & Mass', body: 'Try adding mass when wheels slip, or lowering speed when the motor stalls, and watch what actually fixes the physics.', mood: 'happy' },
-      { target: '.lb-mission', title: '3 Discovery Challenges', body: 'Work through the 3 challenges — watch the live diagnostic box explain what just happened after every run!', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a3347"/><stop offset="100%" stop-color="#111726"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky9)"/>${THUMB_STARS}<path d="M0 105 L240 52 L240 120 L0 120 Z" fill="url(#tReg9)" stroke="#94a3b8" stroke-width="1.2"/><g transform="translate(115,69) rotate(-12.5)"><line x1="0" y1="-12" x2="34" y2="-12" stroke="#4ade80" stroke-width="2"/><line x1="0" y1="-12" x2="-26" y2="-12" stroke="#ff6961" stroke-width="2"/><rect x="-18" y="-12" width="36" height="10" rx="3" fill="#eab308"/><circle cx="-12" cy="2" r="5.5" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="12" cy="2" r="5.5" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/></g></svg>`,
     formula: 'F_req = m·g·(sin α + C_rr·cos α) ≤ μ·m·g·cos α,   P_req = F_req·v / η + 65 W ≤ P_motor',
     citations: [
@@ -1132,13 +1104,6 @@ export function labCrater() {
     kicker: 'Lab 10 · Planetary Geology',
     title: 'Impact Crater Scaling & Energy',
     sub: 'Simulate hypervelocity asteroid impacts and see how kinetic energy (½mv²) carves simple vs. central-peak craters.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Hypervelocity Impact Cross-Section', body: 'Watch the incoming meteoroid strike the lunar crust, excavate a transient cavity, and form either a bowl-shaped simple crater or a central-peak complex crater.', why: 'Above ~15 km diameter on the Moon, gravity causes the crater walls to slump inward and the floor rebounds into a central peak—just like Tycho!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Animate the Impact', body: 'Press Play Impact to watch the approach, flash, ejecta curtain, and final crater profile.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Energy, TNT & Crater Size', body: 'Because E = ½mv², doubling impact velocity quadruples kinetic energy!', mood: 'think' },
-      { target: '.lb-controls', title: 'Size, Speed & Composition', body: 'Compare porous ice/comet impactors (1,000 kg/m³) against stony (3,000 kg/m³) and iron asteroids (7,800 kg/m³).', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Form a central-peak complex crater (>15 km), test an iron asteroid, and compare speed vs. mass.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><linearGradient id="tReg10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky10)"/>${THUMB_STARS}<path d="M0 78 L58 78 L72 68 Q 120 104 168 68 L182 78 L240 78 L240 120 L0 120 Z" fill="url(#tReg10)" stroke="#94a3b8" stroke-width="1.5"/><line x1="158" y1="18" x2="120" y2="66" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 3"/><circle cx="120" cy="66" r="10" fill="#f97316" opacity="0.5"/><circle cx="158" cy="18" r="5" fill="#cbd5e1"/></svg>`,
     formula: 'E_k = ½ · (ρ · 4/3 π r³) · v²,   D_crater ≈ 1.16 · (ρ_i/ρ_t)^(1/3) · D_i^0.78 · v^0.44 · g^(−0.22)',
     citations: [
@@ -1389,13 +1354,6 @@ export function labTides() {
     kicker: 'Lab 11 · Gravitation & Orbits',
     title: 'Earth–Moon Tides & Tidal Locking',
     sub: 'Orbit the Moon around Earth to watch Spring vs. Neap ocean bulges, 1/d³ tidal scaling, and 1:1 tidal locking.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Spring & Neap Tides', body: 'Sunlight comes from the left. When the Moon aligns with the Sun (New or Full), lunar and solar tides combine into tall Spring Tides; at 90° (Quarter Moon), they partially cancel into Neap Tides.', why: 'Notice the red marker on the Moon: because its spin matches its 27.3-day orbit (1:1 tidal locking), the same face always points at Earth!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Orbit the Moon', body: 'Press Orbit Moon or drag the Day slider to watch the tidal bulge follow the Moon around Earth.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Tide Type & 1/d³ Force', body: 'Watch relative tidal strength jump dramatically at perigee (closest approach) because tidal force scales as 1/d³!', mood: 'think' },
-      { target: '.lb-controls', title: 'Distance & Tidal Locking', body: 'Move the Moon closer (e.g. ancient Moon at 250,000 km) or toggle 1:1 Tidal Lock to see why non-locked moons spin unevenly.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Create a Spring Tide, a Neap Tide, and test the 1/d³ force jump at close range.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky11" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient><radialGradient id="tEarth11" cx="35%" cy="35%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="60%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs><rect width="240" height="120" fill="url(#tSky11)"/>${THUMB_STARS}<ellipse cx="120" cy="60" rx="74" ry="42" fill="none" stroke="rgba(148,163,184,0.28)" stroke-dasharray="3 3"/><ellipse cx="120" cy="60" rx="34" ry="20" fill="rgba(56,189,248,0.22)" stroke="rgba(56,189,248,0.45)"/><circle cx="120" cy="60" r="15" fill="url(#tEarth11)"/><circle cx="194" cy="60" r="7" fill="#cbd5e1"/></svg>`,
     formula: 'a_tide = 2 G M R / d³   (Spring = Moon + Sun,   Neap = Moon − Sun)',
     citations: [
@@ -1564,13 +1522,6 @@ export function labIsru() {
     kicker: 'Lab 12 · Chemistry & Resources',
     title: 'Lunar Ice Mining & Propellant (ISRU)',
     sub: 'Convert polar crater water ice into liquid oxygen (LOX) and hydrogen (LH₂) rocket fuel via solar electrolysis.',
-    tourSteps: [
-      { target: '.lb-canvas-box', title: 'Ice-to-Rocket-Fuel Plant', body: 'Shadowed polar regolith (left) is heated to sublimate water vapor, then split by solar electrolysis (2 H₂O → 2 H₂ + O₂) into LOX and LH₂ tanks (right).', why: 'In 2009, NASA’s LCROSS impactor measured ~5.6 wt% water ice in Cabeus crater—enough to make rocket fuel on the Moon instead of hauling it from Earth!', mood: 'happy' },
-      { target: '.lb-playbar', title: 'Run the Plant', body: 'Press Run Plant to animate water mining and watch the LOX/LH₂ propellant tanks fill over your campaign.', mood: 'curious' },
-      { target: '.lb-readouts', title: 'Propellant & Regolith Needed', body: 'By stoichiometry, 1 kg of water yields 888 g of O₂ and 112 g of H₂—plus see how many tonnes of icy dirt must be dug!', mood: 'think' },
-      { target: '.lb-controls', title: 'Power, Ice Grade & Duration', body: 'Increase plant power (kW), test LCROSS-grade 5.6% ice vs. 1% lean soil, and extend campaign days.', mood: 'happy' },
-      { target: '.lb-mission', title: 'Discovery Challenges', body: 'Produce 2,000+ kg of propellant, test 6:1 hydrolox boil-off, and assay an unknown crater.', mood: 'cheer' },
-    ],
     thumb: `<svg viewBox="0 0 240 120" aria-hidden="true"><defs><linearGradient id="tSky12" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#04070e"/><stop offset="100%" stop-color="#0d1526"/></linearGradient></defs><rect width="240" height="120" fill="url(#tSky12)"/>${THUMB_STARS}<rect x="26" y="42" width="44" height="46" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/><text x="48" y="69" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="700">H₂O</text><line x1="70" y1="65" x2="104" y2="65" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 3"/><rect x="104" y="42" width="42" height="46" rx="6" fill="#0c1220" stroke="#fbbf24" stroke-width="1.5"/><rect x="168" y="34" width="22" height="54" rx="5" fill="#0284c7" opacity="0.85"/><rect x="196" y="48" width="20" height="40" rx="5" fill="#f97316" opacity="0.85"/></svg>`,
     formula: '2 H₂O + ΔE → 2 H₂ + O₂   (88.8% O₂ + 11.2% H₂ by mass, ~5.5 kWh/kg H₂O)',
     citations: [

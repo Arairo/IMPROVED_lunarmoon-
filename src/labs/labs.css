@@ -1179,12 +1179,39 @@ html[data-efficient] .kc-hint-foot { display: none; }
   }
   .lb-catalog { padding: 24px 12px 64px; }
   .lb-workspace-shell { max-width: none; width: 100%; padding: 0 12px; margin-top: 14px; }
-  .lb-layer-tabs { flex-wrap: wrap; justify-content: center; border-radius: 14px; width: 100%; }
-  .lb-layer-tabs button { padding: 5px 10px; font-size: 11.5px; }
+  /* One scrolling row of tabs, and the header scrolls away: it used to cover a quarter of a phone. */
+  .lb-top, body.is-studio-split .lb-top { position: static; }
+  .lb-layer-tabs { order: 3; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; border-radius: 14px; width: 100%; }
+  .lb-layer-tabs::-webkit-scrollbar { display: none; }
+  .lb-layer-tabs button { flex: 0 0 auto; min-height: 36px; padding: 5px 12px; font-size: 12.5px; }
+  .er-progress-bar { top: 8px; }
+  /* Inside a lab the title is repeated under the model: keep one row for the buttons. */
+  body.is-lab-view .lb-brand > svg { display: none; }
+  body.is-lab-view .lb-brand-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lb-3d-host { height: 210px; }
   .lb-3d-host.is-hero { height: 265px; }
   .lb-flight-box { height: 265px; }
   html[data-efficient] .kc-inner { grid-template-columns: 1fr; }
+}
+/* Phones held upright: the model stays pinned while the challenge and sliders scroll under it,
+   so you can see it react. The two cards dissolve (display: contents) so their parts can be
+   put in order: model, playback, challenge, controls, then readouts, tools and the notebook. */
+@media (max-width: 768px) and (min-height: 560px) {
+  .lb-stage-card, .lb-stage-viewport, .lb-ctrl-card, .lb-ctrl-scroll { display: contents; }
+  .lb-wrap { gap: 10px; }
+  .lb-wrap .lb-canvas-box { order: 1; flex: none; position: sticky; top: 0; z-index: 12; box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.55); }
+  .lb-wrap .lb-playbar, .lb-wrap .lb-readouts, .lb-wrap .lb-subchart, .lb-wrap .lb-vp-bar, .lb-wrap .lb-hud-host { z-index: 0; } /* pass under the model */
+  .lb-wrap .lb-hud-host { position: relative; }
+  .lb-wrap .lb-playbar { order: 2; margin-top: 0; }
+  .lb-wrap .lb-ctrl-head-inline { order: 3; }
+  .lb-wrap .lb-mission { order: 4; margin: 0; }
+  .lb-wrap .lb-controls { order: 5; }
+  .lb-wrap .lb-ctrl-dock { order: 6; margin-top: 0; }
+  .lb-wrap .lb-readouts { order: 7; margin-top: 0; }
+  .lb-wrap .lb-subchart { order: 8; margin-top: 0; }
+  .lb-wrap .lb-vp-bar { order: 9; }
+  .lb-wrap .lb-hud-host { order: 10; }
+  .lb-wrap .lb-ref-drawer { order: 11; }
 }
 @media (max-width: 640px) {
   .lb-grid,

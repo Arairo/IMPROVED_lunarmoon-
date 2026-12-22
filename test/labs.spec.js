@@ -36,7 +36,6 @@ test('Extra labs (6-12): unique IDs, valid categories, difficulty ratings, and m
     assert.ok(validCategories.has(lab.category), `invalid category for ${lab.id}: ${lab.category}`);
     assert.ok(validLevels.has(lab.level), `invalid difficulty rating for ${lab.id}: ${lab.level}`);
     assert.ok(lab.title && lab.sub && lab.formula, `${lab.id} has title, sub, and formula`);
-    assert.ok(Array.isArray(lab.tourSteps) && lab.tourSteps.length >= 4, `${lab.id} has Lumi tour steps`);
     assert.ok(Array.isArray(lab.citations) && lab.citations.length >= 2, `${lab.id} has citations`);
     assert.ok(typeof lab.thumb === 'string' && lab.thumb.includes('<svg'), `${lab.id} has SVG thumbnail`);
   }

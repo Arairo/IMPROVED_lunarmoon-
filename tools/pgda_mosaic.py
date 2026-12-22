@@ -6,9 +6,11 @@ Runs in GitHub Actions (the dev sandbox can't reach NASA).
   python3 tools/pgda_mosaic.py SOURCE OUT_DIR [HALF_KM]
 
 SOURCE is a local copy of LDEM_80S_20MPP_ADJ.TIF or its URL (read through /vsicurl/).
-Writes to OUT_DIR, each as raw int16 (little-endian, metres above the 1737.4 km sphere,
+Writes to OUT_DIR, each as raw int16 (little-endian, quarter-metre steps above the
+1737.4 km sphere: stored value x heightScale = metres, as in the shipped 20 m tiles;
 -32768 = no data, row 0 at +y) plus a JSON description that src/core/horizon.js
-createGrid() understands:
+createGrid() understands. Whole metres are too coarse here: rounding to 1 m moved the
+sunlight share on ridge crests by 2 to 5 points.
   m20.i16                    the 20 m terrain, +-HALF_KM km around the pole (default 180)
   m40/m60/m120/m240.i16      block means of it (2x2, 3x3, 6x6, 12x12 cells)
   m120max/m240max.i16        block maxima (keeps ridge tops; a test of a cheap fix)
@@ -24,6 +26,7 @@ gdal.SetConfigOption('GDAL_HTTP_RETRY_DELAY', '3')
 gdal.SetConfigOption('CPL_VSIL_CURL_ALLOWED_EXTENSIONS', '.TIF,.tif')
 
 src, out = sys.argv[1], sys.argv[2]
+HEIGHT_SCALE = 0.25  # metres per stored step
 half = float(sys.argv[3]) * 1000 if len(sys.argv) > 3 else 180000.0
 os.makedirs(out, exist_ok=True)
 ds = gdal.Open(src if os.path.exists(src) else '/vsicurl/' + src)
@@ -85,7 +88,10 @@ for r in range(0, n, STRIP):
     a = to_metres(a)
     ok = np.isfinite(a)
     strip = np.full(a.shape, -32768, dtype=np.int16)
-    strip[ok] = np.clip(np.round(a[ok]), -32767, 32767).astype(np.int16)
+    steps = np.round(a[ok] / HEIGHT_SCALE)
+    if steps.size and np.abs(steps).max() > 32767:
+        sys.exit(f'height {np.abs(a[ok]).max():.0f} m does not fit int16 at {HEIGHT_SCALE} m steps')
+    strip[ok] = steps.astype(np.int16)
     m20[r:r + rows] = strip
     if (r // STRIP) % 5 == 0:
         print(f'  rows {r}-{r + rows}: {ok.mean() * 100:.2f}% data', flush=True)
@@ -97,11 +103,11 @@ def write(name, arr, cell_m, how):
     meta = {
         'name': name, 'projection': 'south-polar-stereographic', 'radius': 1737400,
         'halfExtent': arr.shape[0] * cell_m / 2, 'cellSize': cell_m, 'size': arr.shape[0],
-        'centreX': cx, 'centreY': cy, 'dtype': 'int16-le', 'noData': -32768,
-        'units': 'metres above 1737.4 km sphere', 'rowOrder': 'row 0 at +y, column 0 at -x',
+        'centreX': cx, 'centreY': cy, 'dtype': 'int16-le', 'noData': -32768, 'heightScale': HEIGHT_SCALE,
+        'units': f'{HEIGHT_SCALE} m steps above 1737.4 km sphere', 'rowOrder': 'row 0 at +y, column 0 at -x',
         'source': 'NASA GSFC PGDA LDEM_80S_20MPP_ADJ (Barker et al. 2023)', 'resampling': how,
         'coverage': float(good.mean()),
-        'minHeight': int(arr[good].min()) if good.any() else None, 'maxHeight': int(arr[good].max()) if good.any() else None,
+        'minHeight': float(arr[good].min()) * HEIGHT_SCALE if good.any() else None, 'maxHeight': float(arr[good].max()) * HEIGHT_SCALE if good.any() else None,
     }
     json.dump(meta, open(os.path.join(out, f'{name}.json'), 'w'), indent=1)
     print(f'{name}: {arr.shape[0]}^2 cells of {cell_m:g} m, {good.mean() * 100:.3f}% data', flush=True)

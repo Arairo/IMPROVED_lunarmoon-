@@ -52,6 +52,16 @@ for (const name of ['m20', 'm40', 'm60', 'm120', 'm240', 'm120max', 'm240max']) 
   if (fs.existsSync(path.join(inDir, `${name}.json`))) { M[name] = mosaic(name); log(`${name}: ${M[name].meta.size}^2 cells of ${M[name].meta.cellSize} m`); }
 }
 if (!M.m20) throw new Error(`no ${inDir}/m20.json: run tools/pgda_mosaic.py first`);
+// The same 20 m terrain with heights rounded to whole metres, to measure what that costs.
+{
+  const meta = readJson(path.join(inDir, 'm20.json'));
+  const k = meta.heightScale ?? 1;
+  if (k < 1) {
+    const data = readGridData('m20');
+    for (let i = 0; i < data.length; i++) if (data[i] !== meta.noData) data[i] = Math.round(data[i] * k);
+    M.m20whole = createGrid({ ...meta, name: 'm20 rounded to 1 m', heightScale: 1 }, data);
+  } else log('note: the mosaic stores whole metres; the reference is only that fine');
+}
 const fine = readGrid('sp_fine', dataDir), coarse = readGrid('sp_coarse', dataDir);
 const gm = readJson(path.join(dataDir, 'global_dem.json'));
 const global = createGlobalGrid(gm, new Int16Array(fs.readFileSync(path.join(dataDir, 'global_dem.bin')).buffer.slice(0)));
@@ -141,6 +151,12 @@ const VARIANTS = {
   near3_m60_50_m240: (p) => ({ bands: [[M.m20, 3000], [M.m60, 50000], [M.m240, INF]] }),
   near10_m60_50_m240: (p) => ({ bands: [[M.m20, 10000], [M.m60, 50000], [M.m240, INF]] }),
   near10_m120max: (p) => ({ bands: [[M.m20, 10000], [M.m120max, INF]] }),
+  // One resolution everywhere, near field included: what a coarser map alone would say.
+  all60: (p) => ({ bands: [[M.m60, INF]] }),
+  all120: (p) => ({ bands: [[M.m120, INF]] }),
+  all240: (p) => ({ bands: [[M.m240, INF]] }),
+  // 20 m cells, heights rounded to whole metres.
+  ...(M.m20whole ? { m20_whole_metres: (p) => ({ bands: [[M.m20whole, INF]], growth: 0.003 }) } : {}),
   // Sampling only: the reference terrain with the app's usual ray steps.
   m20_appSteps: (p) => ({ bands: [[M.m20, INF]] }),
 };
@@ -163,6 +179,7 @@ const points = sites.map((s) => ({ id: s.id, kind: 'site', lat: s.lat, lon: s.lo
 for (const p of points) {
   const { x, y } = toSouthPolar(p.lat, p.lon);
   p.x = x; p.y = y;
+  p.inside = M.m20.covers(x, y); // off the mosaic, the "20 m" reference is really the 1 km grid
   const onTile = tilesNear(tileIndex, x, y, -500).length > 0;
   p.onTile = onTile;
   const ids = new Set(onTile ? tilesNear(tileIndex, x, y, HIRES_REACH_M).map((t) => t.id) : []);
@@ -219,13 +236,15 @@ for (const p of usePoints) {
   const tp = Date.now();
   const ref = skyline(p, REF);
   const refShares = shares(p, ref);
-  const row = { id: p.id, kind: p.kind, lat: r2(p.lat), lon: r2(p.lon), onTile: p.onTile, groundM: Math.round(ref.groundHeight), ref: { sun: r2(refShares.sun), earth: r2(refShares.earth) }, variants: {} };
+  const row = { id: p.id, kind: p.kind, lat: r2(p.lat), lon: r2(p.lon), onTile: p.onTile, insideMosaic: p.inside, groundM: Math.round(ref.groundHeight), ref: { sun: r2(refShares.sun), earth: r2(refShares.earth) }, variants: {} };
   if (p.kind === 'site') {
     const pg = pgda[p.id] || {};
     row.pgdaSun60 = pg.pgdaSun60 ?? null; row.pgdaSun120 = pg.pgdaSun120 ?? null; row.pgdaEarth120 = pg.pgdaEarth120 ?? null;
-    // At the surface instead of a 2 m mast.
-    const m0 = shares(p, skyline(p, REF, { mast: 0.1 }));
-    row.refMast0 = { sun: r2(m0.sun), earth: r2(m0.earth) };
+    // At the surface, and on taller masts, instead of 2 m.
+    for (const [key, mast] of [['refMast0', 0.1], ['refMast5', 5], ['refMast10', 10]]) {
+      const m = shares(p, skyline(p, REF, { mast }));
+      row[key] = { sun: r2(m.sun), earth: r2(m.earth) };
+    }
     // Move the point 60 m in 8 directions: how much does the answer change?
     const around = [];
     for (let k = 0; k < 8; k++) {
@@ -252,7 +271,8 @@ const summary = {};
 for (const name of Object.keys(VARIANTS)) {
   const out = {};
   for (const kind of ['site', 'random']) {
-    const rs = rows.filter((r) => r.kind === kind && r.variants[name]);
+    // Sites off the mosaic have no 20 m reference: they stay in the table, not in the statistics.
+    const rs = rows.filter((r) => r.kind === kind && r.insideMosaic && r.variants[name]);
     if (!rs.length) continue;
     const dS = rs.map((r) => Math.abs(r.variants[name].dSun)), dE = rs.map((r) => Math.abs(r.variants[name].dEarth)), rms = rs.map((r) => r.variants[name].rmsDeg);
     out[kind] = { n: rs.length, sunMedianAbsPts: r2(quant(dS, 0.5)), sunP90AbsPts: r2(quant(dS, 0.9)), sunMaxAbsPts: r2(Math.max(...dS)), sunMeanSignedPts: r2(rs.reduce((a, r) => a + r.variants[name].dSun, 0) / rs.length), earthMedianAbsPts: r2(quant(dE, 0.5)), earthMaxAbsPts: r2(Math.max(...dE)), skylineRmsMedianDeg: Math.round(quant(rms, 0.5) * 1000) / 1000 };
@@ -264,10 +284,10 @@ for (const name of Object.keys(VARIANTS)) {
   summary[name] = out;
 }
 {
-  const rs = rows.filter((r) => r.kind === 'site' && r.pgdaSun60 != null);
+  const rs = rows.filter((r) => r.kind === 'site' && r.insideMosaic && r.pgdaSun60 != null);
   const vp = rs.map((r) => Math.abs(r.ref.sun - r.pgdaSun60));
   summary.reference = { site: { n: rs.length, vsPgda60MedianAbsPts: r2(quant(vp, 0.5)), vsPgda60MaxAbsPts: r2(Math.max(...vp)) } };
-  const spread = rows.filter((r) => r.sunWithin60m).map((r) => r.sunWithin60m.max - r.sunWithin60m.min);
+  const spread = rows.filter((r) => r.insideMosaic && r.sunWithin60m).map((r) => r.sunWithin60m.max - r.sunWithin60m.min);
   summary.positionSensitivity = { site: { medianSpreadPts: r2(quant(spread, 0.5)), maxSpreadPts: r2(Math.max(...spread)), note: 'range of the sunlight share over 8 points 60 m from each site' } };
 }
 
@@ -299,7 +319,7 @@ const result = {
   caseCount: rows.length * Object.keys(VARIANTS).length,
   sites: rows.map((r) => r.id),
   dates: [new Date(t0).toISOString(), new Date(t1).toISOString()],
-  configuration: { mastHeightM: 2, azStepDeg: 0.5, stepHours: stepH, referenceGrowth: 0.003, appGrowth: 0.015, mosaicHalfKm: 180 },
+  configuration: { mastHeightM: 2, azStepDeg: 0.5, stepHours: stepH, referenceGrowth: 0.003, appGrowth: 0.015, mosaicHalfKm: M.m20.meta.halfExtent / 1000, heightStepM: M.m20.meta.heightScale ?? 1 },
   metrics: null,
   failedCases: [],
   generated: new Date().toISOString(), commit: sourceCommit(), quick,
@@ -315,6 +335,10 @@ fs.writeFileSync(path.join(outDir, 'terrain-study.json'), JSON.stringify(result,
 const L = [];
 L.push('# Terrain resolution study', '', `Generated ${result.generated} by tools/terrain_study.mjs (commit ${String(result.commit).slice(0, 7)}).`, '', result.method, '');
 L.push('Differences are in percentage points of the sunlight (or Earth-in-view) share, against the reference.', '');
+{
+  const off = rows.filter((r) => !r.insideMosaic).map((r) => r.id);
+  L.push(`The reference stores heights in ${M.m20.meta.heightScale ?? 1} m steps.${off.length ? ` Not counted in the statistics, because they lie outside the 20 m mosaic: ${off.join(', ')}.` : ''}`, '');
+}
 L.push('| Variant | Terrain | Sites: sun median / max | Random points: sun median / 90% / max | Earth max (sites / points) | Sites vs PGDA 60 m: median / max |', '|---|---|---|---|---|---|');
 for (const [k, v] of Object.entries(summary)) {
   if (k === 'reference' || k === 'positionSensitivity') continue;
@@ -329,6 +353,12 @@ L.push('', '## Sites', '', '| Site | Reference sun / Earth | Shipped | near10_m6
 for (const r of rows.filter((x) => x.kind === 'site')) {
   const f = (v) => (v ? `${v.sun} (${v.dSun >= 0 ? '+' : ''}${v.dSun})` : '-');
   L.push(`| ${r.id} | ${r.ref.sun} / ${r.ref.earth} | ${f(r.variants.shipped)} | ${f(r.variants.near10_m60)} | ${r.pgdaSun60 ?? '-'} | ${r.refMast0?.sun ?? '-'} | ${r.sunWithin60m ? `${r.sunWithin60m.min}-${r.sunWithin60m.max}` : '-'} |`);
+}
+L.push('', '## What moves the answer at each site', '', 'Sunlight share, %. One thing changes per column; everything else is as in the reference (20 m terrain, 2 m mast).', '');
+L.push('| Site | Reference | 60 m grid | 120 m grid | 240 m grid | Heights rounded to 1 m | 60 m away | Mast 0.1 m | Mast 5 m | Mast 10 m |', '|---|---|---|---|---|---|---|---|---|---|');
+for (const r of rows.filter((x) => x.kind === 'site' && x.insideMosaic)) {
+  const v = r.variants;
+  L.push(`| ${r.id} | ${r.ref.sun} | ${v.all60?.sun ?? '-'} | ${v.all120?.sun ?? '-'} | ${v.all240?.sun ?? '-'} | ${v.m20_whole_metres?.sun ?? '-'} | ${r.sunWithin60m.min}-${r.sunWithin60m.max} | ${r.refMast0.sun} | ${r.refMast5.sun} | ${r.refMast10.sun} |`);
 }
 fs.writeFileSync(path.join(outDir, 'terrain-study.md'), L.join('\n') + '\n');
 log(`wrote ${outDir}/terrain-study.{json,md}`);
