@@ -6,14 +6,15 @@ and costs setup work. Revisit when the items under "When to revisit" happen.
 
 ## The build against each host's limits
 
-`npm run build` produces **701 files, 135 MB** (tutorial videos 65 MB, data
-52 MB, CesiumJS 14 MB, API 1.3 MB, app code 3.9 MB).
+`npm run build` produces **1,446 files, 238 MB** (data 169 MB, of which the drive
+planner's 20 m terrain tiles are 142 MB; tutorial videos 49 MB, CesiumJS 13 MB, app code
+4.6 MB, API 1.3 MB). Measured 25 Dec 2026.
 
 | Limit | GitHub Pages | Cloudflare Pages (free) | This build |
 |---|---|---|---|
-| Site size | 1 GB | — | 135 MB: fine |
-| Files | — | 20,000 | 701: fine |
-| Largest single file | 100 MB (git) | **25 MiB** | `tutorial/pro-tutorial.mp4` 22.6 MiB (re-made 23 Nov 2026): fits |
+| Site size | 1 GB | — | 238 MB: fine |
+| Files | — | 20,000 | 1,446: fine |
+| Largest single file | 100 MB (git) | **25 MiB** | `tutorial/pro-tutorial.mp4` 23.6 MiB (re-made 25 Dec 2026): fits |
 | Bandwidth | ~100 GB/month (soft) | no stated cap on static assets | see below |
 | Response headers (CSP, cache) | not settable | `_headers` file | ready: `docs/hosting/_headers.example` |
 
@@ -30,7 +31,7 @@ That is far above current use, but a classroom or conference demo could reach it
 ## What a move would need
 
 1. **Videos:** done. Every video is now below 25 MiB (largest: `pro-tutorial.mp4`,
-   22.6 MiB).
+   23.6 MiB).
 2. **Base path:** the GitHub build serves from `/IMPROVED_lunarmoon-/` (`BASE_PATH`
    in `deploy.yml`); a Cloudflare site would serve from `/`. Build without
    `BASE_PATH` and re-check `planner.html`, the CesiumJS assets

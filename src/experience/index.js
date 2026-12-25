@@ -72,7 +72,7 @@ export function openVideo(kind = 'tour') {
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'Video tour of Professional mode');
   box.innerHTML = `<div class="v-card">
-      <div class="v-head"><b>Professional mode, chapter by chapter (3 min)</b>
+      <div class="v-head"><b>Professional mode, chapter by chapter (under 4 min)</b>
         <span><a href="${base}tutorial/pro-tutorial.mp4" download class="xp-link">Download MP4</a>
         <button type="button" class="xp-chip xp-icon-btn" data-v="close" aria-label="Close video">✕</button></span></div>
       <video src="${base}tutorial/pro-tutorial.mp4" poster="${base}tutorial/pro-tutorial-poster.jpg" controls autoplay playsinline>
@@ -116,7 +116,7 @@ export function initExperience(api) {
 
     createMenu(tools.querySelector('[data-x="help"]'), () => [
       { icon: 'route', label: 'Show me around', sub: 'Lumi points out each part, about a minute', run: () => startTour() },
-      { icon: 'video', label: 'Watch the video', sub: 'About 3 minutes, narrated, 16 chapters', run: () => openVideo() },
+      { icon: 'video', label: 'Watch the video', sub: 'Under 4 minutes, narrated, 17 chapters', run: () => openVideo() },
       { icon: 'mouse', label: 'How to move the Moon', run: () => { api.switchSubView?.('globe'); controlsCoach.start(); } },
       { icon: 'info', label: 'Show the start guide', sub: 'The “New here?” box in step 1', run: () => showStart(true) },
       { icon: 'sparkles', label: 'Ask Lumi a question', run: () => document.querySelector('[data-x="lumi"]')?.click() },
@@ -376,7 +376,7 @@ export function initExperience(api) {
     <button type="button" class="s-x" data-s="close" aria-label="Close the start guide" title="Close (Help can bring it back)">${icon('x', 15)}</button>
     <h2 id="xpStartTitle">New here? Plan a landing in six steps</h2>
     <p>Pick a site below, then press <b>Next</b>. <span data-s="state">An example is already loaded.</span></p>
-    <div class="s-acts"><button type="button" data-s="tour">${icon('route', 15)} Show me around <small>1 min</small></button><button type="button" class="is-link" data-s="video">Watch the video <small>3 min</small></button></div>`;
+    <div class="s-acts"><button type="button" data-s="tour">${icon('route', 15)} Show me around <small>1 min</small></button><button type="button" class="is-link" data-s="video">Watch the video <small>under 4 min</small></button></div>`;
   startBox.querySelector('[data-s="close"]').addEventListener('click', () => { startBox.hidden = true; store.set(START_KEY, 'closed'); document.querySelector('#paneSite .f-next')?.focus({ preventScroll: true }); });
   startBox.querySelector('[data-s="tour"]').addEventListener('click', () => proTour.start());
   startBox.querySelector('[data-s="video"]').addEventListener('click', () => openVideo());

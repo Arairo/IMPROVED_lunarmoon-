@@ -250,7 +250,7 @@ export function mountIntro({ onChoose, onAbout, onVideo, siteCount = 29 }) {
           <video preload="none" playsinline data-poster="${base}about/promo-poster.webp" aria-label="60-second promo video (music, no narration)" width="1280" height="720"></video>
           <button type="button" class="xa-play" aria-label="Play the 60-second promo"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
         </div>
-        <button type="button" class="xa-textlink xa-reveal" data-v="tour">Or watch the 3-minute tutorial, chapter by chapter ›</button>
+        <button type="button" class="xa-textlink xa-reveal" data-v="tour">Or watch the video tutorial, chapter by chapter ›</button>
       </section>
       <section class="xa-sec" aria-labelledby="xa-how-h">
         <p class="xa-eyebrow xa-reveal">How it works</p>

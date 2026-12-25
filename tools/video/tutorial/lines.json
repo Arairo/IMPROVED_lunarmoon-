@@ -1,26 +1,26 @@
 [
  {
   "id": "intro",
-  "text": "Lunar Site Planner answers one question for the Moon's south pole: at this place and time, will a lander get sunlight for power, and Earth in view to call home? Here's Professional mode, one feature at a time.",
-  "dur": 12.459,
+  "text": "Lunar Site Planner answers one question for the Moon's south pole: at this place and time, will a lander get sunlight for power, and Earth in view to call home? Here's Professional mode, from start to finish.",
+  "dur": 12.224,
   "sr": 24000
  },
  {
   "id": "screen",
-  "text": "On the left is the mission flow: five steps, from a site to a report. The Moon sits in the middle. The pill on top says what's true right now, and the timeline below covers the next thirty days.",
-  "dur": 11.989,
+  "text": "On the left is your plan, in six steps, from picking a site to sharing a report. The Moon sits in the middle. The pill on top gives the answer for this moment, and the timeline below covers the next thirty days.",
+  "dur": 12.651,
   "sr": 24000
  },
  {
   "id": "site",
-  "text": "Step one, Site. Search by name, filter by mission, type coordinates, or take one of the best spots for the coming month. Every listed site and Artemis Three region is marked on the Moon.",
-  "dur": 12.011,
+  "text": "Step one, Site. Take one of the best spots for the coming month, search by name, open a group like the Artemis Three regions, or type coordinates.",
+  "dur": 9.109,
   "sr": 24000
  },
  {
   "id": "rays",
-  "text": "The gold line points from your site to the Sun, and the blue line to Earth. Right now the Sun is up, but Earth is just below the skyline, so the pill says NO GO.",
-  "dur": 9.472,
+  "text": "The gold line points from your site to the Sun, and the blue line to Earth. Here the Sun is up, but Earth is just below the skyline, so the pill says NO GO.",
+  "dur": 9.195,
   "sr": 24000
  },
  {
@@ -36,33 +36,39 @@
   "sr": 24000
  },
  {
-  "id": "date",
-  "text": "Step two, Date. The calendar colours every day for this site: green for sunlight and Earth together, amber for power only, red for no sunlight. Or press Find the next good date, and it searches the year for you.",
-  "dur": 12.779,
-  "sr": 24000
- },
- {
   "id": "play",
   "text": "Press Play, or drag along the timeline, to watch the Sun circle the horizon, and see exactly when power and radio come and go.",
   "dur": 8.085,
   "sr": 24000
  },
  {
+  "id": "date",
+  "text": "Step two, Date. Let the planner find the next good date, or pick a day yourself. Green is best, amber means Earth is low or only up briefly, blue means power but no radio, and red means no sunlight.",
+  "dur": 12.907,
+  "sr": 24000
+ },
+ {
   "id": "check",
-  "text": "Step three, Check. A screening at touchdown: GO, GO WITH CARE, or NO GO, with a line each for power, Earth contact and slope. Here, Earth clears the skyline by less than a degree, so it warns you: close to the line.",
-  "dur": 13.205,
+  "text": "Step three, Check. The answer comes first: GO, GO WITH CARE, or NO GO. This one is NO GO, because Earth is hidden. So press Find a date that works here. It moves the landing by three days, says what it changed, and Undo puts it back.",
+  "dur": 14.549,
   "sr": 24000
  },
  {
   "id": "method",
-  "text": "Every result names the terrain it used. How this was worked out lists the method and every assumption. It's a screening with your settings, never a landing approval.",
-  "dur": 9.344,
+  "text": "Power, Earth contact and slope get a line each. The numbers and charts are folded underneath, with how they were worked out. It's a screening with your settings, never a landing approval.",
+  "dur": 10.432,
   "sr": 24000
  },
  {
   "id": "whatif",
-  "text": "Step four, What if. Move the site a kilometre, shift the date, or check the whole landing area, and it tells you in plain words what changes.",
-  "dur": 8.405,
+  "text": "Step four, What if. Move the site, shift the date, check the whole landing area, or look for a better spot within five kilometres. It says in plain words what changes.",
+  "dur": 10.411,
+  "sr": 24000
+ },
+ {
+  "id": "drive",
+  "text": "Step five, Drive. Pick a vehicle and click where to go. Two kilometres north, this rover would be stuck in shadow for eight days. Five kilometres west, it arrives, with care, because leaving two hours later would not be safe. Then watch the drive, with the shadows moving.",
+  "dur": 16.427,
   "sr": 24000
  },
  {
@@ -79,26 +85,26 @@
  },
  {
   "id": "report",
-  "text": "Step five, Report. It opens as a column beside the Moon. Expand it to read everything, then print it, download the data, or copy a link.",
-  "dur": 8.96,
+  "text": "Step six, Report. Open it as a column beside the Moon, or expand it to read everything. Then print it, copy a link, or download the data files.",
+  "dur": 9.387,
   "sr": 24000
  },
  {
   "id": "terrain",
-  "text": "For a closer look, Terrain 3D puts you on NASA's twenty-metre terrain at the site, with the Sun and Earth drawn in. Back takes you straight to your plan.",
-  "dur": 9.173,
+  "text": "Terrain 3D puts you on the ground, on NASA's twenty-metre terrain, with the shadows for that hour. Stand at the site and look towards the Sun or Earth. Back takes you straight to your plan.",
+  "dur": 11.371,
   "sr": 24000
  },
  {
   "id": "help",
-  "text": "Stuck? Every view has its own guided tour under Help. Ask Lumi in plain English, and the accuracy page shows how every number was checked.",
-  "dur": 8.448,
+  "text": "Stuck? There's a guided tour under Help. Ask Lumi in plain English, and the accuracy page shows how the numbers were checked.",
+  "dur": 7.104,
   "sr": 24000
  },
  {
   "id": "outro",
-  "text": "Positions match NASA JPL Horizons to within a hundredth of a degree, and shadows match Lunar Reconnaissance Orbiter photos on ninety-three percent of pixels. Free, open source, in your browser. Happy landing.",
-  "dur": 13.781,
+  "text": "Sun and Earth positions match NASA JPL Horizons to within a hundredth of a degree. In one test region, shadows matched Lunar Reconnaissance Orbiter photos on ninety-three percent of the ground checked. Free, open source, in your browser. Happy landing.",
+  "dur": 16.171,
   "sr": 24000
  }
 ]

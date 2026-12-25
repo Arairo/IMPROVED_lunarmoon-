@@ -36,7 +36,7 @@ const SCREEN_MEANING = {
 };
 
 const STEPS = [
-  { key: 'site', title: 'Site', lead: 'Where do you want to land? Search, filter by mission, type coordinates, or click the Moon.' },
+  { key: 'site', title: 'Site', lead: 'Where do you want to land? Take a best spot, open a group, search, or click the Moon.' },
   { key: 'date', title: 'Date', lead: 'When do you touch down? A lunar day lasts about a month, so the date matters as much as the place. Times are UTC.' },
   { key: 'check', title: 'Check', lead: 'Does the lander get sunlight for power and Earth in view for radio?' },
   { key: 'whatif', title: 'What if', lead: 'Plans change. See what a small move or a delay does to the answer.' },

@@ -21,6 +21,8 @@
   .scrim { position: absolute; left: 0; top: 0; bottom: 0; width: 900px; background: linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.72) 48%, transparent 100%); z-index: 5; }
   .callout { position: absolute; border-radius: 18px; border: 3px solid #2997ff; box-shadow: 0 0 0 6px rgba(41,151,255,.18), 0 0 40px rgba(41,151,255,.55); z-index: 20; pointer-events: none; }
   .callout b { position: absolute; left: -3px; top: -46px; padding: 6px 14px; border-radius: 10px; background: #2997ff; color: #fff; font: 700 22px 'Inter'; white-space: nowrap; }
+  .callout.r b { left: calc(100% + 14px); top: 0; }
+  .topscrim { position: absolute; left: 0; right: 0; top: 0; height: 128px; z-index: 85; background: linear-gradient(180deg, rgba(4,6,12,.94) 0%, rgba(4,6,12,.86) 58%, transparent 100%); }
   .cursor { position: absolute; width: 36px; height: 36px; z-index: 50; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
   .ripple { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); z-index: 49; }
   .cap { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); max-width: 1500px; padding: 16px 28px; border-radius: 22px; background: rgba(12,14,20,.78); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,.12);
@@ -43,7 +45,7 @@
 <div id="root"></div>
 <div class="vign"></div>
 <div class="cap" id="cap" style="opacity:0"></div>
-<div class="chbar" id="chbar"></div><div class="chlab" id="chlab"><span class="no"></span><span class="nm"></span></div>
+<div class="topscrim" id="topscrim"></div><div class="chbar" id="chbar"></div><div class="chlab" id="chlab"><span class="no"></span><span class="nm"></span></div>
 <div class="si">SI-assisted · AI narration (Kokoro TTS) · real screen captures</div>
 <script>
 const LINES = __LINES__;
@@ -67,7 +69,7 @@ function kf(u, frames) {
 const root = document.getElementById('root');
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
 (() => {
-  const c = document.getElementById('stars').getContext('2d'); const r = (a, b) => a + Math.random() * (b - a);
+  const c = document.getElementById('stars').getContext('2d'); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const r = (a, b) => a + rnd() * (b - a); // seeded: every render worker draws the same stars
   const g = c.createRadialGradient(W * .5, H * .55, 0, W * .5, H * .55, W * .7); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(255,255,255,${r(.08, .55)})`; c.beginPath(); c.arc(r(0, W), r(0, H), r(.3, 1.1), 0, 7); c.fill(); }
 })();
@@ -123,7 +125,7 @@ function winScene(cfg) {
   const ims = cfg.imgs.map((n, i) => { const im = el(`<img src="${A(n)}">`); im.style.opacity = i === 0 ? 1 : 0; w.appendChild(im); return im; });
   st.appendChild(w); root.appendChild(st);
   const k = cfg.kick ? kicker(...cfg.kick) : null; if (k) root.appendChild(k);
-  const calls = (cfg.callouts || []).map((c) => { const d = el(`<div class="callout">${c[3] ? `<b>${c[3]}</b>` : ''}</div>`); root.appendChild(d); return d; });
+  const calls = (cfg.callouts || []).map((c) => { const d = el(`<div class="callout${c[2][2] <= 0.2326 ? ' r' : ''}">${c[3] ? `<b>${c[3]}</b>` : ''}</div>`); root.appendChild(d); return d; });
   let cur, rip; if (cfg.click) { cur = el(CUR_SVG); rip = el('<div class="ripple"></div>'); root.appendChild(rip); root.appendChild(cur); }
   const a = sc.start, b = sc.end + 0.35, len = b - a;
   (window.SC ||= []).push({ id: cfg.id, a, b, callouts: cfg.callouts || [], imgs: cfg.imgs, swaps: cfg.swaps || [], click: cfg.click || null });
@@ -163,7 +165,7 @@ function winScene(cfg) {
   const ims = ['land1','land2','land3','land4','land5','land6','land7','land_end'].map((n) => { const i = el(`<img class="full" src="${A(n + '.png')}">`); g.appendChild(i); return i; });
   const kick = el('<div class="txt" style="top:430px;font:700 22px Inter;letter-spacing:.18em;text-transform:uppercase;color:#ffb300">Tutorial</div>');
   const ttl = el('<div class="txt grad" style="top:468px;font:800 104px Inter;letter-spacing:-0.035em">Professional mode</div>');
-  const sub = el('<div class="txt" style="top:604px;font:500 30px Inter;color:#c7c9d1">Every feature, one chapter at a time</div>');
+  const sub = el('<div class="txt" style="top:604px;font:500 30px Inter;color:#c7c9d1">From picking a site to sharing a report</div>');
   const scr = el('<div class="layer" style="background:rgba(0,0,0,.8);backdrop-filter:blur(18px)"></div>');
   g.appendChild(scr); [kick, ttl, sub].forEach((n) => g.appendChild(n)); root.appendChild(g);
   S.push((t) => {
@@ -190,7 +192,7 @@ function WD(id, phrase) {
   return T[id].voice + (l.dur * i) / l.text.length;
 }
 /** Camera that frames rect r in the free part of the screen (right of the title while it shows). */
-function focus(r, { side = false, maxS = 2.3, minS = 0.62, fill = 0.78 } = {}) {
+function focus(r, { side = false, maxS = 2.3, minS = 0.7, fill = 0.9 } = {}) {
   const x0 = side ? 700 : 40, x1 = 1880, y0 = 96, y1 = 930;
   const w = (r[2] - r[0]) * 1600, h = (r[3] - r[1]) * 1000;
   const s = Math.max(minS, Math.min(maxS, (fill * (x1 - x0)) / w, (fill * (y1 - y0)) / h));
@@ -235,28 +237,29 @@ function beatScene(id, { kick, beats, move = 0.85 }) {
   winScene({ id, imgs: imgs.map((n) => n + '.png'), swaps, cam, callouts, kick, kickEnd, click });
 }
 
+const WIDE = { cx: .5, cy: .5, s: .92, dy: 10 };
 beatScene('screen', { beats: [
-  { img: 'site', cam: { cx: .5, cy: .5, s: .92, dy: 10 } },
-  { at: 'mission flow', img: 'site', focus: U(rr('site', 'steps'), rr('site', 'best'), rr('site', 'search')), box: rr('site', 'steps'), label: 'Mission flow: five steps' },
+  { img: 'site', cam: WIDE },
+  { at: 'On the left', img: 'site', focus: [0, 0.05, 0.2325, 0.62], box: rr('site', 'steps'), label: 'Your plan, in six steps' },
   { at: 'The Moon sits', img: 'site', focus: rr('site', 'globe'), box: rr('site', 'globe'), label: 'The Moon' },
-  { at: 'The pill', img: 'site', focus: pad(rr('site', 'pill'), 0.12, 0.08), box: rr('site', 'pill'), label: 'Right now' },
+  { at: 'The pill', img: 'site', focus: pad(rr('site', 'pill'), 0.12, 0.08), box: rr('site', 'pill'), label: 'The answer, at this moment' },
   { at: 'the timeline below', img: 'site', focus: rr('site', 'timeline'), box: rr('site', 'timeline'), label: 'The next 30 days' },
 ] });
-const RAILTOP = [0, 0.05, 0.2325, 0.55];
-beatScene('site', { kick: ['01', 'Site', 'Search, filter, type coordinates, or take a best spot.'], beats: [
+const RAILTOP = [0, 0.05, 0.2325, 0.62];
+beatScene('site', { kick: ['01', 'Site', 'Where do you want to land?'], beats: [
   { img: 'site', focus: RAILTOP },
-  { at: 'Search by name', img: 'site_search', focus: near(rr('site_search', 'search'), 0.34), box: rr('site_search', 'search'), label: 'Search' },
-  { at: 'filter by mission', img: 'site', focus: near(rr('site', 'chips'), 0.34), box: rr('site', 'chips'), label: 'Filter by mission' },
-  { at: 'type coordinates', img: 'site_coords', focus: near(rr('site_coords', 'coords'), 0.34), box: [0.0088, rr('site_coords', 'coords')[1], 0.2231, rr('site_coords', 'search')[1] - 0.006], label: 'Coordinates' },
-  { at: 'best spots', img: 'site', focus: near(rr('site', 'best'), 0.34), box: rr('site', 'best'), label: 'Best spots this month' },
-  { at: 'Every listed site', img: 'site', focus: [0.5, 0.38, 0.86, 0.74], box: [0.555, 0.44, 0.8, 0.7], label: 'Sites and Artemis III regions' },
+  { at: 'Take one of', img: 'site', focus: near(rr('site', 'best'), 0.36), box: rr('site', 'best'), label: 'Best spots this month' },
+  { at: 'search by name', img: 'site_search', focus: near(rr('site_search', 'search'), 0.36), box: rr('site_search', 'search'), label: 'Search' },
+  { at: 'open a group', img: 'site_group', focus: [0, 0.36, 0.2325, 0.9], box: rr('site_group', 'artemis'), label: 'Artemis III regions' },
+  { at: 'type coordinates', img: 'site_coords', focus: near(rr('site_coords', 'coords'), 0.36), box: [0.0088, rr('site_coords', 'coords')[1], 0.2231, rr('site_coords', 'search')[1] - 0.006], label: 'Coordinates' },
 ] });
-const SITE = [0.588, 0.49, 0.645, 0.545];
+const SITE = [0.592, 0.478, 0.64, 0.53];
+const RAYF = [0.36, 0.42, 0.88, 0.86];
 beatScene('rays', { beats: [
-  { img: 'site', focus: [0.36, 0.42, 0.84, 0.84], box: SITE, label: 'Your site' },
-  { at: 'The gold line', img: 'site', focus: [0.3, 0.42, 0.8, 0.84], box: [0.4, 0.5, 0.62, 0.82], label: 'Gold: to the Sun' },
-  { at: 'blue line', img: 'site', focus: [0.22, 0.42, 0.8, 0.84], box: [0.24, 0.789, 0.37, 0.822], label: 'Blue: to Earth' },
-  { at: 'Right now the Sun', img: 'site', focus: pad(rr('site', 'pill'), 0.14, 0.1), box: rr('site', 'pill'), label: 'Sun up: 808 W' },
+  { img: 'site', focus: RAYF, box: SITE, label: 'Your site' },
+  { at: 'to the Sun', img: 'site', focus: RAYF, box: [0.39, 0.52, 0.605, 0.80], label: 'Gold: to the Sun' },
+  { at: 'the blue line', img: 'site', focus: RAYF, box: [0.625, 0.52, 0.845, 0.80], label: 'Blue: to Earth' },
+  { at: 'Here the Sun', img: 'site', focus: pad(rr('site', 'pill'), 0.14, 0.1), box: rr('site', 'pill'), label: 'Sun up: 808 W' },
   { at: 'but Earth is', img: 'site', focus: pad(rr('site', 'pill'), 0.14, 0.1), box: rr('site', 'pill'), label: 'Earth 2° below the skyline' },
   { at: 'so the pill says', img: 'site', focus: pad(rr('site', 'pill'), 0.14, 0.1), box: rr('site', 'pill'), label: 'NO GO' },
 ] });
@@ -279,48 +282,75 @@ beatScene('polar', { kick: ['', 'South-Pole Map', 'The same region, from straigh
   { at: 'Earth visibility', img: 'polar_earth', focus: [0.235, 0.25, 0.75, 0.84], box: rr('polar_earth', 'polarOverlay'), label: 'Earth visibility' },
   { at: 'real NASA imagery', img: 'polar_earth', focus: [0.235, 0.06, 1, 0.83] },
 ] });
-const DATEF = [0, 0.1, 0.2325, 0.8];
-beatScene('date', { kick: ['02', 'Date', 'Green days: sunlight and Earth together.'], beats: [
-  { img: 'date_cal0', focus: DATEF },
-  { at: 'The calendar colours', img: 'date_cal0', focus: near(rr('date_cal0', 'cal'), 0.45), box: rr('date_cal0', 'cal'), label: 'Every day, for this site' },
-  { at: 'green for', img: 'date_cal0', focus: near(rr('date_cal0', 'cal'), 0.45), box: rr('date_cal0', 'cal'), label: 'Green: Sun and Earth together' },
-  { at: 'amber for', img: 'date_cal0', focus: near(rr('date_cal0', 'cal'), 0.45), box: rr('date_cal0', 'cal'), label: 'Amber: power only' },
-  { at: 'red for', img: 'date_cal0', focus: near(rr('date_cal0', 'cal'), 0.45), box: rr('date_cal0', 'cal'), label: 'Red: no sunlight' },
-  { at: 'Find the next good date', img: 'date_cal0', focus: near(rr('date_cal0', 'find'), 0.36), box: rr('date_cal0', 'find'), label: 'Find the next good date', click: true },
-  { at: 'it searches the year', img: 'date_found', focus: near(rr('date_found', 'findOut'), 0.36), box: rr('date_found', 'findOut'), label: 'Found: 18 Nov, 11 days' },
+const DATEF = [0, 0.05, 0.2325, 0.85], CALF = [0, 0.5, 0.2325, 1];
+const LEG = rr('date_cal', 'calLegend');
+beatScene('date', { kick: ['02', 'Date', 'Green days have sunlight and Earth together.'], beats: [
+  { img: 'date0', focus: DATEF },
+  { at: 'Let the planner', img: 'date0', focus: near(rr('date0', 'find'), 0.36), box: rr('date0', 'find'), label: 'Find the next good date' },
+  { at: 'or pick a day', img: 'date_cal', focus: CALF, box: rr('date_cal', 'cal'), label: 'Every day, for this site' },
+  { at: 'Green is best', img: 'date_cal', focus: CALF, box: LEG, label: 'Green: power and radio' },
+  { at: 'amber means', img: 'date_cal', focus: CALF, box: LEG, label: 'Amber: Earth low or brief' },
+  { at: 'blue means', img: 'date_cal', focus: CALF, box: LEG, label: 'Blue: power, no radio' },
+  { at: 'and red means', img: 'date_cal', focus: CALF, box: LEG, label: 'Red: no sunlight' },
 ] });
 // Timeline: a flipbook of real scrubs
 {
   const id = 'play', sc = T[id], a = sc.start, b = sc.end + 0.35, len = b - a;
   const tD = WD(id, 'drag along'), tP = WD(id, 'power and radio');
-  const PLAY = [0.6, 0.004, 0.66, 0.034];
+  const PLAY = rr('site', 'play');
   const camAll = focus([0.2325, 0.04, 1, 1]), camPlay = focus(pad(PLAY, 0.16, 0.06));
   winScene({ id, imgs: ['tl00.png', ...Array.from({ length: 40 }, (_, i) => `tl${String(i).padStart(2, '0')}.png`)], frames: { u0: (tD - a) / len, u1: 0.97 },
     cam: [[0, camPlay], [(tD - 0.1 - a) / len, camPlay], [(tD + 0.8 - a) / len, camAll], [1, { ...camAll, s: camAll.s * 1.03 }]],
     callouts: [[0.05, (tD - a) / len, PLAY, 'Play'], [(tD + 0.8 - a) / len, (tP - a) / len, rr('site', 'timeline'), 'Drag to scrub'], [(tP + 0.3 - a) / len, 0.98, rr('site', 'pill'), 'Power and radio, live']] });
 }
-const CHECKF = [0, 0.1, 0.2325, 0.78];
-beatScene('check', { kick: ['03', 'Check', 'A screening at touchdown, with your settings.'], beats: [
-  { img: 'check', focus: CHECKF },
-  { at: 'A screening at', img: 'check', focus: near(rr('check', 'verdict'), 0.34), box: rr('check', 'verdict'), label: 'Screening at touchdown' },
-  { at: 'with a line each', img: 'check', focus: near([0, rr('check', 'power')[1], 0.2, rr('check', 'close')[1]], 0.34), box: [0.0375, rr('check', 'power')[1], 0.2156, rr('check', 'close')[1] - 0.008], label: 'Power · Earth contact · Slope' },
-  { at: 'Here, Earth', img: 'check_close', focus: near(rr('check_close', 'close'), 0.34), box: rr('check_close', 'close'), label: 'Close to the line' },
+const CHECKF = [0, 0.05, 0.2325, 0.85];
+const CN = 'check_nogo', CX = 'check_fixed';
+const fixF = [0, 0.17, 0.2325, 0.6];
+beatScene('check', { kick: ['03', 'Check', 'The answer comes first.'], beats: [
+  { img: CN, focus: CHECKF },
+  { at: 'The answer comes', img: CN, focus: fixF, box: rr(CN, 'verdict'), label: 'The answer' },
+  { at: 'because Earth', img: CN, focus: fixF, box: rr(CN, 'fix'), label: 'Why, and what to try' },
+  { at: 'So press', img: CN, focus: fixF, box: rr(CN, 'fixDate'), label: 'Find a date that works here', click: true },
+  { at: 'It moves the landing', img: CX, focus: fixF, box: rr(CX, 'fix'), label: 'Moved to 19 Nov 2026' },
+  { at: 'and Undo', img: CX, focus: fixF, box: rr(CX, 'undo'), label: 'Undo' },
 ] });
 beatScene('method', { beats: [
-  { img: 'check_close', focus: near(rr('check_close', 'terrainLine'), 0.32), box: rr('check_close', 'terrainLine'), label: 'The terrain it used' },
-  { at: 'How this was worked out', img: 'check_more', focus: near(rr('check_more', 'how'), 0.4), box: rr('check_more', 'how'), label: 'How this was worked out' },
-  { at: 'every assumption', img: 'check_close', focus: near(rr('check_close', 'assume'), 0.32), box: rr('check_close', 'assume'), label: 'Every assumption' },
-  { at: 'never a landing approval', img: 'check_close', focus: near(rr('check_close', 'verdict'), 0.32), box: rr('check_close', 'verdict'), label: 'A screening, not an approval' },
+  { img: CX, focus: [0, 0.42, 0.2325, 0.8], box: [0.0088, rr(CX, 'power')[1] - 0.012, 0.2231, rr(CX, 'slopeLine')[3] + 0.012], label: 'Power · Earth contact · Slope' },
+  { at: 'The numbers and charts', img: 'check_folded', focus: [0, 0.55, 0.2325, 0.93], box: rr('check_folded', 'full'), label: 'All the numbers and charts' },
+  { at: 'with how they', img: 'check_more', focus: [0, 0.25, 0.2325, 0.76], box: rr('check_more', 'how'), label: 'How this was worked out' },
+  { at: "It's a screening", img: CX, focus: fixF, box: rr(CX, 'verdict'), label: 'A screening, not an approval' },
 ] });
-const WIFF = [0, 0.1, 0.2325, 0.7];
-const mv = rr('whatif', 'move'), fd = rr('whatif', 'find');
+const WIFF = [0, 0.05, 0.2325, 0.7];
+const mv = rr('whatif', 'move'), dt = rr('whatif', 'dates'), ar = rr('whatif', 'areaBtn');
+const WF = [0, 0.18, 0.2325, 0.56];
 beatScene('whatif', { kick: ['04', 'What if', 'Nudge it, and read what changes.'], beats: [
   { img: 'whatif', focus: WIFF },
-  { at: 'Move the site', img: 'whatif', focus: near(mv, 0.32), box: [0.0169, mv[1] - 0.004, 0.2, mv[3] + 0.004], label: 'Move 1 km', click: true, clickAt: [mv[0] + 0.01, (mv[1] + mv[3]) / 2] },
-  { at: 'shift the date', img: 'whatif_n', focus: near(mv, 0.32), box: [0.0169, (mv[1] + fd[1]) / 2 - 0.004, 0.2, (mv[3] + fd[3]) / 2 + 0.004], label: 'Shift a day' },
-  { at: 'check the whole landing area', img: 'whatif_area', focus: near(rr('whatif_area', 'area'), 0.34), box: rr('whatif_area', 'area'), label: 'The whole landing area' },
-  { at: 'in plain words', img: 'whatif_n', focus: near(rr('whatif_n', 'whatifOut'), 0.3), box: rr('whatif_n', 'whatifOut'), label: 'What changes, in plain words' },
+  { at: 'Move the site', img: 'whatif', focus: WF, box: [0.0169, mv[1] - 0.002, 0.2, mv[3] + 0.002], label: 'Move the site' },
+  { at: 'shift the date', img: 'whatif', focus: WF, box: [0.0169, dt[1] - 0.002, 0.2, dt[3] + 0.002], label: 'Shift the date' },
+  { at: 'check the whole', img: 'whatif_area', focus: WF, box: rr('whatif_area', 'area'), label: 'The whole landing area' },
+  { at: 'or look for a better', img: 'whatif_near', focus: [0, 0.31, 0.2325, 0.69], box: U(rr('whatif_near', 'near'), rr('whatif_near', 'nearOut')), label: 'Better spot within 5 km' },
+  { at: 'It says in plain', img: 'whatif_n', focus: WF, box: rr('whatif_n', 'whatifOut'), label: 'What changes, in plain words' },
 ] });
+// Drive: two real answers, then a flipbook of the replay
+{
+  const id = 'drive', b = T[id].end + 0.35, tW = WD(id, 'Then watch') - 0.1, full = b;
+  const DM = rr('drive_ok', 'driveMap'), DB = [0, 0.09, 1, 0.83], RAIL = [0, 0.05, 0.2325, 0.62];
+  T.drive.end = tW - 0.35;
+  beatScene(id, { kick: ['05', 'Drive', 'Can the rover get there and stay powered?'], beats: [
+    { img: 'drive0', focus: [0, 0.05, 0.2325, 0.85] },
+    { at: 'Pick a vehicle', img: 'drive_veh', focus: [0, 0.2, 0.2325, 0.74], box: [0.0169, rr('drive_veh', 'veh')[1], 0.215, 0.338], label: 'Vehicle' },
+    { at: 'click where', img: 'drive_veh', focus: DB, box: DM, label: 'Click where to go' },
+    { at: 'Two kilometres north', img: 'drive_bad', focus: [0, 0.12, 0.2325, 0.6], box: U(rr('drive_bad', 'driveV'), rr('drive_bad', 'driveStats')), label: '2 km north' },
+    { at: 'Five kilometres west', img: 'drive_ok', focus: [0, 0.12, 0.2325, 0.6], box: U(rr('drive_ok', 'driveV'), rr('drive_ok', 'driveStats')), label: '5 km west' },
+    { at: 'because leaving', img: 'drive_ok', focus: [0, 0.12, 0.2325, 0.6], box: rr('drive_ok', 'driveV'), label: 'Later starts are not safe' },
+  ] });
+  T.drive.end = full - 0.35;
+  T.replay = { start: tW, end: full - 0.35 };
+  const a = tW, len = b - a, cam = focus(DB);
+  winScene({ id: 'replay', imgs: ['dv00.png', ...Array.from({ length: 24 }, (_, i) => `dv${String(i).padStart(2, '0')}.png`)], frames: { u0: 0.12, u1: 0.95 },
+    cam: [[0, cam], [1, { ...cam, s: cam.s * 1.03 }]], callouts: [[0.06, 0.95, rr('dv10', 'driveBar'), 'Watch the drive']] });
+  delete T.replay;
+}
 const FSIDE = rr('flight2', 'flightSide');
 const clipTo = (r, c) => [r[0], Math.max(r[1], c[1]), r[2], Math.min(r[3], c[3] - 0.004)];
 const BURNS = clipTo(rr('flight_burns', 'burns'), FSIDE), ROUTES = clipTo(rr('flight_routes', 'routes'), FSIDE);
@@ -334,36 +364,38 @@ beatScene('flight', { kick: ['', 'Flight', 'Launch, route, burns and fuel.'], be
 ] });
 beatScene('compare', { kick: ['', 'Compare', 'Plans side by side, to scale.'], beats: [
   { img: 'cmp1', focus: [0.1, 0.05, 0.9, 0.9] },
-  { at: 'side by side', img: 'cmp1', focus: [0.1, 0.05, 0.9, 0.9], box: [0.1275, 0.389, 0.8725, 0.867], label: 'Side by side' },
+  { at: 'side by side', img: 'cmp1', focus: [0.1, 0.05, 0.9, 0.9], box: [0.1275, 0.3852, 0.8725, 0.8626], label: 'Side by side' },
   { at: 'your plan against', img: 'cmp1', focus: [0.1, 0.05, 0.9, 0.9], box: rr('cmp1', 'cmpWinner'), label: 'The answer first' },
-  { at: 'every measure', img: 'cmp1', focus: [0.1, 0.05, 0.9, 0.9], box: [0.1275, 0.389, 0.8725, 0.867], label: 'Every measure, to scale' },
+  { at: 'every measure', img: 'cmp1', focus: [0.1, 0.05, 0.9, 0.9], box: [0.1275, 0.3852, 0.8725, 0.8626], label: 'Every measure, to scale' },
 ] });
-beatScene('report', { kick: ['05', 'Report', 'A column beside the Moon; nothing covered.'], beats: [
-  { img: 'report', focus: near(rr('report', 'openBtn'), 0.45), box: rr('report', 'openBtn'), label: 'Open the full report', click: true },
-  { at: 'It opens as a column', img: 'report_col', focus: [0.2325, 0.05, 1, 1], box: rr('report_col', 'report'), label: 'Report column' },
-  { at: 'Expand it', img: 'report_col', focus: [0.5, 0.05, 1, 0.6], box: rr('report_col', 'expand'), label: 'Expand' },
-  { at: 'read everything', img: 'report_wide', focus: [0.4, 0.05, 1, 1], box: rr('report_wide', 'report'), label: 'Everything, wider' },
-  { at: 'print it', img: 'report_wide', focus: [0.5, 0.03, 1, 0.5], box: rr('report_wide', 'reportTools'), label: 'Print · JSON · CSV · link' },
+const RT = rr('report_wide', 'reportTools');
+beatScene('report', { kick: ['06', 'Report', 'Read it, print it, share it.'], beats: [
+  { img: 'report', focus: [0, 0.05, 0.2325, 0.62], box: rr('report', 'openBtn'), label: 'Open the full report', click: true },
+  { at: 'as a column', img: 'report_col', cam: WIDE, box: rr('report_col', 'report'), label: '' },
+  { at: 'or expand it', img: 'report_wide', focus: [0.4, 0.03, 1, 1], box: rr('report_wide', 'report'), label: '' },
+  { at: 'Then print it', img: 'report_wide', focus: [0.5, 0.0, 1, 0.45], box: RT, label: 'Print · copy a link · data files' },
 ] });
-beatScene('terrain', { kick: ['', 'Terrain 3D', 'NASA LOLA 20 m terrain at the site.'], beats: [
-  { img: 'report', focus: near(rr('report', 'terrainBtn'), 0.45), box: rr('report', 'terrainBtn'), label: 'Terrain 3D', click: true },
-  { at: 'Terrain 3D puts', img: 'terrain0', focus: rr('terrain0', 'cesium') },
-  { at: 'Sun and Earth', img: 'terrain1', focus: rr('terrain0', 'cesium'), box: [0.28, 0.4, 0.72, 0.64], label: 'Sun ray · Earth ray' },
-  { at: 'Back takes you', img: 'terrain1', focus: [0.55, 0, 1, 0.5], box: rr('terrain0', 'back'), label: 'Back to your plan', click: false },
-  { at: 'your plan', img: 'terrain_back', cam: { cx: .5, cy: .5, s: .92, dy: 10 } },
+const CES = rr('terrain0', 'cesium');
+beatScene('terrain', { kick: ['', 'Terrain 3D', 'Stand on the ground at your site.'], beats: [
+  { img: 'terrain_btn', focus: [0, 0.42, 0.2325, 0.92], box: rr('terrain_btn', 'terrainBtn'), label: 'See it up close', click: true },
+  { at: "on NASA's", img: 'terrain0', cam: WIDE },
+  { at: 'Stand at the site', img: 'terrain_sun', cam: WIDE, box: U(rr('terrain_sun', 'stand'), rr('terrain_sun', 'standE')), label: 'Look towards the Sun or Earth' },
+  { at: 'or Earth', img: 'terrain_earth', cam: WIDE, box: rr('terrain_earth', 'standE'), label: 'Towards Earth' },
+  { at: 'Back takes you', img: 'terrain_earth', focus: [0.55, 0, 1, 0.45], box: rr('terrain0', 'back'), label: 'Back to your plan' },
+  { at: 'your plan', img: 'terrain_back', cam: WIDE },
 ] });
 beatScene('help', { beats: [
   { img: 'help', focus: [0.55, 0, 1, 0.45] },
-  { at: 'guided tour', img: 'help', focus: [0.55, 0, 1, 0.45], box: rr('help', 'tourItem'), label: 'A tour for every view' },
+  { at: 'guided tour', img: 'help', focus: [0.55, 0, 1, 0.45], box: rr('help', 'tourItem'), label: 'A one-minute tour' },
   { at: 'Ask Lumi', img: 'lumi2', focus: pad(rr('lumi2', 'lumi'), 0.06, 0.01), box: rr('lumi2', 'lumiAnswer'), label: 'Answers from the same engine' },
   { at: 'the accuracy page', img: 'help', focus: [0.55, 0, 1, 0.45], box: rr('help', 'trustItem'), label: 'Accuracy, data and sources' },
-  { at: 'every number was checked', img: 'trust', focus: [0.25, 0, 0.75, 0.6], box: rr('trust', 'trustTable'), label: 'Checked against what flew' },
+  { at: 'shows how the', img: 'trust', focus: [0.25, 0, 0.75, 0.6], box: rr('trust', 'trustTable'), label: 'Checked against what flew' },
 ] });
 // Outro: the accuracy numbers, then the end card
 {
   const sc = T.outro;
   beatScene('outro', { beats: [
-    { img: 'trust', focus: [0.25, 0.0, 0.75, 0.25], box: [0.2794, 0.11, 0.7206, 0.21], label: 'Checked against NASA data' },
+    { img: 'trust', focus: [0.25, 0.0, 0.75, 0.25], box: [0.2794, 0.074, 0.7206, 0.2], label: 'Checked against NASA data' },
     { at: 'Free, open source', img: 'trust', focus: [0.25, 0.0, 0.75, 0.25] },
   ] });
   const g = el(`<div class="layer"><img class="full" src="${A('land_end.png')}" style="filter:brightness(.55) blur(2px);transform-origin:50% 12%"><div class="layer" style="background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.55) 55%,#000 82%)"></div><div class="txt" style="top:470px">
@@ -371,11 +403,12 @@ beatScene('help', { beats: [
     <div style="margin-top:14px;font:500 30px Inter;color:#c7c9d1">Lunar Site Planner · Team Dell Monitors · NASA Space Apps 2026</div>
     <div class="url">arairo.github.io/IMPROVED_lunarmoon-</div>
     <div style="margin-top:26px;font:500 22px Inter;color:#8e93a0">doi.org/10.5281/zenodo.24435109 · A screening tool, not a landing approval</div></div></div>`);
-  root.appendChild(g);
+  root.appendChild(g); const black = el('<div class="layer" style="background:#000;z-index:98"></div>'); root.appendChild(black);
   S.push((t) => {
+    const kb = prog(t, DURATION - 0.8, DURATION - 0.05); show(black, kb > 0); black.style.opacity = kb; // fade the whole picture, not only the card
     const a = sc.start + (sc.end - sc.start) * 0.56; const on = t > a; show(g, on); if (!on) return;
     const k = out(prog(t, a, a + 1.4)); g.querySelector('img').style.transform = `scale(${lerp(2.3, 2.1, k)})`;
-    g.style.opacity = Math.min(k, 1 - prog(t, DURATION - 0.8, DURATION));
+    g.style.opacity = k;
   });
 }
 
@@ -387,7 +420,7 @@ beatScene('help', { beats: [
   window.CHAPTERS = chs;
   S.push((t) => {
     const vis = prog(t, T.intro.end - 0.6, T.intro.end) * (1 - prog(t, T.outro.start + (T.outro.end - T.outro.start) * 0.5, T.outro.start + (T.outro.end - T.outro.start) * 0.56));
-    bar.style.opacity = vis; lab.style.opacity = vis;
+    document.getElementById('topscrim').style.opacity = vis; bar.style.opacity = vis; lab.style.opacity = vis;
     [...bar.children].forEach((x, i) => { x.firstChild.style.width = `${100 * clamp((t - chs[i].a) / (chs[i].b - chs[i].a))}%`; });
     const i = Math.max(0, chs.findIndex((c) => t >= c.a && t < c.b));
     const nmText = chs[i].name;
