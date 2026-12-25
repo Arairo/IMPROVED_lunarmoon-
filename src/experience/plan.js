@@ -2,9 +2,9 @@
 // shift the date a day, or find the next good landing window, with a plain
 // sentence saying what changed, an Undo, and an honest ±250 m range.
 
-import { nudgeSite, windowStats, describeChange, positionRange, landingDispersionAsync, robustAimAsync } from '../core/planning.js';
+import { nudgeSite, windowStats, describeChange, positionRange, landingDispersionAsync, robustAimAsync, nearbySpotsAsync } from '../core/planning.js';
 import { destination } from '../core/geo.js';
-import { ensureHiresTile } from '../core/horizon.js';
+import { ensureHiresTile, groundSlope } from '../core/horizon.js';
 import { showToast } from '../ui/modals.js';
 
 const DAY = 86400000;
@@ -44,6 +44,10 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
       <button type="button" class="p-find" data-disp>Check the landing area</button>
     </div>
     <div class="p-disp" data-disp-out hidden aria-live="polite"></div>
+    <div class="p-row"><span class="p-lbl">Near</span>
+      <button type="button" data-near>Find a better spot within 5 km</button>
+    </div>
+    <div class="p-disp" data-near-out hidden aria-live="polite"></div>
     <p class="p-out" aria-live="polite"></p>
     <div class="p-foot"><button type="button" class="p-undo" data-undo hidden>Undo</button><span class="p-range" title="Positional sensitivity: the same 30 days at this point and 250 m north, south, east and west (about one 240 m terrain cell). It shows how much the exact landing point matters; it is not an error bar and does not include terrain or model uncertainty."></span></div>`;
   host.prepend(card);
@@ -153,6 +157,40 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
     })();
   });
 
+  // A better spot within 5 km (moved here from Terrain 3D, Dec 2026).
+  const nearOut = card.querySelector('[data-near-out]');
+  let nearKey = ''; // the plan the search result belongs to
+  const planKey = () => `${app.site.lat},${app.site.lon}|${app.windowStartMs}|${JSON.stringify(app.config)}`;
+  card.querySelector('[data-near]').addEventListener('click', async () => {
+    const site = app.site, start = app.windowStartMs, myKey = planKey();
+    nearKey = myKey;
+    nearOut.hidden = false;
+    nearOut.innerHTML = '<span class="w-spinner" style="width:12px;height:12px;border-width:2px"></span> Checking the ground within 5 km…';
+    const stale = () => nearKey !== myKey || planKey() !== myKey;
+    await ready(site);
+    const slopeAt = (lat, lon) => { const s = groundSlope(lat, lon); return s && s.cell <= 1000 ? s.slopeDeg : null; };
+    const r = stale() ? null : await nearbySpotsAsync(site, start, app.config, { slopeAt }, { isCancelled: stale });
+    if (!r || stale()) { if (nearKey === myKey) nearOut.hidden = true; return; }
+    const head = `Checked ${r.checked} points within 5 km${approxNote(r)}.`;
+    if (!r.spots.length) { nearOut.textContent = `${head} None on ground of 10° or less gives power and radio together noticeably more often than here (${pct(r.base.both)} of the next 30 days).`; return; }
+    nearOut.innerHTML = `${head} Power and radio together, next 30 days: ${pct(r.base.both)} here.` + r.spots.map((s, i) => `<div class="p-spot"><span><b>${pct(s.both)}</b> ${distWord(s.dist)} ${dirWord(s.az)}${s.slopeDeg == null ? '' : `, ${s.slopeDeg.toFixed(0)}° slope`}</span><button type="button" class="p-aim" data-near-go="${i}" aria-label="Move ${distWord(s.dist)} ${dirWord(s.az)}">Move there</button></div>`).join('');
+    nearOut.querySelectorAll('[data-near-go]').forEach((b) => b.addEventListener('click', async () => {
+      const s = r.spots[Number(b.dataset.nearGo)];
+      const base = site.baseName || site.short || site.name, where = `${distWord(s.dist)} ${dirWord(s.az)}`;
+      const moved = { ...nudgeSite(site, 'N', 0.001), lat: s.lat, lon: s.lon, id: `custom-${s.lat.toFixed(4)},${s.lon.toFixed(4)}`, name: `${base}, ${where}`, short: `${base} · ${where}` };
+      await ready(moved);
+      if (app.site !== site) return;
+      const before = stats(site);
+      remember();
+      getGlobe()?.setGhost?.(site.lat, site.lon);
+      selectSite(moved, false);
+      const after = stats(moved);
+      say(describeChange(`Moved ${where}`, before, after) + approxNote(before, after));
+      markMine();
+      nearOut.hidden = true;
+    }));
+  });
+
   undoBtn.addEventListener('click', () => {
     const prev = history.pop();
     if (!prev) return;
@@ -174,6 +212,7 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
     // page must not download. Opening Pro mode calls refresh() again.
     if (document.body.dataset.mode !== 'pro') { key = ''; return; }
     if (dispKey && dispKey !== `${app.site.lat},${app.site.lon}|${app.windowStartMs}|${card.querySelector('[data-rad]').value}`) { dispKey = ''; dispOut.hidden = true; }
+    if (nearKey && nearKey !== planKey()) { nearKey = ''; nearOut.hidden = true; }
     if (mine && (mine.site !== app.site || mine.start !== app.windowStartMs)) {
       mine = null;
       history.length = 0;

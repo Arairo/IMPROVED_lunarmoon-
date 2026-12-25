@@ -42,7 +42,7 @@ export function validateSession(raw, now = Date.now()) {
     windowDays: [15, 30, 90, 365].includes(s.windowDays) ? s.windowDays : 30,
     view: ['globe', 'polar', 'flight'].includes(s.view) ? s.view : 'globe',
     mode: s.mode === 'compare' ? 'compare' : 'explorer',
-    step: Number.isInteger(s.step) && s.step >= 0 && s.step <= 4 ? s.step : 0,
+    step: Number.isInteger(s.step) && s.step >= 0 && s.step <= 5 ? s.step : 0,
     scenarios: Array.isArray(s.scenarios) ? s.scenarios.filter((c) => okSite(c?.site) && finite(c.startMs)).slice(0, 12) : [],
   };
 }

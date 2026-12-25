@@ -45,5 +45,5 @@ after the Date step must stay on that date: don't press Reset Date.
 The Kokoro TTS model files (`kokoro-v1.0.int8.onnx`, `voices-v1.0.bin`) are not in
 the repo. Run `pip install kokoro-onnx soundfile`, then download the files from the
 kokoro-onnx releases into `/tmp/claude-0/tts/`. Every video carries an
-"SI-assisted" label. Terrain 3D keeps its own interactive walkthrough
-(`src/planner/ui/videoTutorial.js`, `lunar-site-planner-tutorial.mp4`).
+"SI-assisted" label. `lunar-site-planner-tutorial.mp4` is the first tutorial, made for
+the old Terrain 3D page; nothing in the app plays it any more.

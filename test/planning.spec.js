@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nudgeSite, windowStats, describeChange, findNextWindow, positionRange } from '../src/core/planning.js';
+import { nudgeSite, windowStats, describeChange, findNextWindow, positionRange, nearbySpots } from '../src/core/planning.js';
 import { surfaceDistance } from '../src/core/geo.js';
 import { DEFAULT_CONFIG, prepareSite, evaluate, screenNow, earthLinkOk } from '../src/core/analysis.js';
 
@@ -143,4 +143,20 @@ test('Landing dispersion and safer aim: sliced versions give identical results a
   let calls = 0;
   const cancelled = await robustAimAsync(site, t0, cfg, { radiusM: 400, n: 5, days: 10 }, { sliceMs: 0, isCancelled: () => ++calls > 3 });
   assert.equal(cancelled, null);
+});
+
+test('nearbySpots: only better, flat enough, well-separated spots, best first', () => {
+  const malapert = { id: 'x', name: 'Malapert Massif', lat: -85.9948, lon: -0.236 };
+  const r = nearbySpots(malapert, T0, DEFAULT_CONFIG, { ringsKm: [1.2, 3] });
+  assert.equal(r.checked, 8 + 15);
+  assert.ok(r.spots.length <= 3);
+  r.spots.forEach((s, i) => {
+    assert.ok(s.both >= r.base.both + 0.02, 'beats the site by 2 points');
+    if (i) assert.ok(r.spots[i - 1].both >= s.both, 'best first');
+    for (const o of r.spots.slice(i + 1)) assert.ok(surfaceDistance(s.lat, s.lon, o.lat, o.lon) >= 900, 'at least 900 m apart');
+  });
+  // Ground that is too steep everywhere leaves nothing to suggest, but was still looked at.
+  const steep = nearbySpots(malapert, T0, DEFAULT_CONFIG, { ringsKm: [1.2], slopeAt: () => 25 });
+  assert.equal(steep.checked, 8);
+  assert.equal(steep.spots.length, 0);
 });

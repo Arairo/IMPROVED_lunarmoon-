@@ -12,8 +12,8 @@ const ROWS = [
   { key: 'sun', label: 'Sun' },
   { key: 'power', label: 'Power' },
   { key: 'earth', label: 'Earth' },
-  { key: 'dsn', label: 'DSN' },
-  { key: 'dte', label: 'DTE link' },
+  { key: 'dsn', label: 'Antennas' },
+  { key: 'dte', label: 'Radio link' },
 ];
 const HOUR = 3600000;
 const DAY = 86400000;

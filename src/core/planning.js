@@ -4,7 +4,7 @@
 // number comes from prepareSite() + scan().
 
 import { prepareSite, scan } from './analysis.js';
-import { destination } from './geo.js';
+import { destination, surfaceDistance } from './geo.js';
 
 const DAY = 86400000;
 const HOUR = 3600000;
@@ -271,4 +271,49 @@ function* aimSteps(site, startMs, config, { radiusM = 500, n = 13, days = 30 } =
     if (!best || d.p10 > best.dispersion.p10 + 1e-9) best = { aim: c, dispersion: d };
   }
   return best;
+}
+
+/**
+ * Better spots within a few kilometres: rings of points round the site, each with its own
+ * terrain skyline, ranked by time with the Sun and Earth up together over the next `days`.
+ * `slopeAt(lat, lon)` (degrees, or null if unknown) leaves out ground steeper than
+ * `maxSlopeDeg`. Returns { base, checked, spots }: up to three spots that beat the site by
+ * 2 points or more, at least 900 m apart, best first.
+ */
+function* nearbySteps(site, startMs, config, { ringsKm = [0.6, 1.2, 2, 3, 4, 5], days = 30, slopeAt = () => null, maxSlopeDeg = 10 } = {}) {
+  const at = (p, i, step) => windowStats({ id: `${site.id}-n${i}`, name: '', lat: p.lat, lon: p.lon }, startMs, config, days, step);
+  const base = at(site, 'base', 2 * HOUR);
+  yield;
+  const found = [];
+  let checked = 0;
+  for (const km of ringsKm) {
+    const n = Math.max(8, Math.round(km * 5));
+    for (let k = 0; k < n; k++) {
+      const az = (360 * k) / n, p = destination(site.lat, site.lon, az, km * 1000);
+      checked++;
+      const slopeDeg = slopeAt(p.lat, p.lon);
+      if (slopeDeg != null && slopeDeg > maxSlopeDeg) continue;
+      found.push({ lat: p.lat, lon: p.lon, dist: km * 1000, az, slopeDeg, both: at(p, `${km}-${k}`, 4 * HOUR).both });
+      yield;
+    }
+  }
+  found.sort((a, b) => b.both - a.both);
+  const spots = [];
+  for (const c of found.slice(0, 24)) {
+    if (spots.length === 3) break;
+    if (spots.some((s) => surfaceDistance(s.lat, s.lon, c.lat, c.lon) < 900)) continue;
+    // The ranking used 4-hour steps; what is shown uses the same 2-hour steps as the site.
+    const fine = { ...c, ...at(c, `f${c.dist}-${c.az}`, 2 * HOUR) };
+    if (fine.both >= base.both + 0.02) spots.push(fine);
+    yield;
+  }
+  spots.sort((a, b) => b.both - a.both);
+  return { base, checked, spots, approximate: base.approximate };
+}
+export function nearbySpots(site, startMs, config, opts = {}) {
+  return runSync(nearbySteps(site, startMs, config, opts));
+}
+/** nearbySpots without blocking the page; null if cancelled. */
+export function nearbySpotsAsync(site, startMs, config, opts = {}, control = {}) {
+  return runSliced(nearbySteps(site, startMs, config, opts), control);
 }

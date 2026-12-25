@@ -57,12 +57,17 @@ async function cesiumPixels() {
   });
 }
 async function camPos() {
-  return app(() => { const p = window.lunarApp.scene.viewer.camera.positionWC; return [p.x, p.y, p.z]; });
+  // Position plus where it looks (a full turn counts as 2,000 km): the two "Stand here"
+  // views share one spot and differ only in direction.
+  return app(() => { const c = window.lunarApp.scene.viewer.camera, p = c.positionWC, d = c.directionWC; return [p.x + d.x * 1e6, p.y + d.y * 1e6, p.z + d.z * 1e6]; });
 }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-async function selectSiteByName(name) {
-  await page.fill('#siteFilter', '');
-  await page.click(`.site-item:has-text("${name}")`);
+/** The analysis window, as "2027-06-15 → 30 days" (read from the app: the panel no longer shows it). */
+const winText = () => `${new Date(window.lunarApp.windowStartMs).toISOString().slice(0, 10)} → ${window.lunarApp.windowDays} days`;
+/** Terrain 3D has no site list: a site comes in through the link, as from Professional. */
+async function goSite(id) {
+  await page.evaluate((x) => { location.hash = `id=${x}`; }, id);
+  await page.waitForFunction((x) => window.lunarApp.site?.id === x, id);
   await wait(400);
 }
 async function assessmentClean() {
@@ -75,8 +80,6 @@ async function assessmentClean() {
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
-  // The start-up welcome dialog is tested on its own below.
-  await ctx.addInitScript(() => { try { localStorage.setItem('lsp.welcomeOff', '1'); } catch {} });
   page = await ctx.newPage();
   page.setDefaultTimeout(120000);
   let ionRequests = 0;
@@ -120,84 +123,28 @@ async function assessmentClean() {
     assert(r.ellipsoidR === 1737400, 'globe is not the Moon ellipsoid');
     return `Earth at ${r.earthKm.toFixed(0)} km, globe radius ${r.ellipsoidR} m, light=${r.light}`;
   });
-  await check('Sky plot and timeline canvases draw', async () => {
-    const a = await canvasInk('#skyplot'); const b = await canvasInk('#timeline');
-    assert(a.colors > 8 && b.colors > 8, `sky ${JSON.stringify(a)} timeline ${JSON.stringify(b)}`);
-    return `sky plot ${a.colors} colours, timeline ${b.colors} colours`;
+  await check('Timeline canvas draws', async () => {
+    const b = await canvasInk('#timeline');
+    assert(b.colors > 8, `timeline ${JSON.stringify(b)}`);
+    return `timeline ${b.colors} colours`;
   });
-  await check('Verdict tiles, countdowns, window stats and link block populated', async () => {
+  await check('Results: only power, Earth link and what changes next', async () => {
     const t = await assessmentClean();
-    for (const s of ['POWER', 'EARTH LINK', 'Time sunlit', 'Longest continuous darkness', 'Battery', 'Light time', 'Free-space loss', 'Goldstone', 'Madrid', 'Canberra']) assert(t.toUpperCase().includes(s.toUpperCase()), `missing "${s}"`);
+    for (const s of ['POWER', 'EARTH LINK', 'in Professional']) assert(t.toUpperCase().includes(s.toUpperCase()), `missing "${s}"`);
     assert(/(Sunset|Sunrise)/.test(t) && /(Earthset|Earthrise|Earth centre (sets|rises))/.test(t), 'countdowns missing');
-    return 'all blocks present, no NaN/undefined';
+    assert(!(await page.$('#siteList, #compareDrawer, #polarMap, dialog.welcome, #videoBtn, #tourBtn')), 'a removed part is still on the page');
+    return 'present, no NaN/undefined, no duplicates of Professional';
   });
 
   // ---------------------------------------------------------------- every curated site
-  await check('Every curated site selects and evaluates cleanly', async () => {
-    const names = await page.$$eval('.site-item .name', (els) => els.map((e) => e.textContent));
-    const bad = [];
-    for (const n of names) {
-      await page.click(`.site-item:has(.name:text-is("${n.replace(/"/g, '\\"')}"))`);
-      await wait(250);
-      const title = await text('.site-title h2');
-      const t = await text('#assessment');
-      if (title !== n) bad.push(`${n}: title=${title}`);
-      if (BAD.test(t)) bad.push(`${n}: bad token`);
-      const sel = await page.$eval('.site-item.selected .name', (e) => e.textContent).catch(() => null);
-      if (sel !== n) bad.push(`${n}: list highlight=${sel}`);
-    }
-    assert(!bad.length, bad.join('; '));
-    return `${names.length} sites OK`;
-  });
-  await check('Physics spot-checks: crater floor, far side, Apollo', async () => {
-    await page.fill('#siteFilter', 'Shackleton crater');
-    await page.click('.site-item'); await wait(400);
-    let t = await text('#assessment');
-    assert(t.includes('0 W') && t.includes('No sunlight'), 'Shackleton floor should have no sunlight');
-    assert(/Time sunlit[^\n]*\n?\s*0\.0%/.test(t), 'Shackleton sunlit should be 0.0%');
-    await page.fill('#siteFilter', 'Chang’e 4'); await page.click('.site-item'); await wait(400);
-    t = await text('#assessment');
-    assert(t.includes('Unavailable') && /Earth visible \(any part of disk\)\s*0\.0%/.test(t), 'Chang’e 4 should never see Earth');
-    await page.fill('#siteFilter', 'Apollo 11'); await page.click('.site-item'); await wait(400);
-    t = await text('#assessment');
-    assert(/Earth visible \(any part of disk\)\s*100\.0%/.test(t), 'Apollo 11 should always see Earth');
-    // Since the whole-Moon LOLA grid was added, Apollo 11 has real terrain too.
-    assert(/LOLA .*global grid/.test(t), 'Apollo 11 should use the whole-Moon LOLA grid');
-    await page.fill('#siteFilter', '');
-    return 'floor 0% sun, Chang’e 4 0% Earth, Apollo 11 100% Earth';
-  });
 
   // ---------------------------------------------------------------- filter + coords
-  await check('Site filter narrows the list', async () => {
-    await page.fill('#siteFilter', 'apollo');
-    const n = await page.$$eval('.site-item', (e) => e.length);
-    await page.fill('#siteFilter', 'zzzz');
-    const z = await page.$$eval('.site-item', (e) => e.length);
-    await page.fill('#siteFilter', '');
-    const all = await page.$$eval('.site-item', (e) => e.length);
-    assert(n === 6 && z === 0 && all > 25, `apollo=${n} zzzz=${z} all=${all}`);
-    return `apollo→${n}, nonsense→0, cleared→${all}`;
-  });
-  await check('Coordinate entry: decimal, N/S/E/W and invalid input', async () => {
-    await page.fill('#coordInput', '-88.5, 120'); await page.press('#coordInput', 'Enter'); await wait(500);
-    let title = await text('.site-title h2');
-    assert(title.includes('88.50°S 120.00°E'), `got ${title}`);
-    await page.fill('#coordInput', '85.2S 30.5W'); await page.click('#coordForm button'); await wait(500);
-    title = await text('.site-title h2');
-    assert(title.includes('85.20°S 30.50°W'), `got ${title}`);
-    await page.fill('#coordInput', 'not a place'); await page.click('#coordForm button'); await wait(300);
-    const st = await text('#coordError');
-    assert(/Enter latitude and longitude/.test(st) && (await page.isVisible('#coordError')), `no validation message (${st})`);
-    assert((await page.getAttribute('#coordInput', 'aria-invalid')) === 'true', 'input not marked invalid');
-    assert((await text('.site-title h2')).includes('85.20°S'), 'invalid input changed the site');
-    return 'parsed both formats, rejected garbage with a message';
-  });
 
   // ---------------------------------------------------------------- time controls
-  await selectSiteByName('Shackleton connecting ridge');
+  await goSite('ridge');
   await check('Date picker re-anchors the analysis window', async () => {
     await page.fill('#datetime', '2027-06-15T12:00'); await page.dispatchEvent('#datetime', 'change'); await wait(600);
-    const lbl = await text('#winLabel');
+    const lbl = await app(winText);
     const ms = await app(() => window.lunarApp.timeMs);
     assert(lbl.startsWith('2027-06-15'), `window label ${lbl}`);
     assert(ms === Date.UTC(2027, 5, 15, 12), 'time not set (UTC)');
@@ -252,7 +199,7 @@ async function assessmentClean() {
     const out = [];
     for (const w of [15, 30, 90, 365]) {
       await page.click(`[data-window="${w}"]`); await wait(w === 365 ? 1500 : 500);
-      const lbl = await text('#winLabel');
+      const lbl = await app(winText);
       const active = await page.$eval(`[data-window="${w}"]`, (b) => b.classList.contains('active'));
       assert(lbl.includes(`${w} days`) && active, `w=${w}: ${lbl}`);
       out.push(lbl.split('→')[1].trim());
@@ -276,7 +223,7 @@ async function assessmentClean() {
     return 'click → 50%, drag → 80%';
   });
   await check('Countdown matches the actual sun/Earth transition', async () => {
-    await page.fill('#siteFilter', 'Apollo 11'); await page.click('.site-item'); await wait(300);
+    await goSite('a11');
     await page.fill('#datetime', '2027-01-01T00:00'); await page.dispatchEvent('#datetime', 'change'); await wait(500);
     const r = await app(() => {
       const t = document.querySelector('#cdSun .when').textContent;
@@ -289,23 +236,12 @@ async function assessmentClean() {
     await page.fill('#datetime', new Date(r.ms + 120000).toISOString().slice(0, 16)); await page.dispatchEvent('#datetime', 'change'); await wait(300);
     const after = await text('#vPower .big');
     assert((before === '0 W') !== (after === '0 W'), `before=${before} after=${after}`);
-    await page.fill('#siteFilter', '');
     return `${r.label} ${r.when}: ${before} → ${after}`;
   });
 
-  // ---------------------------------------------------------------- learn + settings
-  await check('Learn mode toggles explanations', async () => {
-    await selectSiteByName('Shackleton connecting ridge');
-    await page.click('#learnBtn'); await wait(200);
-    const vis = await page.$eval('#learnTop', (e) => getComputedStyle(e).display);
-    const t = await text('#learnTop');
-    await page.click('#learnBtn'); await wait(200);
-    const hid = await page.$eval('#learnTop', (e) => getComputedStyle(e).display);
-    assert(vis === 'block' && hid === 'none', `${vis}/${hid}`);
-    assert(t.includes('pole is so extreme') && !t.includes('no Earth here'), 'wrong learn text for ridge');
-    return 'shown/hidden; polar text correct';
-  });
+  // ---------------------------------------------------------------- settings
   await check('Spacecraft dialog: power, radio, mast and cancel', async () => {
+    await goSite('ridge');
     await page.fill('#datetime', '2026-11-05T00:00'); await page.dispatchEvent('#datetime', 'change'); await wait(400);
     const w0 = await app(() => window.lunarApp.lastNow.sun.watts);
     await page.click('#settingsBtn');
@@ -313,9 +249,9 @@ async function assessmentClean() {
     await page.selectOption('select[name=preset]', 'x_hga');
     await page.click('button[value=save]'); await wait(800);
     const w1 = await app(() => window.lunarApp.lastNow.sun.watts);
-    const radio = await text('#radioLabel');
+    const radio = await app(() => window.lunarApp.config.comms.preset);
     assert(Math.abs(w1 / w0 - 2) < 0.01, `power ratio ${w1 / w0}`);
-    assert(radio.startsWith('X-band'), radio);
+    assert(radio === 'x_hga', radio);
     // cancel leaves config alone
     await page.click('#settingsBtn'); await page.fill('input[name=areaM2]', '9'); await page.click('button[value=cancel]'); await wait(300);
     assert((await app(() => window.lunarApp.config.power.areaM2)) === 4, 'cancel applied changes');
@@ -342,42 +278,6 @@ async function assessmentClean() {
   });
 
   // ---------------------------------------------------------------- views
-  await check('South-pole map: shows, overlays, zoom, click-to-pick', async () => {
-    await page.click('[data-view="polar"]'); await wait(800);
-    assert(!(await page.$eval('#polarWrap', (e) => e.hidden)), 'polar map hidden');
-    const a = await canvasInk('#polarMap');
-    await page.check('input[name=overlay][value=illum]'); await wait(400);
-    const b = await canvasInk('#polarMap');
-    assert(!(await page.$eval('#overlayScale', (e) => e.hidden)), 'legend scale hidden');
-    await page.check('input[name=overlay][value=earth]'); await wait(400);
-    const c = await canvasInk('#polarMap');
-    const box = await page.$eval('#polarMap', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
-    await page.mouse.move(box.x + box.w / 2, box.y + box.h / 2);
-    await page.mouse.wheel(0, -400); await wait(300);
-    // click an empty spot off-centre -> custom point south of 75S
-    await page.mouse.click(box.x + box.w * 0.62, box.y + box.h * 0.71); await wait(700);
-    const title = await text('.site-title h2');
-    // Imagery is greyscale with neutral markers, so the base map has few distinct colours.
-    assert(a.colors > 8 && b.colors > a.colors && c.colors > a.colors, `ink ${a.colors}/${b.colors}/${c.colors}`);
-    const lat = await app(() => window.lunarApp.site.lat);
-    assert(lat < -75, `picked lat ${lat}`);
-    await page.check('input[name=overlay][value=none]');
-    return `overlays redraw, wheel zoom OK, clicked → ${title}`;
-  });
-  await check('Polar map: clicking a site marker selects that site', async () => {
-    try {
-      await selectSiteByName('Shackleton connecting ridge');
-      await page.click('[data-view="polar"]'); await wait(500);
-      const box = await page.$eval('#polarMap', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top }; });
-      const pt = await app(() => window.lunarApp.polar.project(-89.67, 129.78));
-      await page.mouse.click(box.x + pt.x, box.y + pt.y); await wait(500);
-      const title = await text('.site-title h2');
-      assert(title === 'Shackleton crater floor', `got ${title}`);
-      return 'clicked the Shackleton floor marker → selected it';
-    } finally {
-      await page.click('[data-view="globe"]'); await wait(300);
-    }
-  });
   await check('3D camera buttons move the camera', async () => {
     const moved = [];
     await page.click('#viewSite'); await wait(3500);
@@ -438,69 +338,11 @@ async function assessmentClean() {
     return 'no requests to api.cesium.com, no ion error shown';
   });
 
-  // ---------------------------------------------------------------- compare
-  await check('Compare: add, slip ×3, nearby alternatives', async () => {
-    if (!(await app(() => document.body.classList.contains('compare-open')))) await page.click('#compareBtn');
-    await page.click('#clearScenarios');
-    await selectSiteByName('Shackleton connecting ridge');
-    await page.fill('#datetime', '2026-10-31T23:00'); await page.dispatchEvent('#datetime', 'change'); await wait(400);
-    await page.click('#addThis'); await wait(400);
-    let rows = await page.$$eval('table.cmp tbody tr', (r) => r.length);
-    assert(rows === 1, `after add: ${rows}`);
-    await page.click('#slipScenarios'); await wait(1500);
-    rows = await page.$$eval('table.cmp tbody tr', (r) => r.length);
-    assert(rows === 4, `after slip: ${rows} (planned row should not duplicate)`);
-    const dates = await page.$$eval('table.cmp td.scenario .meta', (e) => e.map((x) => x.textContent.split('·')[1].trim()));
-    await page.click('#nearbyScenarios');
-    await page.waitForFunction(() => !document.querySelector('#nearbyScenarios').disabled, null, { timeout: 180000 });
-    rows = await page.$$eval('table.cmp tbody tr', (r) => r.length);
-    assert(rows === 7, `after nearby: ${rows}`);
-    const st = await text('#sceneStatus');
-    const t = await text('#compareBody');
-    assert(!BAD.test(t), 'bad token in table');
-    const strips = await page.$$eval('canvas.strip', (c) => c.length);
-    assert(strips === 7, 'strips missing');
-    return `dates ${dates.join(', ')}; ${st}`;
-  });
-  await check('Compare: best/worst highlighting and screening', async () => {
-    const best = await page.$$eval('table.cmp td.best', (e) => e.length);
-    const worst = await page.$$eval('table.cmp td.worst', (e) => e.length);
-    const verdicts = await page.$$eval('table.cmp .status', (e) => e.map((x) => x.textContent));
-    // Highlights only appear where a column's spread exceeds its tolerance.
-    assert(best === worst || best > 0, `${best}/${worst}`);
-    assert(verdicts.length === 7 && (await text('#compareBody')).includes('illustrative thresholds'), `${verdicts.length} screening labels`);
-    return `${best} best / ${worst} worst cells; verdicts: ${[...new Set(verdicts)].join(', ')}`;
-  });
-  await check('Compare: row click loads that scenario', async () => {
-    await page.click('table.cmp tbody tr:nth-child(3) button.open'); await wait(800);
-    const st = await app(() => new Date(window.lunarApp.windowStartMs).toISOString().slice(0, 10));
-    const active = await page.$eval('table.cmp tbody tr:nth-child(3)', (r) => r.classList.contains('active'));
-    const rowDate = await page.$eval('table.cmp tbody tr:nth-child(3) td.scenario .meta', (e) => e.textContent.split('·')[1].trim());
-    assert(active && st === rowDate, `window ${st} vs row ${rowDate}`);
-    return `loaded slip +2 (${st})`;
-  });
-  await check('Compare: remove row, CSV export, clear, hide/show', async () => {
-    await page.click('table.cmp tbody tr:last-child [data-remove]'); await wait(300);
-    const rows = await page.$$eval('table.cmp tbody tr', (r) => r.length);
-    assert(rows === 6, `after remove ${rows}`);
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsv')]);
-    const path = await dl.path();
-    const csv = require('fs').readFileSync(path, 'utf8').trim().split('\n');
-    assert(csv.length === 7 && csv[0].startsWith('label,lat,lon'), `csv lines ${csv.length}`);
-    assert(!/NaN|undefined/.test(csv.join()), 'bad csv values');
-    await page.click('#toggleCompare'); await wait(300);
-    const hidden = await page.$eval('#compareDrawer', (e) => getComputedStyle(e).display);
-    await page.click('#compareBtn'); await wait(300);
-    const shown = await page.$eval('#compareDrawer', (e) => getComputedStyle(e).display);
-    await page.click('#clearScenarios'); await wait(200);
-    const count = await text('#compareCount');
-    assert(hidden === 'none' && shown !== 'none' && count === '0', `${hidden}/${shown}/${count}`);
-    return `CSV ${csv.length - 1} rows (${dl.suggestedFilename()}), drawer toggles, clear → 0`;
-  });
+  // ---------------------------------------------------------------- links
 
   // ---------------------------------------------------------------- links + keyboard
   await check('Copy link → reopening restores site, date and window', async () => {
-    await selectSiteByName('Ridge high point near Shackleton (88.8°S)');
+    await goSite('peak-shackleton');
     await page.click('[data-window="90"]');
     await page.fill('#datetime', '2027-08-01T06:00'); await page.dispatchEvent('#datetime', 'change'); await wait(500);
     await page.click('#copyLink'); await wait(300);
@@ -509,8 +351,8 @@ async function assessmentClean() {
     p2.on('pageerror', (e) => errors.push('pageerror(p2): ' + e.message));
     await p2.goto(link, { waitUntil: 'load' });
     // Wait for the analysis panel only; the 3D scene can be slow in a second software-WebGL page.
-    await p2.waitForFunction(() => document.querySelector('#winLabel')?.textContent, null, { timeout: 120000 });
-    const r = await p2.evaluate(() => ({ t: document.querySelector('.site-title h2').textContent, w: document.querySelector('#winLabel').textContent }));
+    await p2.waitForFunction(() => document.querySelector('#vPower .big'), null, { timeout: 120000 });
+    const r = await p2.evaluate(() => ({ t: document.querySelector('.site-title h2').textContent, w: `${new Date(window.lunarApp.windowStartMs).toISOString().slice(0, 10)} → ${window.lunarApp.windowDays} days` }));
     await p2.close();
     assert(r.t.startsWith('Ridge high point') && r.w.startsWith('2027-08-01') && r.w.includes('90 days'), JSON.stringify(r));
     await page.click('[data-window="30"]');
@@ -521,7 +363,7 @@ async function assessmentClean() {
     const p2 = await b2.newPage();
     p2.on('pageerror', (e) => errors.push('pageerror(link): ' + e.message));
     await p2.goto(BASE + '#site=-87.1234,45.5&t=2027-02-01T00:00Z&w=15', { waitUntil: 'load', timeout: 90000 });
-    await p2.waitForFunction(() => window.lunarApp && document.querySelector('#winLabel')?.textContent, null, { timeout: 60000 });
+    await p2.waitForFunction(() => window.lunarApp && document.querySelector('#vPower .big'), null, { timeout: 60000 });
     const r = await p2.evaluate(() => ({ lat: window.lunarApp.site.lat, lon: window.lunarApp.site.lon, w: window.lunarApp.windowDays, name: window.lunarApp.site.name }));
     await b2.close();
     assert(Math.abs(r.lat + 87.1234) < 1e-6 && r.lon === 45.5 && r.w === 15, JSON.stringify(r));
@@ -536,27 +378,20 @@ async function assessmentClean() {
     const playing = await app(() => window.lunarApp.playing);
     await page.keyboard.press('Space'); await wait(200);
     const stopped = !(await app(() => window.lunarApp.playing));
-    await page.click('#siteFilter'); await page.keyboard.press('Space'); await wait(200);
+    await page.click('#settingsBtn'); await page.focus('input[name=areaM2]'); await page.keyboard.press('Space'); await page.click('#settingsCancel'); await wait(200);
     const notPlaying = !(await app(() => window.lunarApp.playing));
-    await page.fill('#siteFilter', '');
     assert(t1 - t0 === 25 * 3600000 && playing && stopped && notPlaying, JSON.stringify({ d: (t1 - t0) / 3600000, playing, stopped, notPlaying }));
     return '→ +1 h, ⇧→ +1 d, space toggles, ignored in text field';
   });
 
   // ---------------------------------------------------------------- accessibility
   await check('Space activates a focused button instead of toggling playback', async () => {
-    const n0 = await app(() => window.lunarApp.scenarios.length);
-    await page.focus('#addScenario'); await page.keyboard.press('Space'); await wait(400);
-    const r = await app(() => ({ n: window.lunarApp.scenarios.length, playing: window.lunarApp.playing }));
-    assert(r.n === n0 + 1 && !r.playing, JSON.stringify(r));
-    return `scenarios ${n0} → ${r.n}, playback stayed off`;
-  });
-  await check('View tabs: ARIA roles and arrow-key switching', async () => {
-    await page.focus('#tab-globe'); await page.keyboard.press('ArrowRight'); await wait(400);
-    const r = await page.evaluate(() => ({ focus: document.activeElement.id, sel: document.querySelector('#tab-polar').getAttribute('aria-selected'), map: !document.querySelector('#polarWrap').hidden }));
-    await page.keyboard.press('ArrowLeft'); await wait(300);
-    assert(r.focus === 'tab-polar' && r.sel === 'true' && r.map, JSON.stringify(r));
-    return 'ArrowRight → South-pole map, ArrowLeft → 3D Moon';
+    const label = () => page.$eval('#reliefBtn', (b) => b.textContent);
+    const a = await label();
+    await page.focus('#reliefBtn'); await page.keyboard.press('Space'); await wait(400);
+    const b = await label(), playing = await app(() => window.lunarApp.playing);
+    assert(a !== b && !playing, `${a} -> ${b}, playing ${playing}`);
+    return `${a} → ${b}, playback stayed off`;
   });
   await check('Timeline works as a keyboard slider', async () => {
     const t0 = await app(() => window.lunarApp.timeMs);
@@ -570,91 +405,17 @@ async function assessmentClean() {
   });
   await check('Editing the link hash in the same tab updates the app', async () => {
     await page.evaluate(() => { location.hash = 'id=a11&site=0.67416,23.47315&t=2027-03-01T00:00Z&w=15'; }); await wait(1500);
-    const r = { t: await text('.site-title h2'), w: await text('#winLabel') };
+    const r = { t: await text('.site-title h2'), w: await app(winText) };
     assert(r.t.startsWith('Apollo 11') && r.w.startsWith('2027-03-01') && r.w.includes('15 days'), JSON.stringify(r));
     return `${r.t} · ${r.w}`;
   });
   await check('Glossary "?" buttons open definitions', async () => {
     const n = await page.$$eval('#assessment .gloss', (b) => b.length);
-    await page.click('#skyBlock .gloss'); await wait(300);
+    await page.click('#vPower .gloss'); await wait(300);
     const open = await page.evaluate(() => document.querySelector('.gloss-pop:popover-open')?.textContent || '');
     await page.keyboard.press('Escape');
-    assert(n >= 6 && open.includes('Terrain horizon'), `${n} buttons, popover "${open.slice(0, 40)}"`);
+    assert(n === 2 && open.includes('Solar disk'), `${n} buttons, popover "${open.slice(0, 40)}"`);
     return `${n} glossary buttons; popover opens and closes with Esc`;
-  });
-  await check('Video tutorial: opens from the top bar, plays with captions, chapters, Esc closes', async () => {
-    await page.click('#videoBtn');
-    await page.waitForSelector('dialog.vt[open]');
-    const imgs = await page.$$eval('.vt-shots img', (l) => Promise.all(l.map((i) => i.decode().then(() => i.naturalWidth).catch(() => 0))));
-    assert(imgs.length >= 6 && imgs.every((w) => w > 1000), `screenshots not loaded: ${imgs}`);
-    const audioOk = await page.evaluate(() => fetch(new URL('tutorial/narration.mp3', location.href)).then((r) => r.ok && r.headers.get('content-type')?.includes('audio')));
-    assert(audioOk, 'narration.mp3 missing');
-    await page.waitForFunction(() => /^0:0[2-9]|^0:[1-5]/.test(document.querySelector('.vt-cur').textContent), null, { timeout: 20000 });
-    const cap = await text('.vt-caption span');
-    assert(/Welcome to Lunar Site Planner/.test(cap), `caption "${cap}"`);
-    // Jump to the "Pick a landing site" chapter from the list.
-    await page.click('.vt-chapters [data-chapter="2"]');
-    await wait(1200);
-    const ch = await text('.vt-chapter-name');
-    const cap2 = await text('.vt-caption span');
-    assert(ch === 'Pick a landing site' && /click a name/.test(cap2), `chapter "${ch}", caption "${cap2}"`);
-    await page.keyboard.press('KeyC'); await wait(150);
-    const capOff = await page.$eval('.vt-caption', (e) => !e.classList.contains('on'));
-    await page.keyboard.press('KeyC');
-    await page.keyboard.press('Escape'); await wait(300);
-    const closed = await page.$eval('dialog.vt', (d) => !d.open);
-    assert(capOff && closed, JSON.stringify({ capOff, closed }));
-    return `${imgs.length} screenshots, narration track, captions toggle (C), chapter jump, Esc closes`;
-  });
-  await check('Start-up welcome: asks about the video, tour option, "don\'t ask again"', async () => {
-    // A fresh context, as a first-time visitor.
-    const tctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
-    const page = await tctx.newPage();
-    page.setDefaultTimeout(180000);
-    const text = (sel) => page.$eval(sel, (el) => el.innerText);
-    const app = (expr) => page.evaluate(expr);
-    await page.goto(BASE, { waitUntil: 'load' });
-    await page.waitForSelector('dialog.welcome[open]', { timeout: 30000 });
-    const welcomeText = await text('dialog.welcome');
-    assert(/video tutorial/i.test(welcomeText), 'welcome does not offer the video');
-    // Watch → the player opens; close it again.
-    await page.click('.welcome-actions [data-act="watch"]');
-    await page.waitForSelector('dialog.vt[open]');
-    await page.keyboard.press('Escape');
-    // Reload: asked again; choose the interactive tour this time.
-    await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector('dialog.welcome[open]', { timeout: 30000 });
-    await page.click('.welcome-actions [data-act="tour"]');
-    await page.waitForSelector('.tour-panel', { timeout: 180000 });
-    const titles = [];
-    for (let i = 0; i < 12 && (await page.$('.tour-panel')); i++) {
-      titles.push(await text('.tour-panel h2'));
-      if (await page.$('.tour-panel [data-act="do"]')) {
-        assert(await page.isDisabled('.tour-panel [data-act="next"]'), `step ${i + 1}: Next enabled before the task`);
-        await page.click('.tour-panel [data-act="do"]');
-        await page.waitForSelector('.tour-panel .tour-task.done', { timeout: 20000 });
-      }
-      await page.click('.tour-panel [data-act="next"]'); await wait(300);
-    }
-    const st = await app(() => ({ site: window.lunarApp.site.id, n: window.lunarApp.scenarios.length }));
-    assert(titles.length === 9 && st.site === 'ridge' && st.n >= 4, JSON.stringify({ titles, st }));
-    // Reload: tick "don't ask" and skip → the hint points at the button.
-    await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector('dialog.welcome[open]', { timeout: 30000 });
-    await page.check('.welcome [data-act="off"]');
-    await page.click('.welcome [data-act="skip"]');
-    const hinted = !!(await page.waitForSelector('.video-hint', { timeout: 5000 }).catch(() => null));
-    await page.reload({ waitUntil: 'load' });
-    await page.waitForFunction(() => window.lunarApp && document.querySelector('#vPower .big'), null, { timeout: 120000 });
-    await wait(1000);
-    const askedAgain = !!(await page.$('dialog.welcome[open]'));
-    await page.click('#tourBtn'); await wait(300);
-    const restarted = !!(await page.$('.tour-panel'));
-    await page.keyboard.press('Escape'); await wait(200);
-    const closed = !(await page.$('.tour-panel'));
-    await tctx.close();
-    assert(hinted && !askedAgain && restarted && closed, JSON.stringify({ hinted, askedAgain, restarted, closed }));
-    return `welcome opens the video or the ${titles.length}-step tour; skip points at the button; opt-out remembered; Tour button restarts; Esc exits`;
   });
 
   // ---------------------------------------------------------------- mobile
@@ -664,14 +425,13 @@ async function assessmentClean() {
     const b3 = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const m = await b3.newPage({ viewport: { width: 390, height: 844 } });
     m.setDefaultTimeout(120000);
-    await m.addInitScript(() => { try { localStorage.setItem('lsp.welcomeOff', '1'); } catch {} });
     m.on('pageerror', (e) => errors.push('pageerror(mobile): ' + e.message));
     const tl = Date.now(); await m.goto(BASE, { waitUntil: 'load', timeout: 90000 }); const loadMs = Date.now() - tl;
     await m.waitForFunction(() => window.lunarApp && document.querySelector('#vPower .big'), null, { timeout: 60000 });
     const views = {};
-    for (const pane of ['site', 'results', 'compare', 'view']) {
+    for (const pane of ['results', 'view']) {
       await m.click(`[data-pane-target="${pane}"]`); await m.waitForTimeout(400);
-      views[pane] = await m.evaluate((p) => ({ site: !!document.querySelector('#siteList').offsetParent, results: !!document.querySelector('#vPower').offsetParent, compare: !!document.querySelector('#compareBody').offsetParent, view: getComputedStyle(document.querySelector('.stage')).visibility === 'visible' })[p], pane);
+      views[pane] = await m.evaluate((p) => ({ results: !!document.querySelector('#vPower').offsetParent, view: getComputedStyle(document.querySelector('.stage')).visibility === 'visible' })[p], pane);
     }
     const r = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
     r.panel = Object.values(views).every(Boolean);

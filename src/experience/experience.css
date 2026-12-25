@@ -2005,3 +2005,7 @@ body[data-view='polar'] [data-x='layers'], body[data-view='flight'] [data-x='lay
 .xp-flow .f-fix { margin-top: 10px; }
 .xp-flow .f-fix p { margin: 0; font: 500 13px/1.45 var(--xp-font); color: var(--xp-ink); }
 .xp-flow .f-fix .f-row button { min-height: 34px; }
+
+/* What if: the better spots found within 5 km, one per line. */
+.xp-plan .p-spot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.xp-plan .p-spot button { flex: none; white-space: nowrap; }

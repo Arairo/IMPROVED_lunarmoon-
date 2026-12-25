@@ -456,6 +456,47 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return said.replace(/\s+/g, ' ').slice(0, 90);
   });
 
+  await check('Terrain 3D is one job: no duplicates, a moved site comes back, and the 5 km search is in What if', async () => {
+    const { ctx, page, errors } = await open(browser, '#pro&id=a3-ma&t=2027-03-01T00:00Z');
+    await page.waitForFunction(() => /GO|CARE/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });
+    // The search finds spots, says how many it checked, moves there, and Undo returns.
+    await goStep(page, 3);
+    await page.click('[data-near]');
+    await page.waitForFunction(() => /Checked \d+ points/.test(document.querySelector('[data-near-out]')?.textContent || ''), null, { timeout: 120000 });
+    const near = await page.$eval('[data-near-out]', (e) => e.innerText.replace(/\s+/g, ' '));
+    const here = Number(near.match(/(\d+)% here/)?.[1]), found = [...near.matchAll(/(\d+)% [\d.]+ (?:km|m) \S+, (\d+)° slope/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    assert(found.length && found.every(([p, slope]) => p >= here + 1 && slope <= 10), near);
+    await page.click('[data-near-go="0"]');
+    await page.waitForFunction(() => / km | m /.test(document.querySelector('[data-sub="site"]').textContent), null, { timeout: 30000 });
+    await page.click('.xp-plan [data-undo]');
+    await page.waitForFunction(() => document.querySelector('[data-sub="site"]').textContent === 'Malapert Massif', null, { timeout: 30000 });
+    // Terrain 3D from the Report step: nothing Professional already has.
+    await goStep(page, 5);
+    await Promise.all([page.waitForURL(/planner\.html/, { timeout: 60000 }), page.$eval('[data-terrain]', (b) => b.click())]);
+    await page.waitForFunction(() => window.lunarApp && document.querySelector('#vPower .big'), null, { timeout: 60000 });
+    const extra = await page.$$eval('#siteList, #compareDrawer, #polarMap, dialog.welcome, #videoBtn, #tourBtn, #learnBtn, #addThis, #skyplot', (e) => e.map((x) => x.id));
+    assert(!extra.length, `still there: ${extra}`);
+    // Move the site there, reload, go back: Professional has the new spot, the same step and date.
+    await page.evaluate(() => { location.hash = 'site=-86.05000,1.00000&t=2027-03-01T00:00Z&w=30&from=pro'; });
+    await page.waitForFunction(() => Math.abs(window.lunarApp.site.lat + 86.05) < 1e-6);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => window.lunarApp?.site && Math.abs(window.lunarApp.site.lat + 86.05) < 1e-6 && document.querySelector('#vPower .big'), null, { timeout: 60000 });
+    await Promise.all([page.waitForURL(/#pro/, { timeout: 60000 }), page.$eval('a.mode-link', (a) => a.click())]);
+    await page.waitForFunction(() => /Custom point/.test(document.querySelector('[data-sub="site"]')?.textContent || ''), null, { timeout: 60000 });
+    assert(/1 Mar 2027/.test(await sub(page, 'date')), `date ${await sub(page, 'date')}`);
+    assert(await page.$eval('[data-go][aria-current="step"]', (b) => b.dataset.go) === '5', 'the Report step was not restored');
+    // A shared Terrain 3D link, no saved plan: Back opens the same place and date.
+    await page.evaluate(() => sessionStorage.clear());
+    const p2 = await ctx.newPage();
+    await p2.goto(BASE + 'planner.html#id=im2&t=2027-05-02T00:00Z', { waitUntil: 'load', timeout: 90000 });
+    await p2.waitForFunction(() => document.querySelector('#vPower .big'), null, { timeout: 60000 });
+    await Promise.all([p2.waitForURL(/#pro/, { timeout: 60000 }), p2.$eval('a.mode-link', (a) => a.click())]);
+    await p2.waitForFunction(() => /IM-2/.test(document.querySelector('[data-sub="site"]')?.textContent || '') && /2 May 2027/.test(document.querySelector('[data-sub="date"]')?.textContent || ''), null, { timeout: 60000 });
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return near.slice(0, 150);
+  });
+
   await check('Lunar Science Labs: opens directly with unlocked controls, runs Solar challenge, no phone overflow', async () => {
     const { ctx, page, errors } = await open(browser, '');
     await page.goto(BASE.replace(/\/?$/, '/') + 'labs.html#lab=solar', { waitUntil: 'load' });
@@ -529,6 +570,9 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     await page.waitForTimeout(1500);
     const fl = await page.$('#flightViewport .lsp-nowebgl');
     assert(fl, 'notice on the Flight view');
+    await page.goto(BASE + 'planner.html#id=ridge', { waitUntil: 'load', timeout: 90000 });
+    await page.waitForSelector('.no-3d', { timeout: 60000 });
+    assert(/W/.test(await page.$eval('#vPower .big', (e) => e.textContent)), 'Terrain 3D numbers without WebGL');
     assert(!errors.length, errors.join(' | '));
     await b.close();
     return 'notice + 2D map';

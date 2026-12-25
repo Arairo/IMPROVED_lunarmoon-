@@ -15,20 +15,13 @@ import { createMoonScene } from './scene/moonScene.js';
 import { loadTerrain, addHiresTileTo } from '../core/horizon.js';
 import { loadGlobalDem } from '../core/globalDem.js';
 import { DEFAULT_CONFIG, evaluate, isEarthUp, isSunUp, nextTransition, prepareSite, scan } from '../core/analysis.js';
-import { COMPUTED_SITES as CURATED_COMPUTED, SITES, SITE_GROUPS, parseCoordinates } from '../core/sites.js';
+import { COMPUTED_SITES as CURATED_COMPUTED, SITES, parseCoordinates } from '../core/sites.js';
 import { RADIO_PRESETS } from '../core/comms.js';
 import { PANEL_MODES } from '../core/power.js';
-import { SYNODIC_MONTH_DAYS } from '../core/ephemeris.js';
-import { destination, fromSouthPolar, surfaceDistance } from '../core/geo.js';
-import { renderNow, renderSkeleton, renderWindow } from './ui/assessment.js';
-import { drawSkyPlot } from './ui/skyplot.js';
+import { surfaceDistance } from '../core/geo.js';
+import { renderNow, renderSkeleton } from './ui/assessment.js';
 import { createTimeline } from './ui/timeline.js';
-import { createPolarMap, RAMP_CSS } from './ui/polarMap.js';
-import { renderCompare, scenariosToCsv } from './ui/compare.js';
-import { compass, escapeHtml, fmtLatLon, fromLocalInputValue, toLocalInputValue } from './ui/format.js';
-import { createTour } from './ui/tour.js';
-import { createVideoTutorial } from './ui/videoTutorial.js';
-import { createWelcome } from './ui/welcome.js';
+import { fmtLatLon, fromLocalInputValue, toLocalInputValue } from './ui/format.js';
 import { findBestSpots } from '../experience/bestSpots.js';
 import { createDriveReplay } from './ui/driveReplay.js';
 import { loadSession, saveSession, mergeConfig } from '../ui/session.js';
@@ -40,8 +33,6 @@ document.documentElement.dataset.theme = savedTheme || 'dark';
 const DATA = `${import.meta.env.BASE_URL}data`;
 const $ = (sel) => document.querySelector(sel);
 const STEP_FOR_WINDOW = { 15: 10, 30: 20, 90: 60, 365: 180 }; // minutes
-
-
 
 const app = {
   terrain: null,
@@ -57,8 +48,6 @@ const app = {
   ctx: null,
   scan: null,
   events: { sun: null, earth: null },
-  scenarios: [],
-  activeScenario: null,
   sites: [...CURATED_COMPUTED, ...SITES],
   illum: null,
 };
@@ -109,6 +98,8 @@ function scenarioLink() {
   p.set('w', app.windowDays);
   return `${location.origin}${location.pathname}#${p.toString()}`;
 }
+// The address bar also remembers that Professional opened this page, so a reload keeps its plan.
+const pageLink = () => scenarioLink() + (app.fromPro ? '&from=pro' : '');
 
 // ------------------------------------------------------------------ status
 function setStatus(msg) {
@@ -122,37 +113,12 @@ function setStatus(msg) {
   if (msg) setStatus.t = setTimeout(() => (el.textContent = ''), 9000);
 }
 
-// ------------------------------------------------------------------ site list
-function renderSiteList() {
-  const q = $('#siteFilter').value.trim().toLowerCase();
-  const groups = {};
-  for (const s of app.sites) {
-    if (q && !s.name.toLowerCase().includes(q)) continue;
-    (groups[s.group] ||= []).push(s);
-  }
-  const order = ['artemis', 'computed', 'south', 'clps', 'intl', 'apollo'];
-  $('#siteList').innerHTML = order
-    .filter((g) => groups[g]?.length)
-    .map(
-      (g) => `<h3>${SITE_GROUPS[g]}</h3>${groups[g]
-        .map(
-          (s) => `<button class="site-item ${app.site && app.site.id === s.id ? 'selected' : ''}" data-site="${s.id}">
-            <span class="name">${escapeHtml(s.name)}</span><span class="coords">${s.lat.toFixed(1)}, ${s.lon.toFixed(1)}</span></button>`,
-        )
-        .join('')}`,
-    )
-    .join('');
-  $('#siteList').querySelectorAll('[data-site]').forEach((b) =>
-    b.addEventListener('click', () => selectSite(app.sites.find((s) => s.id === b.dataset.site), { fly: true })),
-  );
-}
-
 // ------------------------------------------------------------------ core flow
 function computeScan(ctx, startMs, days) {
   return scan(ctx, { startMs, endMs: startMs + days * 86400000, stepMs: STEP_FOR_WINDOW[days] * 60000 }, app.config);
 }
 
-function selectSite(site, { fly = false, keepScenario = false } = {}) {
+function selectSite(site, { fly = false } = {}) {
   if (!site) return;
   app.site = site;
   app.ctx = prepareSite(site, app.terrain, app.config);
@@ -161,14 +127,11 @@ function selectSite(site, { fly = false, keepScenario = false } = {}) {
   addHiresTileTo(app.terrain, site.lat, site.lon, DATA).then((added) => {
     if (!added || app.site !== site) return;
     app.scene?.reloadTerrain?.();
-    selectSite(site, { keepScenario: true });
+    selectSite(site);
     setStatus('20 m LOLA terrain loaded around this site');
   }).catch(() => {});
-  if (!keepScenario) app.activeScenario = null;
   app.scene?.setSelected(site);
-  polar?.setSelected(site);
   renderSkeleton($('#assessment'), site, app.ctx);
-  $('#addThis').addEventListener('click', addCurrentScenario);
   $('#copyLink').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(scenarioLink());
@@ -178,9 +141,8 @@ function selectSite(site, { fly = false, keepScenario = false } = {}) {
     }
   });
   recomputeWindow();
-  renderSiteList();
   if (fly) app.scene?.flyToSite(site);
-  history.replaceState(null, '', scenarioLink());
+  history.replaceState(null, '', pageLink());
 }
 
 // Best overall and best flown landing spots for the current 30-day window,
@@ -213,7 +175,6 @@ function recomputeWindow() {
   refreshBestSpots();
   app.scan = computeScan(app.ctx, app.windowStartMs, app.windowDays);
   app.eventsKey = null;
-  renderWindow($('#assessment'), { scan: app.scan, config: app.config });
   $('#timelineTitle').textContent = `Operations timeline · ${app.site.short ?? app.site.name}`;
   updateNow(true);
 }
@@ -269,8 +230,6 @@ function updateNow(force = false) {
   lastUi = t;
   $('#datetime').value = toLocalInputValue(app.timeMs);
   renderNow($('#assessment'), { now, events: findEvents(now), config: app.config });
-  const sky = $('#skyplot');
-  if (sky) drawSkyPlot(sky, { horizon: app.ctx.horizon, scan: app.scan, now });
   timeline.update({
     scan: app.scan,
     now: app.timeMs,
@@ -287,7 +246,7 @@ function setTime(ms, { reanchor = false } = {}) {
   if (reanchor || ms < app.windowStartMs || ms > end) {
     app.windowStartMs = ms;
     recomputeWindow();
-    history.replaceState(null, '', scenarioLink());
+    history.replaceState(null, '', pageLink());
   } else updateNow();
 }
 
@@ -307,141 +266,6 @@ function setPlaying(on) {
   lastFrame = 0;
   if (on) requestAnimationFrame(frame);
   else updateNow(true);
-}
-
-// ------------------------------------------------------------------ scenarios
-let scenarioSeq = 0;
-function addScenario({ site, startMs, label }) {
-  const ctx = site === app.site ? app.ctx : prepareSite(site, app.terrain, app.config);
-  const sc = { id: `s${++scenarioSeq}`, site, startMs, windowDays: app.windowDays, label, ctx };
-  sc.scan = startMs === app.windowStartMs && site === app.site ? app.scan : computeScan(ctx, startMs, app.windowDays);
-  app.scenarios.push(sc);
-  renderScenarios();
-  return sc;
-}
-function addCurrentScenario() {
-  addScenario({ site: app.site, startMs: app.windowStartMs, label: `${app.site.short ?? app.site.name}` });
-  openCompare(true);
-  setStatus('Added to the comparison');
-}
-function renderScenarios() {
-  $('#compareCount').textContent = app.scenarios.length;
-  renderCompare($('#compareBody'), app.scenarios, {
-    activeId: app.activeScenario,
-    onSelect: (id) => {
-      const sc = app.scenarios.find((s) => s.id === id);
-      if (!sc) return;
-      app.activeScenario = id;
-      app.windowDays = sc.windowDays;
-      syncWindowButtons();
-      app.windowStartMs = sc.startMs;
-      app.timeMs = sc.startMs;
-      selectSite(sc.site, { fly: true, keepScenario: true });
-      renderScenarios();
-    },
-    onRemove: (id) => {
-      app.scenarios = app.scenarios.filter((s) => s.id !== id);
-      renderScenarios();
-    },
-  });
-}
-function openCompare(open) {
-  document.body.classList.toggle('compare-open', open);
-  for (const id of ['#toggleCompare', '#compareBtn']) $(id).setAttribute('aria-expanded', String(open));
-  if (open && isNarrow()) showPane('compare');
-  requestAnimationFrame(() => {
-    timeline.draw();
-    polar?.draw();
-    updateNow(true);
-  });
-}
-
-function slipScenarios() {
-  const base = app.windowStartMs;
-  if (!app.scenarios.some((s) => s.site === app.site && s.startMs === base)) {
-    addScenario({ site: app.site, startMs: base, label: `${app.site.short ?? app.site.name} · planned` });
-  }
-  for (let k = 1; k <= 3; k++) {
-    const startMs = Math.round(base + k * SYNODIC_MONTH_DAYS * 86400000);
-    addScenario({ site: app.site, startMs, label: `${app.site.short ?? app.site.name} · slip +${k} lunar month${k > 1 ? 's' : ''}` });
-  }
-  openCompare(true);
-  setStatus('Added the same site with the landing slipped by 1, 2 and 3 lunar months (29.5 d each)');
-}
-
-async function nearbyAlternatives() {
-  if (!app.ctx.horizon.terrain) {
-    setStatus('Nearby search needs LOLA terrain: pick a site south of 75°S');
-    return;
-  }
-  const btn = $('#nearbyScenarios');
-  btn.disabled = true;
-  try {
-    await searchNearby(btn);
-  } catch (err) {
-    setStatus(`Nearby search failed: ${err.message}`);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Find nearby alternatives';
-  }
-}
-
-async function searchNearby(btn) {
-  const origin = app.site;
-  const candidates = [];
-  const rings = [0.6, 1.2, 2, 3, 4, 5];
-  for (const r of rings) {
-    const n = Math.max(8, Math.round(r * 5));
-    for (let k = 0; k < n; k++) candidates.push(destination(origin.lat, origin.lon, (360 * k) / n, r * 1000));
-  }
-  const results = [];
-  // Simple screening score: sunlight weighted 0.6, Earth visibility 0.4, minus a
-  // penalty of up to 0.2 for nights approaching 30 days. Shown in the status text.
-  const scoreOf = (st) => st.litFraction * 0.6 + st.earthVisibleFraction * 0.4 - Math.min(1, st.longestDarkH / 720) * 0.2;
-  const coarseStep = STEP_FOR_WINDOW[app.windowDays] * 2 * 60000;
-  const windowEnd = app.windowStartMs + app.windowDays * 86400000;
-  const baseScore = scoreOf(scan(app.ctx, { startMs: app.windowStartMs, endMs: windowEnd, stepMs: coarseStep }, app.config, { withDsn: false }).stats);
-  for (let i = 0; i < candidates.length; i++) {
-    const c = candidates[i];
-    const ctx = prepareSite(c, app.terrain, app.config);
-    const r = scan(ctx, { startMs: app.windowStartMs, endMs: windowEnd, stepMs: coarseStep }, app.config, { withDsn: false });
-    results.push({ c, score: scoreOf(r.stats) });
-    if (i % 6 === 0) {
-      btn.textContent = `Searching… ${Math.round((100 * i) / candidates.length)}%`;
-      await new Promise((res) => setTimeout(res, 0));
-    }
-  }
-  results.sort((a, b) => b.score - a.score);
-  const picked = [];
-  for (const r of results) {
-    if (picked.every((p) => surfaceDistance(p.c.lat, p.c.lon, r.c.lat, r.c.lon) > 900)) picked.push(r);
-    if (picked.length === 3) break;
-  }
-  if (!app.scenarios.some((s) => s.site === origin && s.startMs === app.windowStartMs)) {
-    addScenario({ site: origin, startMs: app.windowStartMs, label: `${origin.short ?? origin.name} · baseline` });
-  }
-  for (const p of picked) {
-    const d = surfaceDistance(origin.lat, origin.lon, p.c.lat, p.c.lon);
-    const az = (Math.atan2(
-      Math.sin((p.c.lon - origin.lon) * Math.PI / 180) * Math.cos(p.c.lat * Math.PI / 180),
-      Math.cos(origin.lat * Math.PI / 180) * Math.sin(p.c.lat * Math.PI / 180) - Math.sin(origin.lat * Math.PI / 180) * Math.cos(p.c.lat * Math.PI / 180) * Math.cos((p.c.lon - origin.lon) * Math.PI / 180),
-    ) * 180) / Math.PI;
-    const site = {
-      id: `custom-${p.c.lat.toFixed(4)}-${p.c.lon.toFixed(4)}`,
-      name: `${(d / 1000).toFixed(1)} km ${compass((az + 360) % 360)} of ${origin.short ?? origin.name}`,
-      lat: p.c.lat,
-      lon: p.c.lon,
-      precision: 'custom',
-    };
-    addScenario({ site, startMs: app.windowStartMs, label: `Alt: ${site.name}` });
-  }
-  openCompare(true);
-  const better = picked.filter((p) => p.score > baseScore + 0.005).length;
-  setStatus(
-    better
-      ? `Searched ${candidates.length} terrain points within 5 km and added the 3 best (score: 0.6 × sunlit + 0.4 × Earth visible − night penalty). ${better} beat the original site.`
-      : `Searched ${candidates.length} terrain points within 5 km: none scored better than the original site, so the closest runners-up were added for reference.`,
-  );
 }
 
 // ------------------------------------------------------------------ settings
@@ -487,12 +311,7 @@ function applySettings() {
     const snap = loadSession();
     if (snap) { snap.config = structuredClone(app.config); snap.savedAt = Date.now(); saveSession(snap); app.proSession = snap; }
   }
-  selectSite(app.site, { keepScenario: true });
-  for (const sc of app.scenarios) {
-    sc.ctx = prepareSite(sc.site, app.terrain, app.config);
-    sc.scan = computeScan(sc.ctx, sc.startMs, sc.windowDays);
-  }
-  renderScenarios();
+  selectSite(app.site);
   if (tokenChanged && token) app.scene?.enableIon(token).then(reportIon);
 }
 function reportIon(r) {
@@ -516,21 +335,8 @@ function showPane(name) {
   document.querySelectorAll('[data-pane-target]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.paneTarget === name)));
   requestAnimationFrame(() => {
     timeline.draw();
-    polar?.draw();
     updateNow(true);
   });
-}
-
-function selectView(view) {
-  document.querySelectorAll('[data-view]').forEach((x) => {
-    const on = x.dataset.view === view;
-    x.classList.toggle('active', on);
-    x.setAttribute('aria-selected', String(on));
-    x.tabIndex = on ? 0 : -1;
-  });
-  const polarOn = view === 'polar';
-  $('#polarWrap').hidden = !polarOn;
-  if (polarOn) requestAnimationFrame(() => polar.draw());
 }
 
 /** Apply a #site=…&t=…&w=… link to the running app (also used on hashchange). */
@@ -547,18 +353,6 @@ function applyHash(hash) {
 
 // ------------------------------------------------------------------ wiring
 const timeline = createTimeline($('#timeline'), { onScrub: (ms) => setTime(ms) });
-let polar = null;
-const tour = createTour({ app, actions: { selectView, showPane, isNarrow, openCompare, setTime } });
-// The interactive tour drives real controls, so it waits until the app has booted.
-let booted = false;
-let tourPending = false;
-function startTour() {
-  if (booted) tour.start();
-  else tourPending = true;
-}
-const video = createVideoTutorial({ onTour: startTour });
-const welcome = createWelcome({ video, onTour: startTour });
-
 function pickHandler(p) {
   if (p.site) return selectSite(p.site, { fly: false });
   const site = {
@@ -573,22 +367,6 @@ function pickHandler(p) {
 }
 
 function wire() {
-  $('#siteFilter').addEventListener('input', renderSiteList);
-  $('#coordForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const err = $('#coordError');
-    const c = parseCoordinates($('#coordInput').value);
-    if (!c) {
-      err.textContent = 'Enter latitude and longitude in degrees, for example -89.45, -137.3 or 89.45S 137.3W.';
-      err.hidden = false;
-      $('#coordInput').setAttribute('aria-invalid', 'true');
-      return;
-    }
-    err.hidden = true;
-    $('#coordInput').removeAttribute('aria-invalid');
-    pickHandler(c);
-    app.scene?.flyToSite(app.site);
-  });
   $('#datetime').addEventListener('change', () => {
     const ms = fromLocalInputValue($('#datetime').value);
     if (ms != null) setTime(ms, { reanchor: true });
@@ -601,11 +379,6 @@ function wire() {
   $('#playPause').addEventListener('click', () => setPlaying(!app.playing));
   $('#speed').addEventListener('change', () => (app.speed = Number($('#speed').value)));
   $('#nowBtn').addEventListener('click', () => setTime(Math.floor(Date.now() / 60000) * 60000, { reanchor: true }));
-  $('#learnBtn').addEventListener('click', () => {
-    const on = !document.body.classList.contains('learn-on');
-    document.body.classList.toggle('learn-on', on);
-    $('#learnBtn').setAttribute('aria-pressed', String(on));
-  });
   $('#settingsBtn').addEventListener('click', openSettings);
   // Apply on submit (synchronous) rather than on the dialog's later 'close' event.
   $('#settingsForm').addEventListener('submit', (e) => {
@@ -617,29 +390,26 @@ function wire() {
       syncWindowButtons();
       if (app.timeMs < app.windowStartMs || app.timeMs >= app.windowStartMs + app.windowDays * 86400000) app.windowStartMs = app.timeMs;
       recomputeWindow();
-      history.replaceState(null, '', scenarioLink());
+      history.replaceState(null, '', pageLink());
     }),
   );
-  const tabs = [...document.querySelectorAll('[data-view]')];
-  tabs.forEach((b, i) => {
-    b.addEventListener('click', () => selectView(b.dataset.view));
-    b.addEventListener('keydown', (e) => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      e.preventDefault();
-      const next = tabs[(i + d + tabs.length) % tabs.length];
-      selectView(next.dataset.view);
-      next.focus();
-    });
-  });
   document.querySelectorAll('[data-pane-target]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.paneTarget)));
-  $('#compareBtn').addEventListener('click', () => openCompare(!document.body.classList.contains('compare-open')));
-  $('#tourBtn').addEventListener('click', () => tour.start());
-  $('#videoBtn').addEventListener('click', () => video.open());
+  // Back to Professional: with its saved plan if there is one, at the spot you moved to.
+  $('a.mode-link').addEventListener('click', (e) => {
+    const snap = app.proSession && loadSession();
+    if (!snap) {
+      const p = new URLSearchParams(new URL(scenarioLink()).hash.slice(1));
+      e.currentTarget.href = `./#pro&${p.toString()}`;
+      return;
+    }
+    if (snap.site.lat === app.site.lat && snap.site.lon === app.site.lon) return;
+    const { id, name, short, lat, lon, group = 'computed' } = app.site;
+    saveSession({ ...snap, site: { id, name, short, lat, lon, group }, savedAt: Date.now() });
+  });
   window.addEventListener('hashchange', () => {
     const hash = readHash();
     if (!hash.site && !hash.id && !hash.t && !hash.w) {
-      history.replaceState(null, '', scenarioLink());
+      history.replaceState(null, '', pageLink());
       return;
     }
     const site = applyHash(hash);
@@ -647,7 +417,7 @@ function wire() {
     else {
       if (app.timeMs < app.windowStartMs || app.timeMs >= app.windowStartMs + app.windowDays * 86400000) app.windowStartMs = app.timeMs;
       recomputeWindow();
-      history.replaceState(null, '', scenarioLink());
+      history.replaceState(null, '', pageLink());
     }
   });
   // "Skip to results" moves focus without changing the scenario URL.
@@ -659,13 +429,6 @@ function wire() {
   // Cancel closes the settings without applying; Apply is the form's only submit button,
   // so Enter in any field applies the settings.
   $('#settingsCancel').addEventListener('click', () => $('#settings').close('cancel'));
-  document.querySelectorAll('input[name="overlay"]').forEach((r) =>
-    r.addEventListener('change', () => {
-      polar.setOverlay(r.value);
-      $('#overlayScale').hidden = r.value === 'none';
-    }),
-  );
-  $('#overlayScale .scale-bar').style.background = RAMP_CSS;
   $('#viewSystem').addEventListener('click', () => app.scene?.earthMoonView());
   bindEfficientButton($('#efficientBtn'));
   $('#themeBtn')?.addEventListener('click', () => {
@@ -703,23 +466,6 @@ function wire() {
     $('#terrainBtn').textContent = ion ? 'Terrain: Cesium ion' : 'Terrain: bundled LOLA';
     app.scene?.setIonTerrainVisible(ion);
   });
-  $('#addScenario').addEventListener('click', addCurrentScenario);
-  $('#slipScenarios').addEventListener('click', slipScenarios);
-  $('#nearbyScenarios').addEventListener('click', nearbyAlternatives);
-  $('#clearScenarios').addEventListener('click', () => {
-    app.scenarios = [];
-    renderScenarios();
-  });
-  $('#exportCsv').addEventListener('click', () => {
-    if (!app.scenarios.length) return setStatus('Add scenarios first');
-    const blob = new Blob([scenariosToCsv(app.scenarios)], { type: 'text/csv' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'lunar-site-scenarios.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  });
-  $('#toggleCompare').addEventListener('click', () => openCompare(!document.body.classList.contains('compare-open')));
   window.addEventListener('keydown', (e) => {
     // Leave keys to the focused control: buttons need Space, tabs and the
     // timeline slider need the arrow keys.
@@ -736,7 +482,6 @@ function wire() {
     clearTimeout(resizeT);
     resizeT = setTimeout(() => {
       timeline.draw();
-      polar?.draw();
       updateNow(true);
     }, 120);
   });
@@ -744,22 +489,13 @@ function wire() {
 
 async function boot() {
   window.lunarApp = app; // handy for demos, debugging and the browser tests
-  if (new URLSearchParams(location.search).has('tutorial-render')) {
-    // Frame-by-frame capture of the video tutorial (tools/tutorial/render-video.cjs).
-    window.tutorialRender = video.enableRenderMode();
-    return;
-  }
   loadPrefs();
   wire();
-  // Opened from Professional mode ("Terrain 3D"): go straight to the terrain view,
-  // without the welcome dialog or the help buttons Professional already has.
-  const fromPro = new URLSearchParams(location.hash.slice(1)).get('from') === 'pro';
-  if (fromPro) document.body.classList.add('terrain-view');
+  app.fromPro = new URLSearchParams(location.hash.slice(1)).get('from') === 'pro';
   // Same spacecraft settings as the Professional plan that opened this page, so
   // both pages show the same power, battery and radio numbers.
-  app.proSession = fromPro ? loadSession() : null;
+  app.proSession = app.fromPro ? loadSession() : null;
   if (app.proSession?.config) mergeConfig(app.config, app.proSession.config);
-  else if (!fromPro) welcome.offer(); // ask about the video tutorial right away, while data loads
   $('#assessment').innerHTML = '<div class="empty">Loading…</div>';
   // The terrain grids (14.5 MB) download together, in the background. Listed sites
   // have precomputed skylines, so their numbers show first (a 4G phone waited ~18 s
@@ -791,10 +527,6 @@ async function boot() {
     /* overlay is optional */
   }
 
-  polar = createPolarMap($('#polarMap'), { onPick: pickHandler });
-  if (app.illum) polar.setIllumination(app.illum);
-  polar.setSites(app.sites);
-
   // A link names a curated site by id; a custom point travels as coordinates only.
   // Read before anything rewrites the URL (scenarioLink() has no drive part).
   const driveParam = new URLSearchParams(location.hash.slice(1)).get('drive');
@@ -804,14 +536,11 @@ async function boot() {
 
   // Analysis first, so the panel is useful even while the terrain and WebGL load.
   selectSite(initial);
-  renderScenarios();
   setStatus('Loading LOLA terrain for the 3D view…');
   app.terrain = await terrainReady;
   if (app.terrain) {
     // Same site again with the full grids (custom points get their real skyline).
-    selectSite(app.site, { keepScenario: true });
-    for (const sc of app.scenarios) { sc.ctx = prepareSite(sc.site, app.terrain, app.config); sc.scan = computeScan(sc.ctx, sc.startMs, sc.windowDays); }
-    renderScenarios();
+    selectSite(app.site);
     setStatus('LOLA terrain loaded');
   }
 
@@ -831,12 +560,11 @@ async function boot() {
     if (ionToken) app.scene.enableIon(ionToken).then(reportIon);
   } catch (err) {
     console.error('3D scene failed:', err?.message, err?.stack);
-    setStatus(`3D view unavailable (${err.message}). The south-pole map and all analysis still work.`);
-    selectView('polar');
+    const box = document.createElement('div');
+    box.className = 'no-3d';
+    box.innerHTML = '<b>This device can’t show the 3D view.</b><p>The numbers and the timeline here still work. Professional has a flat south-pole map.</p>';
+    $('#cesium').replaceChildren(box);
   }
-  app.polar = polar;
-  booted = true;
-  if (tourPending) tour.start();
 }
 
 boot();

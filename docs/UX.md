@@ -65,5 +65,7 @@ Shorter is not proof of easier. That needs people.
 1. **Watch five new people use it.** One laptop or phone each, 15 minutes, no help. Tasks: (a) find a site and date that gets GO; (b) say why the first plan was NO GO; (c) find out how much sunlight Malapert Massif gets; (d) plan a 2 km drive; (e) send someone the plan. Write down where each person stops, what they press first and what they say. Fix what two or more people hit.
 2. **Drive step:** the vehicle limits, reach note and slope text are three blocks before the first action. Put "Where to?" first and fold the limits. LTV needs its full name.
 3. **What if step:** the row names Move, Date and Land are too short to explain themselves. Write them as questions.
-4. **Terrain 3D** has its own site list, time bar, compare drawer and assessment, so two pages do one job. Keep there only what needs 3D terrain: camera, relief, standing at the site, drive replay.
-5. **Two compare systems** (Professional and Terrain 3D) should become one.
+
+## Done since (25 Dec 2026)
+
+- **Terrain 3D** kept only what needs 3D ground (see v1.4.0 notes): 30 controls on arrival instead of 47, and one compare system instead of two. Rule for new things there: if it works without 3D terrain, it belongs in Professional.
