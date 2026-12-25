@@ -531,6 +531,7 @@ function labHorizon() {
           <div class="lb-stat"><small>Terrain horizon</small><b data-v="hor"></b></div>
           <div class="lb-stat" data-st="frac"><small>Solar disk visible</small><b data-v="frac"></b></div>
           <div class="lb-stat"><small>30-day sunlit</small><b data-v="lit30"></b></div>
+          <div class="lb-stat"><small>Longest dark</small><b data-v="dark30"></b></div>
         </div>`;
     },
     renderControls: (el) => {
@@ -583,6 +584,7 @@ function labHorizon() {
         stage.querySelector('[data-v="hor"]').textContent = `${ev.sun.horizon.toFixed(2)}°`;
         stage.querySelector('[data-v="frac"]').textContent = `${Math.round(ev.sun.fraction * 100)}%`;
         stage.querySelector('[data-v="lit30"]').textContent = `${Math.round(cachedScan.stats.litFraction * 100)}%`;
+        stage.querySelector('[data-v="dark30"]').textContent = `${Math.round(cachedScan.stats.longestDarkH)} h`;
         stage.querySelector('[data-st="frac"]').className = `lb-stat ${ev.sun.fraction >= 0.99 ? 'is-ok' : ev.sun.fraction > 0 ? 'is-warn' : 'is-bad'}`;
 
         const svg = stage.querySelector('[data-svg]');
@@ -1008,14 +1010,20 @@ function labBattery() {
         scene3d = createBattery3D(host3d);
         stage.__vpTarget = scene3d;
       }
-      let N = 100, cachedSiteId = '', cachedSc = null, cachedSimKey = '', cachedSim = null;
+      let N = 100, cachedSiteId = '', cachedCtx = null, cachedScKey = '', cachedSc = null, cachedSimKey = '', cachedSim = null;
 
       const update = () => {
         const site = sites.find((x) => x.id === s.siteId) || LAB_SITES[0];
         const cfg = { ...DEFAULT_CONFIG, power: { ...DEFAULT_POWER_CONFIG, loadW: s.loadW, chargeEff: s.effPct / 100, dischargeEff: s.effPct / 100 } };
         if (site.id !== cachedSiteId) {
           cachedSiteId = site.id;
-          cachedSc = scanWindow(prepareSite(site, null, cfg), JAN_MS, 30, cfg);
+          cachedCtx = prepareSite(site, null, cfg);
+        }
+        // The battery estimate depends on load and efficiency, not only on the site.
+        const scKey = `${site.id}|${s.loadW}|${s.effPct}`;
+        if (scKey !== cachedScKey) {
+          cachedScKey = scKey;
+          cachedSc = scanWindow(cachedCtx, JAN_MS, 30, cfg);
         }
         const sc = cachedSc;
         const capWh = s.capKwh * 1000;

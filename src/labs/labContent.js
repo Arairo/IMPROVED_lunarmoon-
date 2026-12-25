@@ -142,14 +142,14 @@ export const LAB_CONTENT = {
       aimPlain: 'Stand on real lunar polar mountains and craters, raise a lander mast, and find where sunlight lasts longest.',
       explore: [
         'Finite 0.53° solar disk produces partial-eclipse twilight ramps.',
-        'Raising a mast from 2 m to 20 m significantly cuts darkness on ridge crests, with diminishing returns above ~30 m.',
+        'Raising a mast from 2 m to 20 m adds about 8 points of sunlight at Connecting Ridge in March. Each metre above ~15 m adds less.',
         'Permanently shadowed craters (e.g., Shackleton floor) remain at 0% sunlight all year.',
       ],
       whoFor: 'High School Earth & Space Science · NGSS HS-ESS1-4 · Intro Astronomy',
     },
     easyRead: {
       readTime: '6 min read',
-      hook: 'Why two spots just kilometres apart can have 85% sunlight or 0% eternal darkness.',
+      hook: 'Why one spot can be sunlit for most of the month while another, only kilometres away, never sees the Sun.',
       twentySeconds: [
         'At the lunar poles, mountains cast kilometres-long shadows across the landscape.',
         'Raising your solar mast lifts the panel above nearby ridges, unlocking extra hours of sunlight.',
@@ -159,7 +159,7 @@ export const LAB_CONTENT = {
       analogy: 'Imagine watching a sunset from a valley versus from the top of a tall watchtower. Climbing the tower lets you see the Sun longer over the distant hills.',
       kit: [
         { name: 'Site selector (LOLA DEM)', role: 'Teleports you between Connecting Ridge, Shackleton Floor, and other real sites.', watch: 'Shackleton Floor sits inside a deep bowl—even a 50 m mast cannot clear the crater rim.' },
-        { name: 'Mast height slider (2–50 m)', role: 'Lifts the solar array above local foreground obstacles.', watch: 'The first 15 m gives the biggest gain; taller masts suffer diminishing returns.' },
+        { name: 'Mast height slider (0.5–50 m)', role: 'Lifts the solar array above local foreground obstacles.', watch: 'The first 15 m gives the biggest gain; taller masts suffer diminishing returns.' },
         { name: 'Month & Day scrubber', role: 'Steps through the 30-day lunar illumination cycle across 2027.', watch: 'Lunar polar illumination varies by season due to the 1.54° axial tilt.' },
       ],
       moves: [
@@ -173,10 +173,10 @@ export const LAB_CONTENT = {
       sampleTable: {
         cols: ['Site', 'Mast (m)', 'Month', '30d Sunlit (%)', 'Max Dark (h)'],
         rows: [
-          ['Connecting Ridge', '2', 'Mar', '72.4', '88'],
-          ['Connecting Ridge', '15', 'Mar', '81.2', '52'],
-          ['Connecting Ridge', '30', 'Mar', '84.9', '41'],
-          ['Shackleton Floor', '2', 'Mar', '0.0', '720'],
+          ['Connecting Ridge', '2', 'Mar', '57', '272'],
+          ['Connecting Ridge', '15', 'Mar', '64', '255'],
+          ['Connecting Ridge', '30', 'Mar', '67', '240'],
+          ['Shackleton Floor', '2', 'Mar', '0', '720'],
         ],
       },
       mathSlowly: [
@@ -219,12 +219,12 @@ export const LAB_CONTENT = {
       workedTable: {
         cols: ['Site', 'Mast (m)', 'Sunlit (%)', 'Longest Dark (h)'],
         rows: [
-          ['Connecting Ridge', '2', '72.4', '88'],
-          ['Connecting Ridge', '20', '82.8', '47'],
-          ['Connecting Ridge', '50', '86.5', '36'],
+          ['Connecting Ridge', '2', '57', '272'],
+          ['Connecting Ridge', '20', '65', '250'],
+          ['Connecting Ridge', '50', '70', '211'],
         ],
       },
-      workedCalc: 'Marginal gain from 2 m to 20 m: (82.8 − 72.4) / 18 m = +0.58%/m. From 20 m to 50 m: (86.5 − 82.8) / 30 m = +0.12%/m.',
+      workedCalc: 'March 2027, from 2 m to 20 m: (65 − 57) / 18 m = +0.44%/m. From 20 m to 50 m: (70 − 65) / 30 m = +0.17%/m.',
       extension: 'Estimate twilight ramp duration Δt ≈ 0.53° / ω_lunar, where ω_lunar ≈ 360° / 708.7 h ≈ 0.508°/h, yielding Δt ≈ 1.04 hours.',
       precautions: ['Keep month fixed during mast-height sweeps.', 'Verify whether the site is on a rim or floor.'],
       errors: ['Single-timestamp sampling instead of 30-day integration.', 'Ignoring finite solar disk radius.'],
@@ -274,7 +274,7 @@ export const LAB_CONTENT = {
       ],
       moves: [
         { title: 'Pick a near-side or polar site', action: 'Select Connecting Ridge and S-band at 256 kbps.', why: 'Verifies clear line-of-sight and baseline positive margin.' },
-        { title: 'Push the data rate up', action: 'Raise Data Rate until Link Margin turns negative (< 0 dB).', why: 'Shows the exact point where spreading energy over too many bits breaks the link.' },
+        { title: 'Push the data rate up', action: 'Pick the S-band low-gain antenna and raise Data Rate to 2,048 kbps.', why: 'Margin falls to about +5 dB. Three more doublings would break the link.' },
         { title: 'Recover margin without moving', action: 'Switch to X-band high-gain or halve the data rate.', why: 'Demonstrates the two main RF engineering levers.' },
         { title: 'Test the lunar far side', action: 'Switch Site to Chang’e 4.', why: 'Proves why far-side landers need an L2 relay orbiter like Queqiao.' },
       ],
@@ -282,12 +282,12 @@ export const LAB_CONTENT = {
       mythQ: 'Can you drive a lunar rover in real time from Houston like a video game?',
       mythA: 'No. Radio waves take ~1.28 s each way (~2.56 s round trip), so you see hazards 2.5 seconds late.',
       sampleTable: {
-        cols: ['Site', 'Band', 'Rate (kbps)', 'Margin (dB)', 'LOS'],
+        cols: ['Site', 'Radio', 'Rate (kbps)', 'Margin (dB)', 'LOS'],
         rows: [
-          ['Apollo 11', 'S-band', '256', '+8.4', 'Clear'],
-          ['Apollo 11', 'S-band', '2048', '−0.6', 'Clear'],
-          ['Apollo 11', 'X-band', '2048', '+11.2', 'Clear'],
-          ['Chang’e 4', 'X-band', '256', '—', 'Blocked'],
+          ['Apollo 11', 'S-band (medium)', '256', '+24.0', 'Clear'],
+          ['Apollo 11', 'S-band (medium)', '2048', '+14.9', 'Clear'],
+          ['Apollo 11', 'X-band (high)', '2048', '+28.5', 'Clear'],
+          ['Chang’e 4', 'X-band (high)', '256', '—', 'Blocked'],
         ],
       },
       mathSlowly: [
@@ -327,13 +327,13 @@ export const LAB_CONTENT = {
       workedTable: {
         cols: ['Trial', 'Rate (kbps)', 'log₂(R/256)', 'Margin (dB)'],
         rows: [
-          ['1', '256', '0', '+8.4'],
-          ['2', '512', '1', '+5.4'],
-          ['3', '1024', '2', '+2.4'],
-          ['4', '2048', '3', '−0.6'],
+          ['1', '256', '0', '+24.0'],
+          ['2', '512', '1', '+20.9'],
+          ['3', '1024', '2', '+17.9'],
+          ['4', '2048', '3', '+14.9'],
         ],
       },
-      workedCalc: 'ΔMargin from 256 to 2048 kbps: −10·log₁₀(2048/256) = −10·log₁₀(8) = −9.03 dB. (+8.4 − 9.03 = −0.6 dB).',
+      workedCalc: 'ΔMargin from 256 to 2048 kbps: −10·log₁₀(2048/256) = −10·log₁₀(8) = −9.03 dB. (24.0 − 9.03 = +14.9 dB, after rounding). Table: Apollo 11, S-band medium-gain, Day 11.',
       extension: 'Compute perigee-to-apogee ΔFSPL = 20·log₁₀(406700 / 356400) = 1.15 dB.',
       precautions: ['Verify line-of-sight is Clear before logging dB.', 'Keep site fixed when isolating data rate.'],
       errors: ['Adding linear Watts instead of logarithmic dB.', 'Ignoring lunar libration near polar rims.'],
@@ -361,7 +361,7 @@ export const LAB_CONTENT = {
       aimPlain: 'Balance solar charging against continuous power drain so your lander never browns out during the lunar night.',
       explore: [
         'Round-trip efficiency scales as η_chg × η_dis ≈ η² (e.g., 75% one-way = 56% round-trip).',
-        'Equatorial sites (~354 h night) need ~4× larger batteries than polar ridge sites (~88 h dark).',
+        'A full equatorial night (~354 h) is about 4× longer than the ridge’s longest dark gap in January 2027 (~85 h), so the battery grows to match.',
         'Minimum SOC reserve (typically 20%) prevents permanent cell damage.',
       ],
       whoFor: 'High School Physics · NGSS HS-PS3-1 · Conservation of Energy',
@@ -372,7 +372,7 @@ export const LAB_CONTENT = {
       twentySeconds: [
         'When the Sun sets, your lander runs 100% on stored battery energy.',
         'Energy is lost as heat going into the battery AND coming back out (η × η = η²).',
-        'Polar ridges have short ~3-day dark gaps; the Equator has a brutal ~14.7-day night.',
+        'In January a polar ridge has dark gaps of ~3.5 days; the Equator has a brutal ~14.7-day night.',
       ],
       idea: 'Required battery energy equals Power Load × Dark Hours, divided by discharge efficiency and usable depth-of-discharge: E_batt = (P_load · t_dark) / (η_dis · (1 − SOC_min)).',
       analogy: 'Think of carrying water in a leaky bucket from a well to your garden. You spill some filling it, and spill more pouring it out—so you have to start with a bigger bucket.',
@@ -393,9 +393,9 @@ export const LAB_CONTENT = {
       sampleTable: {
         cols: ['Site', 'Load (W)', 'Battery (kWh)', 'Eff (%)', 'Min SOC (%)'],
         rows: [
-          ['Connecting Ridge', '100', '12', '92', '24'],
-          ['Apollo 11', '100', '12', '92', '0'],
-          ['Apollo 11', '100', '48', '92', '21'],
+          ['Connecting Ridge', '100', '14', '92', '25'],
+          ['Apollo 11', '100', '14', '92', '0'],
+          ['Apollo 11', '100', '39', '92', '22'],
         ],
       },
       mathSlowly: [
@@ -417,7 +417,7 @@ export const LAB_CONTENT = {
       quickCheck: [
         { q: 'If one-way efficiency is 80%, what is the round-trip efficiency?', a: '0.80 × 0.80 = 64%.' },
         { q: 'Roughly how long is the lunar night at the Equator?', a: 'About 354 hours (~14.7 Earth days).' },
-        { q: 'Why do polar ridges need much smaller batteries than equatorial sites?', a: 'Their longest continuous dark gaps are ~2–4 days instead of 14.7 days.' },
+        { q: 'Why do polar ridges need much smaller batteries than equatorial sites?', a: 'In a sunny month such as January 2027, Connecting Ridge’s longest dark gap is ~3.5 days instead of 14.7. In March it is ~11 days, so always check the month.' },
       ],
     },
     practicalGuide: {
@@ -434,13 +434,13 @@ export const LAB_CONTENT = {
       instrumentReading: 'Read Minimum SOC (%) and Hours Empty from the 30-day simulation.',
       procedure: '1. Find minimum kWh for Min SOC ≥ 20% at Connecting Ridge vs. Apollo 11. 2. Sweep efficiency 95% → 75% and log Min SOC.',
       workedTable: {
-        cols: ['Site', 'Load (W)', 't_dark (h)', 'η (%)', 'Min kWh (20% res)'],
+        cols: ['Site', 'Load (W)', 'Longest dark (h)', 'η (%)', 'Formula (kWh)', 'Lab needs (kWh)'],
         rows: [
-          ['Connecting Ridge', '100', '88', '92', '12.0'],
-          ['Apollo 11', '100', '354', '92', '48.1'],
+          ['Connecting Ridge', '100', '85', '92', '11.5', '14'],
+          ['Apollo 11', '100', '294', '92', '39.9', '39'],
         ],
       },
-      workedCalc: 'E = (0.1 kW × 354 h) / (0.92 × 0.80) = 35.4 / 0.736 = 48.1 kWh.',
+      workedCalc: 'A full night: E = (0.1 kW × 354 h) / (0.92 × 0.80) = 35.4 / 0.736 = 48.1 kWh. The lab starts with a full battery part-way through the Apollo 11 night, so its longest dark stretch is 294 h: 29.4 / 0.736 = 39.9 kWh. The ridge needs more than the formula says because the Sun also dips behind hills just before and after the longest gap.',
       extension: 'Verify that charging back up before the next night requires P_solar_avg · t_sun · η_chg ≥ E_used.',
       precautions: ['Keep load constant when comparing efficiency.', 'Check unit consistency (kW vs. W).'],
       errors: ['Omitting discharge efficiency denominator.', 'Forgetting charging time constraint.'],
@@ -484,13 +484,13 @@ export const LAB_CONTENT = {
       analogy: 'Imagine hiking a mountain where every extra bottle of water you pack is so heavy that you need to drink an extra half-bottle just to carry it up the hill.',
       kit: [
         { name: 'Transfer Route', role: 'Chooses Direct, Ballistic, or Low-Energy transfer.', watch: 'Faster routes often demand more Δv and much more fuel.' },
-        { name: 'Launch Pad', role: 'Picks latitude from Kourou (5° N) to high-latitude pads.', watch: 'Near the equator Earth’s spin adds ~0.46 km/s for free.' },
+        { name: 'Launch Pad', role: 'Picks a real pad, from Sriharikota (13.7° N) to Tanegashima (30.4° N).', watch: 'The nearer the Equator, the closer Earth’s free push gets to its ~0.46 km/s limit.' },
         { name: 'Dry Mass (kg) & Isp (s)', role: 'Sets spacecraft hardware mass and engine efficiency.', watch: 'Watch the Wet Mass bar stay under the 3,000 kg fairing limit.' },
       ],
       moves: [
         { title: 'Set baseline dry mass and Isp', action: 'Set Dry Mass = 800 kg, Isp = 320 s on a Direct route.', why: 'Check whether Wet Mass fits under the 3,000 kg fairing cap.' },
         { title: 'Increase Isp to 450 s', action: 'Slide Isp up to 450 s and compare propellant mass.', why: 'Shows how high-efficiency hydrolox engines shrink tank size.' },
-        { title: 'Compare Launch Pads', action: 'Switch between Kourou (5° N) and a high-latitude pad.', why: 'Observe the change in Earth spin boost (km/s).' },
+        { title: 'Compare Launch Pads', action: 'Switch between Sriharikota (13.7° N) and Tanegashima (30.4° N).', why: 'Observe the change in Earth spin boost (km/s).' },
       ],
       momentThatMatters: 'Mixing up km/s and m/s in exp(Δv / v_e)! If Δv is in km/s, v_e must also be in km/s.',
       mythQ: 'Does doubling Δv simply double the fuel needed?',
@@ -498,15 +498,15 @@ export const LAB_CONTENT = {
       sampleTable: {
         cols: ['Route', 'Dry (kg)', 'Isp (s)', 'Δv (km/s)', 'Prop (kg)', 'Wet (kg)'],
         rows: [
-          ['Direct', '800', '320', '3.10', '1414', '2214'],
-          ['Direct', '800', '450', '3.10', '856', '1656'],
+          ['Direct', '800', '320', '2.87', '1254', '2054'],
+          ['Direct', '800', '450', '2.87', '768', '1568'],
         ],
       },
       mathSlowly: [
         'Compute exhaust velocity: v_e = 9.80665 × 320 = 3,138 m/s = 3.138 km/s.',
-        'Divide Δv by v_e: 3.10 / 3.138 = 0.9879.',
-        'Take exponential minus 1: exp(0.9879) − 1 = 2.6856 − 1 = 1.6856.',
-        'Multiply by dry mass and 1.05 reserve: 800 × 1.6856 × 1.05 = 1,416 kg propellant.',
+        'Divide Δv by v_e: 2.866 / 3.138 = 0.9133.',
+        'Take exponential minus 1: exp(0.9133) − 1 = 2.4926 − 1 = 1.4926.',
+        'Multiply by dry mass and 1.05 reserve: 800 × 1.4926 × 1.05 = 1,254 kg propellant.',
       ],
       mistakes: [
         { err: 'Dividing Δv in km/s by v_e in m/s', impact: 'Wrong result' },
@@ -540,12 +540,12 @@ export const LAB_CONTENT = {
       workedTable: {
         cols: ['Isp (s)', 'v_e (km/s)', 'Δv (km/s)', 'Prop (kg)', 'λ'],
         rows: [
-          ['300', '2.942', '3.10', '1571', '0.337'],
-          ['380', '3.727', '3.10', '1090', '0.423'],
-          ['450', '4.413', '3.10', '856', '0.483'],
+          ['300', '2.942', '2.87', '1385', '0.366'],
+          ['380', '3.727', '2.87', '973', '0.451'],
+          ['450', '4.413', '2.87', '768', '0.510'],
         ],
       },
-      workedCalc: 'At Isp = 380 s: v_e = 3.727 km/s ⇒ exp(3.10/3.727) − 1 = 1.297 ⇒ m_prop = 800 × 1.297 × 1.05 = 1,090 kg.',
+      workedCalc: 'At Isp = 380 s: v_e = 3.727 km/s ⇒ exp(2.866/3.727) − 1 = 1.158 ⇒ m_prop = 800 × 1.158 × 1.05 = 973 kg. (Δv is 2.866 km/s; the lab shows 2.87.)',
       extension: 'Derive the sensitivity dm_prop / d(Δv) = (m_wet / v_e), showing why late-mission Δv is most expensive.',
       precautions: ['Check fairing mass cap.', 'Keep route fixed when isolating Isp.'],
       errors: ['Unit mismatch km/s vs. m/s.', 'Omitting the 5% reserve.'],
@@ -694,23 +694,23 @@ export const LAB_CONTENT = {
       analogy: 'Think of sitting in front of a campfire on a freezing night with no jacket. Your front side facing the fire roasts, while your back side facing the dark sky freezes.',
       kit: [
         { name: 'Surface / Albedo A', role: 'Sets how much sunlight is reflected (0 = black, 1 = mirror).', watch: 'Dark mare basalt absorbs ~93% of sunlight; bright highland dust absorbs ~82%.' },
-        { name: 'Solar Zenith Angle Z (°)', role: 'Controls sun angle from overhead (0°) to horizon (90°).', watch: 'Near the poles (Z ≈ 88.5°), cos(Z) is tiny so surfaces stay frigid.' },
+        { name: 'Latitude (°)', role: 'Sets how high the noon Sun climbs. At noon, zenith angle Z = degrees from the Equator.', watch: 'Near the poles (Z ≈ 88.5°), cos(Z) is tiny so surfaces stay frigid.' },
         { name: 'Emissivity ε', role: 'Controls how efficiently the surface radiates infrared.', watch: 'Shiny metal foil has low ε (~0.05), trapping heat inside a lander!' },
       ],
       moves: [
-        { title: 'Measure lunar noon at the Equator', action: 'Set Z = 0°, Mare Basalt (A = 0.07), ε = 0.95.', why: 'Observe the extreme ~392 K (+119 °C) daytime peak.' },
-        { title: 'Swap to bright Highlands or white paint', action: 'Increase Albedo A to 0.75 (white radiator) at Z = 0°.', why: 'Watch temperature drop dramatically even in direct noon sun.' },
-        { title: 'Move to polar grazing light', action: 'Set Z = 88.5°.', why: 'Shows why polar crater rims stay cold even when sunlit.' },
+        { title: 'Measure lunar noon at the Equator', action: 'Set Latitude = 0°, A = 0.07, ε = 0.95 and Day 8.4, with Thermal Inertia off.', why: 'Observe the extreme ~392 K (+118 °C) daytime peak.' },
+        { title: 'Swap to bright Highlands or white paint', action: 'Keep Latitude = 0° and raise Albedo A to 0.75 (white radiator).', why: 'Watch temperature drop dramatically even in direct noon sun.' },
+        { title: 'Move to polar grazing light', action: 'Set Latitude = 88° S.', why: 'Shows why polar crater rims stay cold even when sunlit.' },
       ],
       momentThatMatters: 'Plugging Celsius instead of Kelvin into T⁴! Stefan-Boltzmann ALWAYS requires absolute Kelvin (K = °C + 273.15).',
       mythQ: 'Does a shiny silver thermal blanket cool a lunar lander down in sunlight?',
       mythA: 'Not if its emissivity ε is very low—it reflects sunlight, but also struggles to radiate internal electronics heat.',
       sampleTable: {
-        cols: ['Surface', 'Albedo A', 'Z (°)', 'q_abs (W/m²)', 'T (K)'],
+        cols: ['Surface', 'Albedo A', 'Latitude (°S)', 'q_abs (W/m²)', 'T (K)'],
         rows: [
-          ['Mare Basalt', '0.07', '0', '1266', '391'],
+          ['Mare Basalt', '0.07', '0', '1266', '392'],
           ['Highlands', '0.18', '0', '1116', '379'],
-          ['White Radiator', '0.80', '0', '272', '266'],
+          ['White Radiator', '0.80', '0', '272', '267'],
         ],
       },
       mathSlowly: [
@@ -744,19 +744,19 @@ export const LAB_CONTENT = {
       theory: 'In vacuum, conduction to air and convection are zero. Surface energy balance reduces to radiative equilibrium plus minor subsurface conduction.',
       limitations: 'Steady-state model neglects thermal inertia during rapid sunrise/sunset transitions.',
       standards: 'NGSS HS-PS3-4 · AP Physics 2 Thermodynamics.',
-      apparatusSetup: '1. Select surface material or unknown albedo. 2. Set Zenith angle Z and emissivity ε.',
+      apparatusSetup: '1. Set the surface albedo A. 2. Set latitude and emissivity ε, switch Thermal Inertia off, and scrub to noon (Day 8.4).',
       instrumentReading: 'Read absorbed flux (W/m²) and equilibrium temperature in both K and °C.',
-      procedure: '1. Sweep Z from 0° to 85° and record q_abs and T(K). 2. Plot T vs. q_abs on a power-law fit to verify exponent 0.25.',
+      procedure: '1. At noon, sweep latitude from 0° to 85° S and record q_abs and T(K). 2. Plot T vs. q_abs on a power-law fit to verify exponent 0.25.',
       workedTable: {
-        cols: ['Z (°)', 'q_abs (W/m²)', 'T (K)', 'T (°C)'],
+        cols: ['Latitude (°S)', 'q_abs (W/m²)', 'T (K)', 'T (°C)'],
         rows: [
-          ['0', '1266', '391.5', '+118.4'],
-          ['60', '633', '329.2', '+56.1'],
-          ['85', '110', '212.5', '−60.6'],
+          ['0', '1266', '392', '+118'],
+          ['60', '633', '329', '+56'],
+          ['85', '110', '213', '−61'],
         ],
       },
       workedCalc: 'At Z = 60°, cos(60°) = 0.5 ⇒ q_abs halves ⇒ T = 391.5 × (0.5)^0.25 = 329.2 K.',
-      extension: 'Solve unknown albedo A = 1 − (ε·σ·T⁴) / (I₀·cos Z) from a single noon measurement.',
+      extension: 'Have a partner hide the albedo slider, then find A = 1 − (ε·σ·T⁴) / (I₀·cos Z) from one noon temperature.',
       precautions: ['Use Kelvin for all T⁴ math.', 'Avoid Z = 90° where cos(Z) = 0 when solving for albedo.'],
       errors: ['Celsius/Kelvin confusion.', 'Mixing elevation angle with zenith angle Z.'],
       viva: [
@@ -803,7 +803,7 @@ export const LAB_CONTENT = {
       ],
       moves: [
         { title: 'Scrub through totality', action: 'Drag the Crossing slider from −2° through 0° to +2°.', why: 'Watch irradiance drop through the penumbra and hit 0 W/m² in the umbra.' },
-        { title: 'Compare Perigee vs. Apogee', action: 'Toggle distance between 356,400 km and 406,700 km.', why: 'Observe how Moon angular size θ_moon crosses above and below Sun angular size (0.533°).' },
+        { title: 'Compare Perigee vs. Apogee', action: 'Slide distance from 356,400 km up to its maximum.', why: 'Observe how Moon angular size θ_moon crosses above and below Sun angular size (0.533°).' },
       ],
       momentThatMatters: 'Confusing a lunar eclipse (Moon in Earth’s shadow) with a New Moon (Moon between Earth and Sun).',
       mythQ: 'Why does the Moon turn red during a total lunar eclipse instead of disappearing completely?',
@@ -811,9 +811,9 @@ export const LAB_CONTENT = {
       sampleTable: {
         cols: ['Distance (km)', 'θ_moon (°)', 'Crossing (°)', 'Phase', 'Irradiance (W/m²)'],
         rows: [
-          ['356,400', '0.559', '0.0', 'Total (Blood Moon)', '0'],
-          ['384,400', '0.518', '0.6', 'Partial', '620'],
-          ['406,700', '0.490', '1.8', 'Full Sun', '1361'],
+          ['356,400', '0.56', '0.0', 'Total (Blood Moon)', '0'],
+          ['384,400', '0.52', '0.6', 'Partial Umbral', '274'],
+          ['406,400', '0.49', '1.8', 'Full Sun', '1361'],
         ],
       },
       mathSlowly: [
@@ -855,7 +855,7 @@ export const LAB_CONTENT = {
         ],
       },
       workedCalc: 'd = 3,474.8 / (θ_deg · π / 180). For θ = 0.518°: d = 3,474.8 / 0.00904 = 384,400 km.',
-      extension: 'Deduce unknown Moon distance d from measured θ_moon in the Practical Challenge.',
+      extension: 'Have a partner hide the distance slider, then work out d from the Moon’s angular size.',
       precautions: ['Keep distance fixed while sweeping crossing offset.', 'Check radian-to-degree conversion.'],
       errors: ['Radius vs. diameter factor of 2.', 'Forgetting π/180 conversion.'],
       viva: [
@@ -879,7 +879,7 @@ export const LAB_CONTENT = {
       aimFormal: 'To analyze incline force balance, Coulomb wheel-slip threshold tan(α_max) = μ, and motor power saturation on loose lunar regolith.',
       aimPlain: 'Drive a lunar rover up steeper crater slopes and discover the two ways a climb fails: slipping wheels or stalling motors.',
       explore: [
-        'Traction limit is independent of gravity g: tan(α_max) = μ.',
+        'Traction limit is independent of gravity g: tan(α_max) = μ − C_rr.',
         'Slip sinkage in loose regolith reduces effective climbable slope below arctan(μ).',
         'Climb power P = m·g·v·(sin α + C_rr cos α) / η_drive.',
       ],
@@ -896,8 +896,8 @@ export const LAB_CONTENT = {
       idea: 'On a slope α, wheels slip when tan(α) exceeds effective traction μ_eff. If traction holds, required climb power is P = m·g·v·(sin α + C_rr cos α).',
       analogy: 'Think of walking up a sandy dune: you can have strong legs (motor power), but if the sand slides under your shoes (traction μ), pushing harder just digs you in.',
       kit: [
-        { name: 'Slope Angle α (°)', role: 'Tilts the crater wall from flat 0° to 35°.', watch: 'Watch for the red WHEEL SLIP warning.' },
-        { name: 'Regolith Type (μ)', role: 'Swaps compact mare soil, fluffy dust, or Unknown Regolith.', watch: 'Fluffy highland dust has much lower μ.' },
+        { name: 'Slope Angle α (°)', role: 'Tilts the crater wall from flat 0° to 26°.', watch: 'Watch for the red Will Slip warning.' },
+        { name: 'Regolith Type (μ)', role: 'Swaps Compact Highland, Soft Mare Dust and Fluffy Crater Rim.', watch: 'Fluffy crater-rim soil has the lowest μ and the most rolling drag.' },
         { name: 'Rover Mass & Speed', role: 'Sets vehicle mass (kg) and target climb speed (m/s).', watch: 'High mass + high speed can exceed motor Watts even when traction is fine!' },
       ],
       moves: [
@@ -908,17 +908,17 @@ export const LAB_CONTENT = {
       mythQ: 'Does a heavier rover climb steeper loose slopes because it presses down harder?',
       mythA: 'No. Mass cancels out of both friction (μ mg cos α) and gravity pullback (mg sin α).',
       sampleTable: {
-        cols: ['Regolith', 'Slope α (°)', 'Status', 'Power (W)'],
+        cols: ['Regolith', 'Slope α (°)', 'Mass / speed', 'Status', 'Power (W)'],
         rows: [
-          ['Compact Mare', '15', 'Climbing', '145'],
-          ['Fluffy Dust', '15', 'WHEEL SLIP', '—'],
-          ['Compact Mare', '22', 'POWER STALL', '420'],
+          ['Compact Highland', '15', '400 kg, 1 m/s', 'Ready to Drive', '312'],
+          ['Soft Mare Dust', '15', '400 kg, 1 m/s', 'Will Slip', '345'],
+          ['Compact Highland', '22', '600 kg, 2.5 m/s', 'Will Stall', '1349'],
         ],
       },
       mathSlowly: [
-        'At slip threshold: mg sin(α) = μ_eff mg cos(α).',
-        'Cancel m and g from both sides: sin(α) / cos(α) = tan(α) = μ_eff.',
-        'For α_max = 18°: μ_eff = tan(18°) = 0.325.',
+        'At the slip threshold, the push needed equals the grip: mg sin(α) + C_rr mg cos(α) = μ mg cos(α).',
+        'Cancel m and g from both sides: tan(α) = μ − C_rr.',
+        'For Soft Mare Dust: tan(α_max) = 0.32 − 0.08 = 0.24, so α_max = 13.5°.',
       ],
       mistakes: [
         { err: 'Multiplying μ by g instead of recognizing g cancels out', impact: 'Wrong result' },
@@ -944,15 +944,16 @@ export const LAB_CONTENT = {
       standards: 'NGSS HS-PS2-1 · AP Physics 1 Forces & Inclines.',
       apparatusSetup: '1. Choose regolith μ. 2. Set slope α, mass, and target speed.',
       instrumentReading: 'Read required motor power (W), slip status, and net climb speed.',
-      procedure: '1. Find α_max before Wheel Slip for each regolith type. 2. Deduce Unknown Regolith μ = tan(α_max) + 0.08.',
+      procedure: '1. Find α_max before Wheel Slip for each regolith type. 2. Work out μ = tan(α_max) + C_rr and compare it with the value on the button.',
       workedTable: {
-        cols: ['Regolith', 'α_max (°)', 'tan(α_max)'],
+        cols: ['Regolith', 'μ', 'C_rr', 'α_max (°)', 'Steepest whole degree'],
         rows: [
-          ['Compact Mare', '22', '0.404'],
-          ['Fluffy Dust', '13', '0.231'],
+          ['Compact Highland', '0.48', '0.04', '23.7', '23'],
+          ['Soft Mare Dust', '0.32', '0.08', '13.5', '13'],
+          ['Fluffy Crater Rim', '0.22', '0.12', '5.7', '5'],
         ],
       },
-      workedCalc: 'If α_max = 16°, tan(16°) = 0.287 ⇒ μ = 0.287 + 0.08 = 0.37.',
+      workedCalc: 'Soft Mare Dust slips between 13° and 14°. tan(13.5°) = 0.240 ⇒ μ = 0.240 + 0.08 = 0.32.',
       extension: 'Compare power required on Moon (g = 1.622) vs. Earth (g = 9.81): lunar rovers need ~6× less motor power at the same speed and slope.',
       precautions: ['Lower speed to isolate traction from power stall.', 'Keep mass fixed during slope sweeps.'],
       errors: ['Confusing sin α and cos α.', 'Using radians in tan(α).'],
@@ -985,7 +986,7 @@ export const LAB_CONTENT = {
     },
     easyRead: {
       readTime: '6 min read',
-      hook: 'Why a 50-metre asteroid moving at 20 km/s carves a 1-kilometre crater.',
+      hook: 'Why a 50-metre asteroid moving at 20 km/s carves a crater more than 1.5 km wide.',
       twentySeconds: [
         'Space rocks hit the Moon at 10–70 km/s with no atmosphere to slow them down.',
         'Kinetic energy depends on v²—doubling speed quadruples impact energy.',
@@ -996,28 +997,28 @@ export const LAB_CONTENT = {
       kit: [
         { name: 'Impactor Diameter D (m)', role: 'Sets projectile width.', watch: 'Doubling D multiplies mass and energy by 8× (2³)!' },
         { name: 'Velocity v (km/s)', role: 'Sets impact speed.', watch: 'Convert km/s to m/s (× 1,000) before computing ½mv².' },
-        { name: 'Material / Density ρ', role: 'Swaps Ice, Rock, Iron, or Unknown Density.', watch: 'Dense iron impactors pack nearly 3× the energy of porous rock.' },
+        { name: 'Material / Density ρ', role: 'Swaps Ice (1.0), Rock (3.0) and Iron (7.8 g/cm³).', watch: 'Dense iron impactors pack nearly 3× the energy of porous rock.' },
       ],
       moves: [
         { title: 'Double velocity, then double diameter', action: 'Record Crater Diameter, double v, record again; reset and double D.', why: 'Compare v² scaling vs. D³ scaling.' },
-        { title: 'Solve Unknown Impactor Density', action: 'Select Unknown Density, log E (Mt TNT), and solve ρ from ½(π/6 D³ ρ)v².', why: 'Connects crater telemetry back to projectile composition.' },
+        { title: 'Work out the density from the energy', action: 'Have a partner pick a material and hide the buttons. Read E, then solve ρ from E = ½(π/6 D³ ρ)v².', why: 'Connects crater telemetry back to projectile composition.' },
       ],
       momentThatMatters: 'Forgetting to convert km/s to m/s! A factor of 1,000 squared is 1,000,000× off in Joules.',
       mythQ: 'Are lunar craters oval-shaped when asteroids hit at a shallow angle?',
       mythA: 'Almost always circular! Hypervelocity impacts explode symmetrically like a point bomb upon contact.',
       sampleTable: {
-        cols: ['D (m)', 'v (km/s)', 'Energy (Mt)', 'Crater (m)'],
+        cols: ['D (m)', 'v (km/s)', 'Energy', 'Crater'],
         rows: [
-          ['20', '17', '1.8', '410'],
-          ['40', '17', '14.4', '734'],
-          ['20', '34', '7.2', '604'],
+          ['20', '17', '434 kt', '812 m'],
+          ['40', '17', '3.5 Mt', '1.39 km'],
+          ['20', '34', '1.7 Mt', '1.10 km'],
         ],
       },
       mathSlowly: [
         'Sphere volume: V = (π/6) × 20³ = 4,189 m³.',
-        'Mass for rock (ρ = 2,700 kg/m³): m = 4,189 × 2,700 = 1.13×10⁷ kg.',
+        'Mass for rock (ρ = 3,000 kg/m³): m = 4,189 × 3,000 = 1.26×10⁷ kg.',
         'Speed in m/s: 17 km/s = 17,000 m/s ⇒ v² = 2.89×10⁸.',
-        'E = 0.5 × 1.13×10⁷ × 2.89×10⁸ = 1.63×10¹⁵ J (÷ 4.184×10¹⁵ J/Mt = 0.39 Mt).',
+        'E = 0.5 × 1.26×10⁷ × 2.89×10⁸ = 1.82×10¹⁵ J (÷ 4.184×10¹⁵ J/Mt = 0.434 Mt, or 434 kt).',
       ],
       mistakes: [
         { err: 'Leaving velocity in km/s instead of m/s when computing Joules', impact: 'Answer too low' },
@@ -1046,11 +1047,11 @@ export const LAB_CONTENT = {
       instrumentReading: 'Read Kinetic Energy (Mt TNT) and Crater Diameter (m).',
       procedure: '1. Sweep impactor D across 5 values at fixed v. 2. Use Power-Law fit on Crater Diameter vs. Energy.',
       workedTable: {
-        cols: ['D (m)', 'E (Mt TNT)', 'Crater (m)'],
+        cols: ['D (m)', 'Energy', 'Crater (m)'],
         rows: [
-          ['10', '0.05', '230'],
-          ['20', '0.39', '410'],
-          ['40', '3.12', '734'],
+          ['10', '54 kt', '473'],
+          ['20', '434 kt', '812'],
+          ['40', '3.5 Mt', '1394'],
         ],
       },
       workedCalc: 'ρ = 2·E / [(π/6)·D³·v²] with E in Joules and v in m/s.',
@@ -1068,15 +1069,15 @@ export const LAB_CONTENT = {
   tides: {
     conceptTags: '1/d³ tidal gradient, spring-neap, Roche limit',
     archetype: 'Procedural',
-    figureCaption: 'Earth–Moon–Sun tidal bulge alignment and Roche limit monitor. Watch tidal force scale steeply as 1/d³: bringing the Moon closer amplifies tides dramatically until tidal stretching exceeds self-gravity at the Roche limit.',
+    figureCaption: 'Earth–Moon–Sun tidal bulge alignment. Watch tidal force scale steeply as 1/d³: bringing the Moon only 22% closer doubles its pull on the oceans.',
     callouts: [
       { x: 26, y: 34, text: 'Solar vs. Lunar tidal vectors' },
       { x: 54, y: 50, text: 'Earth ocean & crust bulge' },
-      { x: 78, y: 74, text: '1/d³ tidal factor & Roche zone' },
+      { x: 78, y: 74, text: '1/d³ tidal factor' },
     ],
     meta: {
-      aimFormal: 'To verify the inverse-cube (1/d³) tidal gradient law, spring/neap vector superposition, and the fluid Roche disruption limit.',
-      aimPlain: 'Move the Moon closer to Earth and align the Sun to see why tides scale as 1/d³—and what happens at the Roche limit.',
+      aimFormal: 'To verify the inverse-cube (1/d³) tidal gradient law, and spring/neap addition of lunar and solar tides.',
+      aimPlain: 'Move the Moon closer to Earth and line it up with the Sun to see why tides scale as 1/d³. The guide also explains the Roche limit.',
       explore: [
         'Tidal force is a differential gradient: F_tide ∝ M / d³ (not 1/d²).',
         'Spring tides occur at Full/New Moon (Sun + Moon aligned); Neap tides at Quarter Moon (90°).',
@@ -1095,22 +1096,22 @@ export const LAB_CONTENT = {
       idea: 'Differential gravity across radius R is ΔF ≈ 2·G·M·R / d³. Because distance is cubed, nearby small bodies beat distant massive ones.',
       analogy: 'Imagine stretching a rubber band by pulling one end slightly harder than the middle. The closer the puller stands, the sharper the difference between front and back.',
       kit: [
-        { name: 'Moon Distance d (km)', role: 'Moves the Moon from 384,400 km inward toward the Roche limit.', watch: 'Notice how fast the 1/d³ tidal factor explodes as d shrinks!' },
-        { name: 'Lunar Phase / Sun Angle', role: 'Rotates the Moon relative to the Sun.', watch: '0° / 180° = Spring Tide (max); 90° / 270° = Neap Tide (min).' },
+        { name: 'Moon Distance d (km)', role: 'Moves the Moon between 250,000 km and 410,000 km.', watch: 'Notice how fast the 1/d³ tidal factor explodes as d shrinks!' },
+        { name: 'Orbital day', role: 'Moves the Moon around Earth, relative to the Sun.', watch: 'Day 1 and Day 16 = Spring Tide (max); Day 8 and Day 23 = Neap Tide (min).' },
       ],
       moves: [
-        { title: 'Compare Spring vs. Neap tides', action: 'Set Moon Phase to 0° (New) then 90° (First Quarter).', why: 'Shows constructive vs. destructive addition of lunar and solar tides.' },
-        { title: 'Halve the Moon’s distance', action: 'Slide d from 384,400 km down to 192,200 km.', why: 'Verify that the tidal factor jumps by 8× (2³).' },
+        { title: 'Compare Spring vs. Neap tides', action: 'Scrub to Day 1 (New Moon), then Day 8 (First Quarter).', why: 'Shows constructive vs. destructive addition of lunar and solar tides.' },
+        { title: 'Bring the Moon closer', action: 'Slide d from 384,000 km down to 300,000 km.', why: 'Only 22% closer, yet the tidal factor doubles to 2.10×.' },
       ],
       momentThatMatters: 'Using 1/d² instead of 1/d³! Gravity is 1/d², but tidal stretching is the derivative of gravity, which is 1/d³.',
       mythQ: 'Does the Moon pull water up on only the side facing the Moon?',
       mythA: 'No—there are two bulges: one toward the Moon (strongest pull) and one away from the Moon (weakest pull / inertia).',
       sampleTable: {
-        cols: ['Distance d (km)', 'Phase (°)', 'F_moon (× present)', 'Status'],
+        cols: ['Distance d (km)', 'Tide', 'F_moon (× present)', 'Net bulge (×)'],
         rows: [
-          ['384,400', '0 (Spring)', '1.00', 'Stable'],
-          ['192,200', '0 (Spring)', '8.00', 'Extreme Tides'],
-          ['18,000', '0 (Spring)', '>9,000', 'ROCHE DISRUPTION'],
+          ['384,000', 'Spring', '1.00', '1.46'],
+          ['300,000', 'Spring', '2.10', '2.56'],
+          ['250,000', 'Spring', '3.64', '4.10'],
         ],
       },
       mathSlowly: [
@@ -1124,7 +1125,7 @@ export const LAB_CONTENT = {
       ],
       safetyRules: [
         'Use Power-Law fit on F_moon vs. d to verify exponent −3.00.',
-        'Keep distance above the Roche limit unless testing ring formation.',
+        'Keep the day fixed while you change distance.',
       ],
       quickCheck: [
         { q: 'Why do tides scale as 1/d³ instead of 1/d²?', a: 'Tides depend on the spatial gradient (derivative) of the 1/d² gravitational field.' },
@@ -1140,15 +1141,15 @@ export const LAB_CONTENT = {
       theory: 'Expanding the gravitational potential of a distant mass M in Legendre polynomials yields a quadrupole tidal term proportional to M/d³.',
       limitations: 'Equilibrium tide model; real Earth ocean basins experience bathymetric resonance and phase lag.',
       standards: 'NGSS HS-ESS1-4 · AP Physics 1 Gravitation.',
-      apparatusSetup: '1. Set Moon distance d (km). 2. Set Sun–Moon phase angle (°).',
-      instrumentReading: 'Read Lunar Tidal Factor F_moon, combined Spring/Neap tide height, and Roche status.',
-      procedure: '1. Log F_moon at 5 distances. 2. Run Power-Law fit to verify slope −3.0. 3. Invert F_moon to solve Unknown Moon Distance.',
+      apparatusSetup: '1. Set Moon distance d (km). 2. Scrub to the orbital day.',
+      instrumentReading: 'Read Lunar Tidal Factor F_moon, net ocean bulge, and tide phase.',
+      procedure: '1. Log F_moon at 5 distances. 2. Run Power-Law fit to verify slope −3.0. 3. Have a partner hide the slider, then work out d from F_moon.',
       workedTable: {
         cols: ['d (km)', 'F_moon'],
         rows: [
-          ['384,400', '1.00'],
+          ['384,000', '1.00'],
           ['300,000', '2.10'],
-          ['200,000', '7.10'],
+          ['250,000', '3.64'],
         ],
       },
       workedCalc: 'd = 384,400 · F_moon^(−1/3). For F_moon = 2.10: d = 384,400 × 2.10^(−0.3333) = 300,000 km.',
@@ -1198,24 +1199,24 @@ export const LAB_CONTENT = {
         { name: 'Campaign Days & Boil-off', role: 'Sets production duration and cryo tank leakage.', watch: 'LH₂ boils at 20 K and leaks faster than LOX (90 K).' },
       ],
       moves: [
-        { title: 'Run baseline 5% ore grade', action: 'Set Ore Grade = 5%, Power = 20 kW, Days = 30.', why: 'Observe the 8:1 O₂:H₂ mass ratio in the readout.' },
+        { title: 'Run baseline 5% ore grade', action: 'Set Ore Grade = 5%, Power = 20 kW, Days = 30, Boil-off = 0% and 8:1 Stoichiometric, then run the plant.', why: 'Observe the 8:1 O₂:H₂ mass ratio in the readout.' },
         { title: 'Compare boil-off losses', action: 'Increase Days or boil-off rate and check net propellant.', why: 'Shows why passive/active cryocoolers matter.' },
       ],
       momentThatMatters: 'Assuming electrolysis makes equal masses of H₂ and O₂—it makes equal *moles* of H₂ and ½ moles of O₂, which is an 8:1 mass ratio!',
       mythQ: 'Does rocket combustion use that exact 8:1 O₂:H₂ mass ratio?',
       mythA: 'No—hydrolox engines typically run fuel-rich around 6:1 O:F to maximize Isp, leaving surplus oxygen for breathing air!',
       sampleTable: {
-        cols: ['Ore (%)', 'Power (kW)', 'Water (kg)', 'O₂ (kg)', 'H₂ (kg)'],
+        cols: ['Ore (%)', 'Power (kW)', 'Water (kg)', 'O₂ (kg)', 'H₂ (kg)', 'Soil dug (t)'],
         rows: [
-          ['5.0', '20', '1,800', '1,600', '200'],
-          ['2.5', '20', '900', '800', '100'],
+          ['5.0', '20', '2,568', '2,280', '287', '51.4'],
+          ['2.5', '20', '2,177', '1,933', '244', '87.1'],
         ],
       },
       mathSlowly: [
         'Molar mass of H₂O = 2(1.008) + 16.00 = 18.016 g/mol.',
         'Oxygen fraction = 16.00 / 18.016 = 88.8%.',
         'Hydrogen fraction = 2.016 / 18.016 = 11.2%.',
-        'From 1,800 kg water: 1,800 × 0.888 = 1,598 kg O₂ and 202 kg H₂.',
+        'From 2,568 kg water: 2,568 × 0.888 = 2,280 kg O₂ and 287 kg H₂ (rounded).',
       ],
       mistakes: [
         { err: 'Using 2:1 volume ratio as a 2:1 mass ratio', impact: 'Wrong result' },
@@ -1245,8 +1246,8 @@ export const LAB_CONTENT = {
       workedTable: {
         cols: ['H₂O (kg)', 'O₂ (kg)', 'H₂ (kg)', 'O₂/H₂'],
         rows: [
-          ['900', '799', '101', '7.94'],
-          ['1,800', '1,599', '201', '7.94'],
+          ['2,177', '1,933', '244', '7.94'],
+          ['2,568', '2,280', '287', '7.94'],
         ],
       },
       workedCalc: 'm_O2 = m_H2O × (16 / 18.016) = 0.8881 · m_H2O.',

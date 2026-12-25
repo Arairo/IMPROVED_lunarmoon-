@@ -42,9 +42,9 @@ export const toggleTheme = () => applyTheme(document.documentElement.dataset.the
 applyTheme(store.get('lsp.theme') || 'dark');
 
 const GESTURES = `<div class="xp-gestures">
-  <div class="xp-gesture"><div class="xp-mouse m-mid"><span class="w"></span></div><b>Spin</b>Middle-drag<br><span class="xp-key">or left-drag</span></div>
-  <div class="xp-gesture"><div class="xp-mouse m-mid"><span class="w"></span></div><b>Pan</b><span class="xp-key">Shift</span> + middle-drag<br><span class="xp-key">or right-drag</span></div>
-  <div class="xp-gesture"><div class="xp-mouse m-mid"><span class="w"></span></div><b>Zoom</b>Scroll wheel<br><span class="xp-key">Ctrl</span> + middle-drag</div>
+  <div class="xp-gesture"><div class="xp-mouse m-left"><span class="w"></span></div><b>Turn</b>Drag<br><span class="xp-key">or middle-drag</span></div>
+  <div class="xp-gesture"><div class="xp-mouse m-mid"><span class="w"></span></div><b>Zoom</b>Scroll<br><span class="xp-key">or pinch</span></div>
+  <div class="xp-gesture"><div class="xp-mouse m-left"><span class="w"></span></div><b>Slide</b><span class="xp-key">Shift</span> + drag<br><span class="xp-key">or right-drag</span></div>
 </div>`;
 
 function openClip(src, poster, title) {
@@ -206,10 +206,10 @@ export function initExperience(api) {
   const controlsCoach = createSpotlight([
     {
       target: '#globeViewport', pad: 0, mood: 'wow',
-      title: 'Move the Moon like a CAD model',
-      body: 'The controls work like PTC Creo. No middle button? Left-drag and right-drag do the same jobs.',
+      title: 'How to move the Moon',
+      body: 'Drag to turn it, scroll to zoom, and hold Shift while you drag to slide it sideways. Click any spot to test it.',
       extra: GESTURES,
-      why: 'Engineers spend hours in CAD tools like Creo, so we copied their mouse layout. The View menu above the Moon jumps to standard views (front, the side facing Earth; top, north pole; bottom, south pole), zooms, resets, and looks toward the Sun or Earth from the lander.',
+      why: 'If you use CAD software, the middle mouse button works too: the layout matches PTC Creo. The View menu above the Moon jumps to standard views (front, the side facing Earth; top, north pole; bottom, south pole), zooms, resets, and looks toward the Sun or Earth from the lander.',
     },
   ], { label: 'Controls', onDone: () => store.set('lsp.controlsSeen', '1') });
 
