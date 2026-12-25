@@ -4,8 +4,9 @@ Write your answers under each question, in your own words. Rough notes, half
 sentences and Malay-English mixing are all fine; this is raw material, not the
 abstract. Skip anything you don't know yet and say so.
 
-Already settled: research question B (terrain resolution, with the tool as the
-means). Authors are Rasyid and Biswal; no mentor. Numbers come from the brief and
+Already settled: research question B (terrain, with the tool as the means), now
+sharpened to "how close to a site does terrain have to be sharp?" (see
+`lpsc2027-abstract.md`). Authors are Rasyid and Biswal; no mentor. Numbers come from the brief and
 the repo; you don't need to repeat them here.
 
 ---
@@ -13,8 +14,8 @@ the repo; you don't need to repeat them here.
 ## Part 1: the story (this is what makes it yours)
 
 **1. The moment.** When did you first notice that terrain resolution changes the
-answer? For example: the ridge dropping from 79% to 66% when crest refinement
-came in, the LROC photo not matching at 240 m, or something else. What did you
+answer? For example: the ridge dropping from 74% to 66% when the 20 m
+terrain came in, the LROC photo not matching at 240 m, or something else. What did you
 think was wrong at first?
 
 >
@@ -26,13 +27,13 @@ mistake).
 >
 
 **3. What you expected.** Before the terrain study, how fine and how far out did
-you think the terrain needed to be? Were you surprised that 20 m out to 10 km,
-then 240 m, is enough?
+you think the terrain needed to be? Write your guess down before the new run
+with short radii finishes, then compare.
 
 >
 
 **4. The 60 m result.** Moving a point 60 m on the ridge changes its sunlight from
-48% to 85%. What does that mean for how people should choose sites?
+44% to 86%. What does that mean for how people should choose sites?
 
 >
 
@@ -61,7 +62,7 @@ credited: in the text, in one line, or only as co-author?
 >
 
 **9. AI tools.** In one line, in your words, how do you want to describe the use of
-AI coding assistants? (Check the LPSC 2027 call for an AI policy first.)
+AI coding assistants? (The LPSC 2027 submission page has no rule on this, checked 25 Dec.)
 
 >
 
@@ -106,6 +107,6 @@ of the resolution point (centres aren't landing points), or cut it to make room?
 >
 
 **16. Presenting.** Poster or oral? In person in Texas or virtual? Applying for the
-Dwornik Award (deadline 6 Jan; check eligibility)? Which session category?
+Dwornik Award (deadline 6 Jan; open to college students from any country)? Which session category?
 
 >

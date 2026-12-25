@@ -11,7 +11,7 @@ import { esc, fmtLatLon, fmtUtc } from './ui/format.js';
 import { createGlobeRenderer } from './scene/globeRenderer.js';
 import { hasWebGL, showNoWebGL } from './ui/webgl.js';
 import { createPolarMapRenderer, ramp } from './ui/polarMap.js';
-import { drawTimeline } from './ui/timeline.js';
+import { drawTimeline, TIMELINE_PAD } from './ui/timeline.js';
 import { loadGlobalDem, setGlobalDem } from './core/globalDem.js';
 import { loadTerrain, setSharedTerrain, ensureHiresTile } from './core/horizon.js';
 import { renderAssessmentPanel } from './ui/assessment.js';
@@ -33,7 +33,7 @@ export const app = {
   windowDays: 30,
   playing: false,
   speed: 3600,
-  categoryFilter: 'all',
+  siteOpen: {}, // site groups the person opened or closed by hand
   learnExplain: false,
   engineerTelemetry: false,
   realLighting: true,
@@ -107,7 +107,7 @@ export function toggleTimeline(forceCollapse = null) {
   wrap.classList.toggle('is-collapsed', shouldCollapse);
   if (canvas) canvas.classList.toggle('hidden', shouldCollapse);
   if (icon) icon.textContent = shouldCollapse ? '▴' : '▾';
-  if (label) label.textContent = shouldCollapse ? 'Maximize' : 'Minimize';
+  if (label) label.textContent = shouldCollapse ? 'Show timeline' : 'Hide timeline';
   app.ui.timelineCollapsed = shouldCollapse;
   try { localStorage.setItem('lsp.uiState', JSON.stringify(app.ui)); } catch {}
   setTimeout(onLayoutChange, 260);
@@ -344,6 +344,10 @@ export function switchMode(mode) {
 
 export function switchSubView(view) {
   app.view = view;
+  document.body.dataset.view = view;
+  // On phones the centre is a tab: call it by what is in it.
+  const mobLabel = document.querySelector('[data-mob="view"] span')?.lastChild;
+  if (mobLabel) mobLabel.textContent = ` ${{ polar: 'Map', flight: 'Flight', drive: 'Drive map' }[view] || 'Moon'}`;
   const isPolar = view === 'polar';
   const isGlobe = view === 'globe';
   document.getElementById('globeViewport')?.classList.toggle('hidden', !isGlobe);
@@ -365,30 +369,31 @@ export function switchSubView(view) {
 
 export function renderSiteList() {
   const q = (document.getElementById('siteFilterInput')?.value || '').trim().toLowerCase();
-  const cat = app.categoryFilter;
   const groups = {};
   for (const s of app.sites) {
-    if (cat !== 'all' && s.group !== cat) continue;
-    if (q && !s.name.toLowerCase().includes(q)) continue;
+    if (q && !`${s.name} ${SITE_GROUPS[s.group] || ''}`.toLowerCase().includes(q)) continue;
     (groups[s.group] = groups[s.group] || []).push(s);
   }
   const order = ['artemis', 'computed', 'south', 'clps', 'apollo', 'intl'];
   const container = document.getElementById('siteListContainer');
   if (!container) return;
 
+  // A search opens every group with a match; otherwise only the group you are in is open.
+  const isOpen = (g) => (q ? true : app.siteOpen[g] ?? groups[g].some((s) => s.id === app.site?.id));
   container.innerHTML = order
     .filter((g) => groups[g] && groups[g].length)
     .map((g) => `
-      <div>
-        <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1">${esc(SITE_GROUPS[g])}</h3>
+      <details class="site-group" data-group="${g}" ${isOpen(g) ? 'open' : ''}>
+        <summary><b>${esc(SITE_GROUPS[g])}</b><span>${groups[g].length}</span></summary>
         <div class="space-y-1">
           ${groups[g].map((s) => {
             const isSel = app.site && app.site.id === s.id;
             const badge = SITE_BADGES[s.id];
+            const name = g === 'artemis' ? s.short || s.name : s.name; // the group heading already says Artemis III
             return `
               <button type="button" data-pick-site="${esc(s.id)}" class="w-full text-left px-2.5 py-2 rounded-xl border transition flex items-center justify-between gap-2 ${isSel ? 'bg-blue-50/90 border-blue-600 shadow-sm' : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'}">
                 <div class="min-w-0">
-                  <div class="font-semibold text-xs text-slate-900 truncate">${esc(s.name)}</div>
+                  <div class="font-semibold text-xs text-slate-900 truncate">${esc(name)}</div>
                   <div class="mono text-[10px] text-slate-500">${s.lat.toFixed(1)}°, ${s.lon.toFixed(1)}°</div>
                 </div>
                 ${badge ? `<span class="flex-none text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.cls}">${esc(badge.text)}</span>` : ''}
@@ -396,8 +401,9 @@ export function renderSiteList() {
             `;
           }).join('')}
         </div>
-      </div>
-    `).join('') || `<p class="text-xs text-slate-400 p-3 text-center">No matching lunar sites found.</p>`;
+      </details>
+    `).join('') || '<p class="text-xs text-slate-400 p-3 text-center">No site by that name. Try “Shackleton”, “Apollo” or “Chang’e”, or type coordinates.</p>';
+  if (!q) container.querySelectorAll('.site-group > summary').forEach((s) => s.addEventListener('click', () => { const d = s.parentElement; app.siteOpen[d.dataset.group] = !d.open; }));
 
   container.querySelectorAll('[data-pick-site]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -482,17 +488,6 @@ function boot() {
   });
 
   document.getElementById('siteFilterInput')?.addEventListener('input', renderSiteList);
-  document.querySelectorAll('.cat-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      app.categoryFilter = btn.dataset.cat;
-      document.querySelectorAll('.cat-btn').forEach((b) => {
-        b.className = b === btn
-          ? 'cat-btn px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white'
-          : 'cat-btn px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200';
-      });
-      renderSiteList();
-    });
-  });
 
   document.getElementById('toggleCustomCoordBtn')?.addEventListener('click', () => {
     document.getElementById('coordForm')?.classList.toggle('hidden');
@@ -558,7 +553,7 @@ function boot() {
     let scrubbing = false;
     const scrubAt = (clientX) => {
       const rect = tlCanvas.getBoundingClientRect();
-      const f = clamp((clientX - rect.left - 58) / Math.max(1, rect.width - 68), 0, 1);
+      const f = clamp((clientX - rect.left - TIMELINE_PAD.l) / Math.max(1, rect.width - TIMELINE_PAD.l - TIMELINE_PAD.r), 0, 1);
       setTime(Math.round(app.scan.startMs + f * (app.scan.endMs - app.scan.startMs)));
     };
     tlCanvas.addEventListener('pointerdown', (e) => {
@@ -590,7 +585,7 @@ function boot() {
   const tour = createTour([
     {
       title: '1. Clean Workspace & Mode Switcher',
-      body: 'Switch between the 3D Mission Explorer and the Scenario Compare Lab from the top header.',
+      body: 'Switch between Plan and Compare from the top header.',
       action: () => switchMode('explorer'),
     },
     {
@@ -776,9 +771,9 @@ function boot() {
   if (app.ui.resultsCollapsed) toggleResultsPanel(true);
   if (app.ui.timelineCollapsed) toggleTimeline(true);
 
-  // On phones the panes are tabs: start on the Moon view, matching the highlighted tab.
+  // On phones the panes are tabs: start on the steps, where the next thing to do is.
   if (window.matchMedia?.('(max-width: 1023px)').matches) {
-    document.querySelector('[data-mob="view"]')?.click();
+    document.querySelector('[data-mob="site"]')?.click();
     if (!app.ui.timelineCollapsed) toggleTimeline(true);
   }
   const shared = readScenarioHash(); // read before the experience layer tidies the URL

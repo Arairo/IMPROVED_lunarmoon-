@@ -12,7 +12,7 @@ import { createSpotlight } from './spotlight.js';
 import { createWalk } from './walk.js';
 import { findBestSpots } from './bestSpots.js';
 import { soundOn, toggleSound, setSound, syncSoundLabels, play } from './sound.js';
-import { efficient, setEfficient, bindEfficientButton } from '../ui/motion.js';
+import { efficient, setEfficient } from '../ui/motion.js';
 import { icon } from './icons.js';
 import { createMenu } from './menu.js';
 import { openAbout } from './about.js';
@@ -94,9 +94,10 @@ export function initExperience(api) {
   document.getElementById('globeViewport')?.appendChild(notch);
 
   // ---------- Header tools (Pro mode) ----------
-  // Global actions on the right: Ask Lumi (stands out), Help (video, tour,
-  // controls) and Settings (theme, sound, notes, spacecraft, Beginner). The old
-  // header buttons stay in the DOM, hidden, so their existing handlers still run.
+  // The header holds only what acts on the whole app: the spacecraft, Ask Lumi,
+  // Help and Settings, each with its name showing. Time controls live with the
+  // timeline and view controls above the Moon (docs/UX.md). The old header
+  // buttons stay in the DOM, hidden, so their existing handlers still run.
   const headerRight = document.querySelector('header > div:last-child');
   const clickOld = (id) => document.getElementById(id)?.click();
   if (headerRight) {
@@ -104,19 +105,20 @@ export function initExperience(api) {
     const tools = document.createElement('div');
     tools.className = 'xp-headtools';
     tools.innerHTML = `
+      <button type="button" class="xp-chip" data-x="spacecraft" title="Solar array, load, mast height and radio assumptions">${icon('sliders', 16)}<span>Spacecraft</span></button>
       <button type="button" class="xp-lumi-btn" data-x="lumi" title="Ask Lumi: type what you want to do or know">
-        <span class="lb-ava">${lumiFace()}</span><span class="lb-txt">Ask Lumi</span><span class="lb-key">${icon('sparkles', 14)}</span>
+        <span class="lb-ava">${lumiFace()}</span><span class="lb-txt">Ask Lumi</span>
       </button>
-      <button type="button" class="xp-chip" data-x="help" aria-haspopup="menu" aria-expanded="false">${icon('help', 16)}<span class="xp-hide-sm">Help</span></button>
-      <button type="button" class="xp-chip" data-x="spacecraft" title="Solar array, load, mast height and radio assumptions" aria-label="Spacecraft settings">${icon('sliders', 16)}<span class="xp-hide-md">Spacecraft</span></button>
-      <button type="button" class="xp-chip xp-icon-btn" data-x="efficient">${icon('zap', 16)}</button>
-      <button type="button" class="xp-chip xp-icon-btn" data-x="settings" aria-haspopup="menu" aria-expanded="false" aria-label="Settings" title="Settings">${icon('settings', 16)}</button>`;
+      <button type="button" class="xp-chip" data-x="help" aria-haspopup="menu" aria-expanded="false">${icon('help', 16)}<span>Help</span></button>
+      <button type="button" class="xp-chip" data-x="settings" aria-haspopup="menu" aria-expanded="false">${icon('settings', 16)}<span>Settings</span></button>`;
     headerRight.prepend(tools);
     tools.querySelector('[data-x="spacecraft"]').addEventListener('click', () => clickOld('settingsOpenBtn'));
 
     createMenu(tools.querySelector('[data-x="help"]'), () => [
-      { icon: 'route', label: 'Guided tour', sub: 'Lumi shows you this screen, controls included', run: () => startTour() },
-      { icon: 'video', label: 'Tutorial video', sub: 'About 3 minutes, narrated, 16 chapters', run: () => openVideo() },
+      { icon: 'route', label: 'Show me around', sub: 'Lumi points out each part, about a minute', run: () => startTour() },
+      { icon: 'video', label: 'Watch the video', sub: 'About 3 minutes, narrated, 16 chapters', run: () => openVideo() },
+      { icon: 'mouse', label: 'How to move the Moon', run: () => { api.switchSubView?.('globe'); controlsCoach.start(); } },
+      { icon: 'info', label: 'Show the start guide', sub: 'The “New here?” box in step 1', run: () => showStart(true) },
       { icon: 'sparkles', label: 'Ask Lumi a question', run: () => document.querySelector('[data-x="lumi"]')?.click() },
       { icon: 'check', label: 'Accuracy, data and sources', sub: 'How we know the numbers are right', run: () => import('./trust.js').then((m) => m.openTrust({ sites })) },
       { icon: 'graduation', label: 'Classroom Labs (PhET-style)', sub: '12 interactive physics & astronomy labs', run: () => { location.href = './labs.html'; } },
@@ -127,7 +129,6 @@ export function initExperience(api) {
       { head: `Version ${BUILD.version}${BUILD.commit ? ` · ${BUILD.commit.slice(0, 7)}` : ''}${BUILD.builtAt ? ` · built ${String(BUILD.builtAt).slice(0, 10)}` : ''}` },
     ]);
     window.LSP_BUILD = BUILD;
-    bindEfficientButton(tools.querySelector('[data-x="efficient"]'));
     createMenu(tools.querySelector('[data-x="settings"]'), () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       const notes = document.getElementById('learnToggleBtn')?.getAttribute('aria-pressed') === 'true';
@@ -159,43 +160,68 @@ export function initExperience(api) {
   // ---------- Globe view cluster + gesture hint ----------
   const gv = document.getElementById('globeViewport');
   if (gv) {
-    document.getElementById('globeZoomInBtn')?.parentElement?.remove();
+    // On the Moon itself: zoom, and the way back to your site.
+    const zoomBox = document.getElementById('globeZoomInBtn')?.parentElement;
+    if (zoomBox) {
+      zoomBox.className = 'xp-zoom';
+      const home = document.createElement('button');
+      home.type = 'button';
+      home.dataset.x = 'mysite';
+      home.title = 'Fly to the selected landing site';
+      home.innerHTML = `${icon('mapPin', 15)}<span>My site</span>`;
+      home.addEventListener('click', () => clickOld('camSiteBtn'));
+      zoomBox.appendChild(home);
+    }
     const hint = document.createElement('div');
     hint.className = 'xp-mode-hint';
     gv.appendChild(hint);
     api.setHint = (txt) => { hint.textContent = txt || ''; hint.classList.toggle('is-on', !!txt); };
   }
+  const polarZoom = document.getElementById('polarZoomInBtn')?.parentElement;
+  if (polarZoom) polarZoom.className = 'xp-zoom';
   // The window length is chosen in the Date step; the timeline's copy of
   // those buttons is hidden.
   const tw = document.getElementById('timelineWinButtons');
   if (tw) tw.hidden = true;
-  // Camera: four buttons in the toolbar (South Pole, Site, Earth–Moon, View ▾);
-  // the less-used views live in the View menu.
+  // Above the Moon: which view (3D Moon or South-Pole Map), Camera and Map layers.
+  // The old camera buttons stay in the DOM, hidden, for the menu, Lumi and Beginner.
   const camBar = document.getElementById('camPoleBtn')?.parentElement;
   const toolRow = camBar?.parentElement;
-  ['camStandSunBtn', 'camStandEarthBtn'].forEach((id) => { const b = document.getElementById(id); if (b) b.hidden = true; });
+  ['camPoleBtn', 'camSiteBtn', 'camSystemBtn', 'camStandSunBtn', 'camStandEarthBtn'].forEach((id) => document.getElementById(id)?.classList.add('xp-orig'));
   if (camBar) {
-    document.getElementById('camSiteBtn').textContent = 'Site';
+    camBar.className = 'inline-flex';
     const viewBtn = document.createElement('button');
     viewBtn.type = 'button';
-    viewBtn.className = 'px-2 py-0.5 rounded text-xs font-medium hover:bg-white text-slate-700 xp-viewmenu';
+    viewBtn.className = 'xp-viewtab xp-viewmenu';
+    viewBtn.dataset.x = 'camera';
     viewBtn.setAttribute('aria-haspopup', 'menu');
-    viewBtn.innerHTML = `View ${icon('chevronDown', 12)}`;
+    viewBtn.innerHTML = `${icon('video', 14)} <span>Camera</span> ${icon('chevronDown', 12)}`;
     camBar.appendChild(viewBtn);
     const g = () => { api.switchSubView?.('globe'); return getGlobe(); };
     createMenu(viewBtn, () => [
-      { icon: 'sun', label: 'Look toward the Sun', sub: 'From the lander mast', run: () => clickOld('camStandSunBtn') },
-      { icon: 'globe', label: 'Look toward Earth', sub: 'From the lander mast', run: () => clickOld('camStandEarthBtn') },
+      { head: 'Go to' },
+      { icon: 'mapPin', label: 'My landing site', run: () => clickOld('camSiteBtn') },
+      { icon: 'chevronDown', label: 'South pole', run: () => clickOld('camPoleBtn') },
+      { icon: 'globe', label: 'Earth and Moon together', run: () => clickOld('camSystemBtn') },
+      { icon: 'moon', label: 'Near side', sub: 'The side that faces Earth', run: () => g()?.view('front') },
+      { icon: 'arrowUp', label: 'North pole', run: () => g()?.view('top') },
       { sep: true },
-      { icon: 'moon', label: 'Front (near side)', run: () => g()?.view('front') },
-      { icon: 'arrowUp', label: 'Top (north pole)', run: () => g()?.view('top') },
-      { icon: 'chevronDown', label: 'Bottom (south pole)', run: () => g()?.view('bottom') },
-      { icon: 'plus', label: 'Zoom in', run: () => g()?.zoomBy(0.75), keepOpen: true },
-      { icon: 'minus', label: 'Zoom out', run: () => g()?.zoomBy(1.32), keepOpen: true },
-      { icon: 'reset', label: 'Reset view', run: () => g()?.reset() },
+      { head: 'Stand at the site and look' },
+      { icon: 'sun', label: 'Toward the Sun', run: () => clickOld('camStandSunBtn') },
+      { icon: 'globe', label: 'Toward Earth', run: () => clickOld('camStandEarthBtn') },
       { sep: true },
-      { icon: 'mouse', label: 'How to move the Moon', run: () => controlsCoach.start() },
+      { icon: 'reset', label: 'Reset the camera', run: () => g()?.reset() },
     ]);
+  }
+
+  // Time: everything that moves the clock sits with the timeline it moves.
+  const clock = document.getElementById('clockToolbar');
+  const tlRow = document.getElementById('timelineHeading')?.parentElement?.parentElement;
+  if (clock && tlRow) {
+    clock.className = 'xp-clock';
+    clock.prepend(document.getElementById('playPauseBtn').parentElement);
+    tlRow.classList.add('xp-timebar');
+    tlRow.appendChild(clock);
   }
 
   const mapLayers = mountLayers({ getGlobe, viewTabs: toolRow || viewTabs, app, setMarksVisible: (on) => api.setMarksVisible?.(on) });
@@ -207,24 +233,25 @@ export function initExperience(api) {
     {
       target: '#globeViewport', pad: 0, mood: 'wow',
       title: 'How to move the Moon',
-      body: 'Drag to turn it, scroll to zoom, and hold Shift while you drag to slide it sideways. Click any spot to test it.',
+      body: matchMedia('(pointer: coarse)').matches ? 'Drag with one finger to turn it and pinch to zoom. Tap any spot to test it.' : 'Drag to turn it, scroll to zoom, and hold Shift while you drag to slide it sideways. Click any spot to test it.',
       extra: GESTURES,
-      why: 'If you use CAD software, the middle mouse button works too: the layout matches PTC Creo. The View menu above the Moon jumps to standard views (front, the side facing Earth; top, north pole; bottom, south pole), zooms, resets, and looks toward the Sun or Earth from the lander.',
+      why: 'If you use CAD software, the middle mouse button works too: the layout matches PTC Creo. The Camera menu above the Moon jumps to your site, the poles or the near side, and looks toward the Sun or Earth from the lander.',
     },
   ], { label: 'Controls', onDone: () => store.set('lsp.controlsSeen', '1') });
 
   // ---------- Pro-mode tour ----------
+  // On phones the steps and the Moon are two tabs: open the one a card points at.
+  const pane = (m) => { const b = document.querySelector(`[data-mob="${m}"]`); if (b?.offsetParent) { b.click(); return 250; } return 0; };
+  const onSteps = () => { flow.go(0, { quiet: true }); return pane('site'); };
+  const onMoon = () => Math.max(pane('view'), showGlobe());
   const proTour = createSpotlight([
-    { target: null, mood: 'happy', title: 'Welcome to Professional mode', body: 'Professional mode walks you through a landing plan in six steps, with the 3D Moon in the middle. I’ll show you round in under a minute.' },
-    { target: '#paneSite .f-top', mood: 'think', title: 'Six steps, in order', body: 'Site → Date → Check → What if → Drive → Report. Each step shows only what it needs. Tap a number to jump, or use Next at the bottom.', why: 'Mission planners work in this order: choose where, choose when, check it works, test what happens if plans change, plan what to do once landed, then write it up.' },
-    { target: '[data-x="drive"]', pad: 6, mood: 'wow', title: 'New: plan a drive', body: 'Near the south pole, step 5 plans a short drive from your landing site on NASA’s 20 m terrain: a slope-safe route, when the rover can move as shadows sweep past, and a replay.', why: 'Shadows at the pole move about as fast as a rover drives, so when you go matters as much as where.' },
-    { target: '#paneSite .f-body', before: () => flow.go(0, { quiet: true }), mood: 'happy', title: 'Step 1: pick a landing site', body: 'Choose from Apollo, CLPS, Chandrayaan-3, Chang’e and computed best-lit spots, type coordinates with “+ Coords”, or tap the best-spot shortcut.', why: 'Sites marked “computed” were found by scanning NASA LOLA terrain for the places that see the most Sun.' },
-    { target: '#globeViewport', pad: 0, before: () => showGlobe(), mood: 'wow', title: 'The 3D Moon', body: 'Gold is the direction of the Sun from your site; blue is Earth. Click anywhere on the surface to test that exact spot. Map layers (top right) colours the Moon by sunlight, Earth in view, shadow, height or slope.', extra: GESTURES },
-    { target: '#xp-notch', pad: 8, before: () => showGlobe(), mood: 'happy', title: 'Live status', body: 'This pill tells you, at a glance, whether you have power and a radio link right now. The numbers flash green when they rise and red when they fall.' },
-    { target: '#clockToolbar', mood: 'think', title: 'Travel through time', body: 'Press Play to watch the Sun circle the sky, or scrub the timeline below. Step 2 (Date) is where you set the touchdown date.', why: 'At the south pole the Sun circles the whole horizon once every 29.5 days. Play at 6 h/s to watch it skim the ridges.' },
-    { target: '#timelineWrap', mood: 'happy', title: 'The operations timeline', body: 'Each row is a resource over the window: sunlight, power, Earth in view, Deep Space Network coverage and the direct-to-Earth link. Drag across it to scrub time.' },
-    { target: '[data-x="lumi"]', pad: 6, mood: 'wow', title: 'Ask Lumi', body: 'Stuck? Type what you want: “best date at the ridge in 2027”, “compare ridge and IM-2”, “move 1 km north” or “what is libration?”.', why: 'Lumi runs in your browser with no AI service: it turns your words into planner actions and reads every number from the same engine you see on screen.' },
-    { target: '[data-x="help"]', pad: 6, mood: 'happy', title: 'Help is always here', body: 'Help has this tour, the tutorial video, Ask Lumi and how we check the numbers. The View menu above the Moon has the mouse controls and standard views. Settings (the gear) has light and dark mode, sound, the spacecraft assumptions and the Beginner walk.' },
+    { target: '#paneSite .f-top', before: onSteps, mood: 'happy', title: 'Six steps, in order', body: 'Site, Date, Check, What if, Drive, Report. Tap a number to jump, or use the blue Next button.', why: 'Mission planners work in this order: choose where, choose when, check it works, test what happens if plans change, plan what to do once landed, then write it up.' },
+    { target: '#paneSite .f-body', before: onSteps, mood: 'think', title: 'Start with a site', body: 'Pick one from the list, type coordinates, or tap a best-spot shortcut.', why: 'Sites marked “computed” were found by scanning NASA LOLA terrain for the places that see the most Sun.' },
+    { target: '#globeViewport', pad: 0, before: onMoon, mood: 'wow', title: 'The 3D Moon', body: 'Gold points to the Sun, blue points to Earth. Click any spot to test it. Camera flies you around; Map layers colours the Moon by sunlight, Earth in view, height or slope.', extra: GESTURES },
+    { target: '#xp-notch', pad: 8, before: onMoon, mood: 'happy', title: 'GO or NO GO', body: 'At the time shown: does the lander have sunlight for power, and Earth in view for radio?' },
+    { target: '#timelineWrap', before: onMoon, mood: 'think', title: 'Everything about time', body: 'Press Play, or drag along the bars, to see when there is sunlight, power and a radio link.', why: 'At the south pole the Sun circles the whole horizon once every 29.5 days. Play at 6 h/s to watch it skim the ridges.' },
+    { target: '[data-x="lumi"]', pad: 6, mood: 'wow', title: 'Ask Lumi', body: 'Stuck? Type what you want, like “best date at the ridge in 2027” or “what is libration?”.', why: 'Lumi runs in your browser with no AI service: it turns your words into planner actions and reads every number from the same engine you see on screen.' },
+    { target: '[data-x="help"]', pad: 6, before: onSteps, mood: 'happy', title: 'Help is always here', body: 'This tour, the video, the mouse controls and how we check the numbers. Now pick a site and press Next.' },
   ], { label: 'Tour' });
 
   // ---------- Flight tour (its own view) ----------
@@ -317,80 +344,48 @@ export function initExperience(api) {
       window.dispatchEvent(new Event('resize'));
       plan.refresh(); // the ±250 m range waits for Professional mode (it needs the detailed terrain)
       if (tour) proTour.start();
-      else if (store.get('lsp.proWelcome2') !== '1') showWelcome();
       else if (!store.get('lsp.controlsSeen')) {
-        // A gentle hint instead of a blocking pop-up; "?" on the globe opens the full controls guide.
-        store.set('lsp.controlsSeen', '1');
-        api.setHint('Drag to spin · Shift-drag to pan · Scroll to zoom · ? for controls');
-        setTimeout(() => api.setHint(null), 6000);
+        // One short cue the first time the Moon is on screen; it goes as soon as the person moves it.
+        const cue = () => {
+          if (!gv || !gv.offsetParent) return false;
+          store.set('lsp.controlsSeen', '1');
+          api.setHint(matchMedia('(pointer: coarse)').matches ? 'Drag to turn · Pinch to zoom · Tap a spot to test it' : 'Drag to turn · Scroll to zoom · Click a spot to test it');
+          const off = () => { api.setHint(null); gv.removeEventListener('pointerdown', off); gv.removeEventListener('wheel', off); };
+          gv.addEventListener('pointerdown', off); gv.addEventListener('wheel', off, { passive: true });
+          setTimeout(off, 9000);
+          return true;
+        };
+        if (!cue()) document.querySelector('[data-mob="view"]')?.addEventListener('click', () => setTimeout(cue, 300), { once: true });
       }
     }, 500);
   }
 
   applyTheme(document.documentElement.dataset.theme);
 
-  // ---------- First visit to Professional mode: how would you like to start? ----------
-  /**
-   * A "how would you like to start?" chooser. Shown every time until the
-   * person ticks "Don't show this again" (stored under `key`). Skip is always
-   * one obvious click (or Esc).
-   */
-  // Show each welcome once per visit (tab session), even when "Don't show again" is not ticked.
-  // Explorer <-> Professional is a full page load, so the flag lives in sessionStorage.
-  const shownThisVisit = (k) => { try { return sessionStorage.getItem(`${k}.shown`) === '1'; } catch { return false; } };
-  const markShown = (k) => { try { sessionStorage.setItem(`${k}.shown`, '1'); } catch {} };
-  function chooser({ key, title, sub, mood = 'wow', opts, onPick }) {
-    if (document.querySelector('.xp-welcome') || shownThisVisit(key)) return;
-    markShown(key);
-    const returnTo = document.activeElement;
-    const box = document.createElement('div');
-    box.className = 'xp-welcome';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-labelledby', 'xpWelcomeTitle');
-    box.innerHTML = `<div class="wl-card">
-        <button type="button" class="wl-skip" data-w="skip">Skip ${icon('x', 16)}</button>
-        <div class="wl-head"><span class="wl-ava">${lumiSvg(mood, 64)}</span>
-          <div><h2 id="xpWelcomeTitle">${title}</h2><p>${sub}</p></div></div>
-        <div class="wl-opts">${opts}</div>
-        <div class="wl-foot"><label class="wl-again"><input type="checkbox" data-again> Don’t show this again</label>
-          <button type="button" class="wl-skip2" data-w="skip">Skip for now</button></div>
-        <p class="wl-note">You can always find these under ${icon('help', 13)} Help.</p>
-      </div>`;
-    document.body.appendChild(box);
-    requestAnimationFrame(() => box.classList.add('is-on'));
-    play('pop');
-    const close = (choice) => {
-      if (box.querySelector('[data-again]').checked) store.set(key, '1');
-      box.classList.remove('is-on');
-      setTimeout(() => box.remove(), 300);
-      removeEventListener('keydown', onKey);
-      if (returnTo && returnTo !== document.body && document.contains(returnTo)) returnTo.focus({ preventScroll: true });
-      onPick(choice);
-    };
-    const onKey = (e) => { if (e.key === 'Escape') close('skip'); };
-    addEventListener('keydown', onKey);
-    box.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => close(b.dataset.w)));
-    box.addEventListener('click', (e) => { if (e.target === box) close('skip'); });
-    setTimeout(() => box.querySelector('.wl-opt')?.focus(), 80);
-  }
-  const PRO_KEY = 'lsp.proWelcome2', CMP_KEY = 'lsp.cmpWelcome';
-  function showWelcome() {
-    const base = import.meta.env.BASE_URL;
-    chooser({
-      key: PRO_KEY,
-      title: 'Welcome to Professional mode',
-      sub: 'Plan a landing in six steps. How would you like to start?',
-      opts: `<button type="button" class="wl-opt is-video" data-w="video">
-            <span class="wl-thumb" style="background-image:url('${base}tutorial/pro-tutorial-poster.jpg')"><span class="wl-play">${icon('play', 22)}</span><span class="wl-dur">3:15</span></span>
-            <b>Watch the tutorial video</b><small>A narrated three-minute walkthrough</small></button>
-          <button type="button" class="wl-opt" data-w="tour"><span class="wl-ic">${icon('route', 26)}</span><b>Take the guided tour</b><small>Lumi shows you each part, about a minute</small></button>`,
-      onPick: (c) => {
-        if (c === 'video') openVideo();
-        else if (c === 'tour') proTour.start();
-        else { api.setHint?.('Drag to spin · Shift-drag to pan · Scroll to zoom · Help has the video and tour'); setTimeout(() => api.setHint?.(null), 6000); }
-      },
-    });
+  // ---------- The start guide ----------
+  // A box inside step 1, not a pop-up: people closed the old "Welcome" window
+  // (big video thumbnail, two Skip buttons) as if it were an advert. It is part
+  // of the page, starts with the task, and says why the example is GO or NO GO.
+  // Closing it is remembered; Help > "Show the start guide" brings it back.
+  const START_KEY = 'lsp.startGuide';
+  const startBox = document.createElement('section');
+  startBox.className = 'xp-guide';
+  startBox.setAttribute('aria-labelledby', 'xpStartTitle');
+  startBox.hidden = store.get(START_KEY) === 'closed' || store.get('lsp.proWelcome2') === '1';
+  startBox.innerHTML = `
+    <button type="button" class="s-x" data-s="close" aria-label="Close the start guide" title="Close (Help can bring it back)">${icon('x', 15)}</button>
+    <h2 id="xpStartTitle">New here? Plan a landing in six steps</h2>
+    <p>Pick a site below, then press <b>Next</b>. <span data-s="state">An example is already loaded.</span></p>
+    <div class="s-acts"><button type="button" data-s="tour">${icon('route', 15)} Show me around <small>1 min</small></button><button type="button" class="is-link" data-s="video">Watch the video <small>3 min</small></button></div>`;
+  startBox.querySelector('[data-s="close"]').addEventListener('click', () => { startBox.hidden = true; store.set(START_KEY, 'closed'); document.querySelector('#paneSite .f-next')?.focus({ preventScroll: true }); });
+  startBox.querySelector('[data-s="tour"]').addEventListener('click', () => proTour.start());
+  startBox.querySelector('[data-s="video"]').addEventListener('click', () => openVideo());
+  function showStart(focus = false) {
+    store.set(START_KEY, 'open');
+    startBox.hidden = false;
+    if (document.querySelector('[data-mob="site"]')?.offsetParent) document.querySelector('[data-mob="site"]').click();
+    flow.go(0, { quiet: true });
+    if (focus) startBox.querySelector('[data-s="tour"]').focus();
   }
   const exampleCompare = () => {
     const b = app.cmpBestSite?.();
@@ -398,24 +393,6 @@ export function initExperience(api) {
     const nm = (x) => (x.short || x.name).replace(/ \(.*\)$/, '');
     app.cmpSetPlans([{ site: app.site, startMs: app.windowStartMs, label: `${nm(app.site)} (your plan)` }, { site: b, startMs: app.windowStartMs, label: nm(b) }]);
   };
-  function showCompareWelcome() {
-    chooser({
-      key: CMP_KEY,
-      mood: 'think',
-      title: 'Welcome to Compare',
-      sub: 'Ask one question, get one clear answer: which plan gives your lander more power and radio, and by how much.',
-      opts: `<button type="button" class="wl-opt" data-w="example"><span class="wl-ic">${icon('trophy', 26)}</span><b>Show me an example</b><small>Your plan vs the best spot for the same dates</small></button>
-          <button type="button" class="wl-opt" data-w="tour"><span class="wl-ic">${icon('route', 26)}</span><b>Take the guided tour</b><small>Lumi shows you how to read a comparison</small></button>`,
-      onPick: (c) => {
-        if (c === 'example') exampleCompare();
-        else if (c === 'tour') startCmpTour();
-      },
-    });
-  }
-  document.getElementById('modeCompareBtn')?.addEventListener('click', () => {
-    if (store.get(CMP_KEY) !== '1') setTimeout(showCompareWelcome, 250);
-  });
-
   // ---------- Best landing spots (friend's idea #1) ----------
   const best = { key: '', cancel: null, timer: 0, spots: [] };
   const card = document.createElement('div');
@@ -496,7 +473,7 @@ export function initExperience(api) {
       history.replaceState(null, '', '#pro&resume=1');
       location.href = a.href;
     },
-    flight: (route) => { api.switchSubView?.('flight'); return flight?.setRoute(route); },
+    flight: (route) => { api.switchSubView?.('flight'); pane('view'); return flight?.setRoute(route); }, // phones: go where it opened
     view: (v) => api.switchSubView?.(v),
     lumi: () => assistant.open(),
     look: (body) => getGlobe()?.lookAlong?.(body),
@@ -508,7 +485,7 @@ export function initExperience(api) {
     print: () => flow.print(),
     about: () => openAbout({ onVideo: openVideo }),
   };
-  const flow = mountFlow({ app, setTime, switchMode, getBestSpots: () => best.spots, actions, drive });
+  const flow = mountFlow({ startBox, app, setTime, switchMode, getBestSpots: () => best.spots, actions, drive });
   // A shared link with a drive in it: open step 5 and plan it again.
   if (app.pendingDrive && drive) {
     const param = app.pendingDrive;

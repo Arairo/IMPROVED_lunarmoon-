@@ -308,8 +308,8 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return `${verdict.slice(0, 24)} · legend ${classes.join('/')}`;
   });
 
-  await check('QA 2026-12-12 at 768x493: welcome once, mode toggle state, Spacecraft label, legend reachable', async () => {
-    // The tester's window. No `quiet` here: the Professional welcome must show once, then not again.
+  await check('QA 2026-12-12 at 768x493: start guide is part of step 1, mode toggle state, Spacecraft label, legend reachable', async () => {
+    // The tester's window. No `quiet` here: a new visitor sees the start guide inside step 1, never a pop-up over the app.
     const ctx = await browser.newContext({ viewport: { width: 768, height: 493 } });
     await ctx.addInitScript(() => { try { localStorage.setItem('lsp.controlsSeen', '1'); localStorage.setItem('lsp.introSeen', '1'); } catch {} });
     const page = await ctx.newPage();
@@ -317,10 +317,13 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(BASE + '#pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
-    await page.waitForSelector('.xp-welcome', { timeout: 30000 });
-    await page.$eval('.xp-welcome [data-w="skip"]', (b) => b.click());
-    await page.waitForFunction(() => !document.querySelector('.xp-welcome'), null, { timeout: 5000 });
-    // Mission Explorer | Compare is a toggle: the one you are in is marked as pressed.
+    await page.waitForSelector('.xp-guide', { state: 'visible', timeout: 30000 });
+    await page.waitForFunction(() => /GO/.test(document.querySelector('.xp-guide [data-s="state"]').textContent), null, { timeout: 30000 });
+    assert(!(await page.$('[aria-modal="true"]:visible')), 'something covers the app on arrival');
+    // Closing it is remembered, and Help brings it back.
+    await page.click('.xp-guide [data-s="close"]');
+    assert(!(await page.isVisible('.xp-guide')), 'guide still open after closing');
+    // Plan | Compare is a toggle: the one you are in is marked as pressed.
     const pressed = () => page.$$eval('nav[aria-label="Workspace modes"] > button', (bs) => bs.map((b) => b.getAttribute('aria-pressed')).join(','));
     assert(await pressed() === 'true,false', `toggle at start: ${await pressed()}`);
     await page.$eval('#modeCompareBtn', (b) => b.click());
@@ -330,17 +333,21 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     await page.$eval('#modeExplorerBtn', (b) => b.click());
     await page.waitForTimeout(800);
     assert(await pressed() === 'true,false', `toggle back: ${await pressed()}`);
-    assert(!(await page.$('.xp-welcome .wl-card h2#xpWelcomeTitle:text("Professional")')), 'welcome came back after Compare -> Mission Explorer');
+    assert(!(await page.isVisible('.xp-guide')), 'guide came back after Compare -> Plan');
     // The Spacecraft chip is visible and says so in words at this width.
     const chip = await page.$eval('[data-x="spacecraft"]', (b) => ({ txt: b.innerText.trim(), w: b.getBoundingClientRect().width }));
     assert(chip.w > 0 && chip.txt === 'Spacecraft', `spacecraft chip ${JSON.stringify(chip)}`);
-    // Terrain 3D -> Back to Professional: still no welcome (same visit).
+    // Terrain 3D -> Back to Professional: the guide stays closed.
     await page.goto(BASE + 'planner.html#from=pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
     assert(await page.$eval('#settingsBtn', (b) => b.getBoundingClientRect().width > 0), 'Terrain 3D Spacecraft button visible at 768');
     await Promise.all([page.waitForURL(/#pro/, { timeout: 60000 }), page.$eval('a.mode-link', (a) => a.click())]);
     await page.waitForFunction(() => document.querySelector('[data-sub="site"]'), null, { timeout: 60000 });
     await page.waitForTimeout(1500);
-    assert(!(await page.$('.xp-welcome')), 'welcome came back after Terrain 3D -> Back to Professional');
+    assert(!(await page.isVisible('.xp-guide')), 'guide came back after Terrain 3D -> Back to Professional');
+    await page.click('[data-x="help"]');
+    await page.click('.xp-menu.is-open button:has-text("Show the start guide")');
+    assert(await page.isVisible('.xp-guide'), 'Help did not bring the guide back');
+    await page.click('.xp-guide [data-s="close"]');
     // Date step: the calendar legend can be scrolled into view, and Next stays on screen.
     // Below 1024px the steps sit behind the "Steps" tab at the bottom.
     await page.$eval('[data-mob="site"]', (b) => b.click());
@@ -353,7 +360,100 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     assert(nav, 'Back/Next not visible with the legend in view');
     assert(!errors.length, errors.join(' | '));
     await ctx.close();
-    return 'welcome once, toggle ok, Spacecraft labelled, legend reachable';
+    return 'guide in place and closable, toggle ok, Spacecraft labelled, legend reachable';
+  });
+
+  await check('Layout: one name per place, every control labelled and at least 24 px, one row of header, phones start on the steps', async () => {
+    const out = [];
+    for (const [w, h, phone] of [[1366, 768, false], [1024, 760, false], [820, 1100, true], [390, 664, true], [360, 640, true]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(60000);
+      await page.goto(BASE + '#pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
+      await page.waitForFunction(() => /GO/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });
+      const controls = () => page.evaluate(() => [...document.querySelectorAll('button, select, input:not([type=hidden]), [role=tab]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && !e.closest('.xp-marks') && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }).map((e) => { const r = e.getBoundingClientRect(); return { name: (e.innerText || e.getAttribute('aria-label') || e.title || e.placeholder || e.type).trim().split('\n')[0], w: r.width, h: r.height }; }));
+      const seen = [await controls()];
+      const head = await page.$eval('body > header', (e) => e.getBoundingClientRect().height);
+      assert(head <= 66, `${w}px: header is ${Math.round(head)} px tall`);
+      if (phone) {
+        assert(await page.isVisible('.xp-guide') && await page.isVisible('#paneSite .f-next'), `${w}px: no next step on arrival`);
+        await page.click('[data-mob="view"]');
+        await page.waitForTimeout(600);
+        seen.push(await controls());
+        // Opening the flight from step 2 must show it, not leave it on a hidden tab.
+        await page.click('[data-mob="site"]');
+        await goStep(page, 1);
+        await page.click('[data-flight]');
+        await page.waitForTimeout(500);
+        assert(await page.isVisible('#flightViewport'), `${w}px: the flight opened out of sight`);
+      }
+      for (const list of seen) {
+        const small = list.filter((c) => Math.min(c.w, c.h) < 23.5);
+        assert(!small.length, `${w}px: too small: ${small.map((c) => c.name).join(', ')}`);
+        const names = list.map((c) => c.name).filter((n) => n.length > 2);
+        const twice = names.filter((n, i) => names.indexOf(n) !== i);
+        assert(!twice.length, `${w}px: two controls called ${twice.join(', ')}`);
+      }
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}px: sideways scroll`);
+      out.push(`${w}: ${seen[0].length}`);
+      await ctx.close();
+    }
+    return `controls on arrival ${out.join(', ')}`;
+  });
+
+  await check('Fewer things at once: site groups, a way out of NO GO, folded numbers, no pop-up in Terrain 3D, scrubber lines up', async () => {
+    const { ctx, page, errors } = await open(browser, '#pro&id=ridge&t=2026-11-16T22:00Z');
+    await page.waitForFunction(() => /NO GO/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });
+    // Site: only the group you are in is open; a search opens the groups with a match; a group stays as you left it.
+    const openGroups = () => page.$$eval('.site-group', (g) => g.filter((d) => d.open).map((d) => d.dataset.group).join(','));
+    assert(await openGroups() === 'computed', `open on arrival: ${await openGroups()}`);
+    await page.fill('#siteFilterInput', 'apollo');
+    assert(await openGroups() === 'apollo', `open for "apollo": ${await openGroups()}`);
+    await page.fill('#siteFilterInput', 'zzz');
+    assert(/No site by that name/.test(await page.$eval('#siteListContainer', (e) => e.innerText)), 'no message for an empty search');
+    await page.fill('#siteFilterInput', '');
+    await page.click('.site-group[data-group="artemis"] > summary');
+    await page.click('[data-pick-site="a3-n2"]');
+    await page.waitForFunction(() => /Nobile/.test(document.querySelector('[data-sub="site"]').textContent));
+    assert(/artemis/.test(await openGroups()), `the group closed after picking from it: ${await openGroups()}`);
+    await page.click('.site-group[data-group="computed"] > summary').catch(() => {});
+    await page.$eval('[data-pick-site="ridge"]', (b) => b.click());
+    // Check: NO GO offers a way out, it works, says what it changed, and can be undone.
+    await goStep(page, 2);
+    await page.waitForSelector('[data-fix-date]');
+    assert(!(await page.isVisible('#assessmentRoot')), 'the full numbers are open on arrival');
+    await page.click('[data-fix-date]');
+    await page.waitForFunction(() => /^GO/.test(document.querySelector('.f-overall')?.innerText || ''), null, { timeout: 30000 });
+    const said = await page.$eval('.f-fix', (e) => e.innerText);
+    assert(/Moved the landing from 16 Nov 2026 to 19 Nov 2026|Moved the landing from 16 Nov 2026 to 18 Nov 2026/.test(said), said);
+    await page.click('[data-fix-undo]');
+    await page.waitForFunction(() => /^NO GO/.test(document.querySelector('.f-overall')?.innerText || ''), null, { timeout: 30000 });
+    assert(/16 Nov 2026/.test(await sub(page, 'date')), 'undo did not bring the date back');
+    await page.click('[data-fix-site]');
+    await page.waitForFunction(() => !/Connecting/.test(document.querySelector('[data-sub="site"]').textContent), null, { timeout: 30000 });
+    await page.click('[data-fix-undo]');
+    await page.waitForFunction(() => /Connecting/.test(document.querySelector('[data-sub="site"]').textContent), null, { timeout: 30000 });
+    // The charts draw when the numbers are opened.
+    await page.click('[data-full] > summary');
+    await page.waitForTimeout(500);
+    const inked = await page.$$eval('#assessmentRoot canvas', (cs) => cs.map((c) => { const d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data; return d ? d.some((v) => v > 0) : false; }));
+    assert(inked.every(Boolean), `empty charts: ${inked}`);
+    // Clicking the first and last pixel of the bars gives the ends of the window.
+    const box = await page.$eval('#timelineCanvas', (c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await page.mouse.click(box.x + 66, box.y + box.h / 2);
+    const t0 = await page.$eval('#timelineCanvas', (c) => Number(c.getAttribute('aria-valuenow')));
+    await page.mouse.click(box.x + box.w - 10, box.y + box.h / 2);
+    const t1 = await page.$eval('#timelineCanvas', (c) => Number(c.getAttribute('aria-valuenow')));
+    assert(t0 <= 1 && t1 >= 99, `scrubber ends ${t0} and ${t1}`);
+    // Terrain 3D opened by a Professional link, with nothing saved: no window over it.
+    await page.evaluate(() => { sessionStorage.clear(); });
+    const p2 = await ctx.newPage();
+    await p2.goto(BASE + 'planner.html#from=pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
+    await p2.waitForTimeout(3000);
+    assert(!(await p2.$('dialog.welcome[open]')), 'the welcome window covers Terrain 3D');
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return said.replace(/\s+/g, ' ').slice(0, 90);
   });
 
   await check('Lunar Science Labs: opens directly with unlocked controls, runs Solar challenge, no phone overflow', async () => {

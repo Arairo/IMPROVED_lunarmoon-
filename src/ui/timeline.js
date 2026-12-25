@@ -1,4 +1,4 @@
-// Multi-track operations timeline canvas (Sun, Power, Earth, DSN, DTE link).
+// Multi-track operations timeline canvas (Sun, Power, Earth, DSN antennas, direct radio link).
 // Continuous stretches are drawn as rounded bars, power as a smooth area, and
 // hovering shows the exact values at that moment.
 import { fitCanvas } from './polarMap.js';
@@ -36,14 +36,17 @@ function runs(n, keyAt, fn) {
   }
 }
 
+/** Space left of the bars for the row names, and right of them (the scrubber in main.js uses it too). */
+export const TIMELINE_PAD = { l: 66, r: 10, t: 4, b: 18 };
+
 export function drawTimeline(canvas, scan, timeMs, config) {
   const { ctx, w, h } = fitCanvas(canvas);
   if (!ctx || w < 80 || h < 40 || !scan) return;
   ctx.clearRect(0, 0, w, h);
   const C = document.documentElement.dataset.theme === 'light' ? PAL.light : PAL.dark;
-  const pad = { l: 58, r: 10, t: 4, b: 18 };
+  const pad = TIMELINE_PAD;
   const pw = w - pad.l - pad.r;
-  const rows = ['Sun', 'Power', 'Earth', 'DSN', 'DTE link'];
+  const rows = ['Sun', 'Power', 'Earth', 'Antennas', 'Radio link'];
   const rowH = (h - pad.t - pad.b) / rows.length;
   const s = scan.series;
   const n = s.times.length;

@@ -2,13 +2,12 @@
 // shift the date a day, or find the next good landing window, with a plain
 // sentence saying what changed, an Undo, and an honest ±250 m range.
 
-import { nudgeSite, windowStats, describeChange, findNextWindow, positionRange, landingDispersionAsync, robustAimAsync } from '../core/planning.js';
+import { nudgeSite, windowStats, describeChange, positionRange, landingDispersionAsync, robustAimAsync } from '../core/planning.js';
 import { destination } from '../core/geo.js';
 import { ensureHiresTile } from '../core/horizon.js';
 import { showToast } from '../ui/modals.js';
 
 const DAY = 86400000;
-const fmtWhen = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const pct = (f) => `${Math.round(f * 100)}%`;
 const span = ([a, b]) => (Math.round(a * 100) === Math.round(b * 100) ? pct(a) : `${pct(a)}–${pct(b)}`);
 
@@ -37,12 +36,6 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
         <button type="button" data-day="-1">−1 day</button>
         <button type="button" data-day="1">+1 day</button>
       </div>
-    </div>
-    <div class="p-row"><span class="p-lbl">Find</span>
-      <button type="button" class="p-find" data-find>Next good date</button>
-      <label class="p-km"><span>Sun up, Earth ≥ <span data-minclr>2°</span> for</span> <select data-min aria-label="Minimum days with the Sun up and Earth clear of the skyline">
-        <option value="1">1</option><option value="3" selected>3</option><option value="7">7</option><option value="14">14</option>
-      </select> d</label>
     </div>
     <div class="p-row"><span class="p-lbl">Land</span>
       <label class="p-km">within <select data-rad aria-label="How far from the aim point the lander might touch down">
@@ -108,24 +101,6 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
     say(describeChange(d > 0 ? 'One day later' : 'One day earlier', before, after) + approxNote(before, after));
     markMine();
   }));
-
-  card.querySelector('[data-find]').addEventListener('click', () => {
-    const minDays = Number(card.querySelector('[data-min]').value);
-    const res = findNextWindow(app.site, app.windowStartMs, app.config, { minDays });
-    if (!res) {
-      say(`No landing time in the next 12 months has the Sun up and Earth at least ${app.config.comms.minClearanceDeg}° above the skyline for ${minDays} day${minDays > 1 ? 's' : ''} here. ${minDays >= 7 ? 'The Sun and Earth are rarely up together for more than about two weeks: a lunar day lasts about 29.5 Earth days, so the Sun is up for roughly half of it (longer only on the best polar ridges). ' : ''}Try another site or a shorter stay.`);
-      return;
-    }
-    const lasts = ((res.endMs - res.ms) / DAY).toFixed(1);
-    if (res.ms - app.windowStartMs < 2 * 3600000) {
-      say(`Good news: right now already works. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`);
-      return;
-    }
-    remember();
-    setTime(res.ms, true);
-    say(`Next good landing: ${fmtWhen(res.ms)}. The Sun is up and Earth is at least ${app.config.comms.minClearanceDeg}° above the skyline for ${lasts} days.`);
-    markMine();
-  });
 
   // Landing dispersion: landers don't touch down exactly on target (IM-1 ended
   // up about 1.5 km away), so plan for the whole area, and suggest a safer aim.
@@ -195,7 +170,6 @@ export function mountPlanCard({ app, selectSite, setTime, getGlobe }) {
   let key = '', timer = 0;
   function refresh() {
     if (!app.site) return;
-    card.querySelector('[data-minclr]').textContent = `${app.config.comms.minClearanceDeg}°`;
     // Only in Professional mode: the range needs the detailed terrain, which the landing
     // page must not download. Opening Pro mode calls refresh() again.
     if (document.body.dataset.mode !== 'pro') { key = ''; return; }

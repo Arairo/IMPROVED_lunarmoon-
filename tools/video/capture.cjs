@@ -11,14 +11,14 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 const seen = () => { try { for (const k of ['lsp.proWelcome2', 'lsp.cmpWelcome', 'lsp.controlsSeen', 'lsp.cmpTourSeen', 'lsp.welcomeOff', 'lsp.flightTourSeen', 'lsp.mapTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('lsp.theme', 'dark'); localStorage.setItem('lsp.sound', 'off'); } catch {} };
 // What to measure: CSS selector, or ['text', ancestor levels | min height] for an element found by its text.
 const SPEC = {
-  rail: '.xp-flow:not(.xp-report)', best: '.f-best', search: '#siteFilterInput', chips: ['sel', '[data-cat="all"]', 1], coords: '#toggleCustomCoordBtn',
+  rail: '.xp-flow:not(.xp-report)', best: '.f-best', search: '#siteFilterInput', chips: '#siteListContainer', coords: '#toggleCustomCoordBtn',
   pill: '#xp-notch', globe: '#globeViewport', timeline: '#timelineWrap', layersBtn: '[data-x="layers"]', menu: '.xp-menu', layerCard: '.xp-layer-card', modes: '.l-modes',
   steps: '.xp-flow .f-steps, .xp-flow nav', cal: '[data-cal]', find: '[data-find]', findOut: '[data-find-out]', verdict: '.f-overall',
   close: ['text', 'Close to the line', 50], power: ['text', 'Power: GO', 50], earth: ['text', 'Earth contact:', 50], terrainLine: ['text', 'Terrain at the site:', 14], assume: ['text', 'Assuming', 30],
   how: ['details', 'worked out'], move: '.p-btns', whatifOut: ['text', 'Moved 1 km', 30], area: ['text', 'If the lander touches down anywhere', 60],
   flightSide: '.fl-side', flightTabs: '.fl-tabs', burns: '.fl-table', routes: '.fl-cmp', flightBar: '.fl-bar', flightStats: '.fl-stats', flightCaption: '.fl-caption',
   cmpWinner: ['text', 'gives the lander power', 60], cmpCards: ['text', 'Touchdown', 300],
-  report: '#xp-report', reportTools: '#xp-report .r-tools', expand: '[data-r="wide"]', reportSummary: '.xp-flow:not(.xp-report) .f-report, .xp-flow:not(.xp-report) [data-report]', terrainBtn: '[data-r="terrain"]', openBtn: '[data-r="open"]',
+  report: '#xp-report', reportTools: '#xp-report .r-tools', expand: '[data-r="wide"]', reportSummary: '.xp-flow:not(.xp-report) .f-report, .xp-flow:not(.xp-report) [data-report]', terrainBtn: '[data-terrain]', openBtn: '[data-r="open"]',
   lumi: ['text', 'Answers come from', 300], lumiAnswer: ['text', 'right now', 60], tour: ['text', 'Welcome to Professional', 60],
   trustStats: ['text', 'checks against NASA', 60], trustTable: ['text', 'CHECKED AGAINST WHAT FLEW', 20],
   back: 'a.mode-link', t3dPower: '#vPower', t3dSky: ['text', 'Sky from the site', 120], cesium: '.cesium-widget, #cesiumContainer',
@@ -141,7 +141,7 @@ const measure = (p) => p.evaluate((SPEC) => {
     // Terrain 3D and back
     await run('terrain', async () => {
       await go(p, 4); await W(p, 1500);
-      await Promise.all([p.waitForURL(/planner\.html/, { timeout: 60000 }), p.$eval('[data-r="terrain"]', (x) => x.click())]);
+      await Promise.all([p.waitForURL(/planner\.html/, { timeout: 60000 }), p.$eval('[data-terrain]', (x) => x.click())]);
       await p.waitForFunction(() => !!(window.lunarApp && document.querySelector('#vPower .big')), null, { timeout: 120000 }); await W(p, 12000); await shot(p, 'terrain0');
       await W(p, 6000); await shot(p, 'terrain1');
       await Promise.all([p.waitForURL(/#pro/, { timeout: 60000 }), p.$eval('a.mode-link', (a) => a.click())]); await W(p, 8000); await shot(p, 'terrain_back');

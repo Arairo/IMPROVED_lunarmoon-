@@ -38,13 +38,13 @@ const SCREEN_MEANING = {
 const STEPS = [
   { key: 'site', title: 'Site', lead: 'Where do you want to land? Search, filter by mission, type coordinates, or click the Moon.' },
   { key: 'date', title: 'Date', lead: 'When do you touch down? A lunar day lasts about a month, so the date matters as much as the place. Times are UTC.' },
-  { key: 'check', title: 'Check', lead: 'What the lander gets from touchdown: sunlight for power and Earth in view for radio.' },
-  { key: 'whatif', title: 'What if', lead: 'Plans change. See what a small move, a day’s delay or a launch slip does.' },
+  { key: 'check', title: 'Check', lead: 'Does the lander get sunlight for power and Earth in view for radio?' },
+  { key: 'whatif', title: 'What if', lead: 'Plans change. See what a small move or a delay does to the answer.' },
   { key: 'drive', title: 'Drive', lead: 'After touchdown: plan a short drive from the landing site on NASA’s 20 m terrain, with sunlight and Earth checked along the way.' },
   { key: 'report', title: 'Report', lead: 'Your scenario on one page, ready to share or print.' },
 ];
 
-export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, drive = null }) {
+export function mountFlow({ startBox = null, app, setTime, switchMode, getBestSpots, actions, drive = null }) {
   const rail = document.getElementById('paneSite');
   if (!rail) return { refresh() {}, go() {} };
   rail.classList.add('xp-flow');
@@ -52,7 +52,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   const original = [...rail.children];
   rail.innerHTML = `
     <div class="f-top">
-      <div class="f-title"><b>Mission flow</b><small>Six steps from a site to a report</small></div>
+      <div class="f-title"><b data-now>Step 1 of 6</b><small data-nowsub></small></div>
       <ol class="f-steps">${STEPS.map((s, i) => `
         <li><button type="button" data-go="${i}"><span class="f-num">${i + 1}</span><span class="f-txt"><b>${s.title}</b><small data-sub="${s.key}"></small></span></button></li>`).join('')}
       </ol>
@@ -67,18 +67,20 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   const bestBox = document.createElement('div');
   bestBox.className = 'f-best';
   slot(0).prepend(bestBox);
+  // The start guide sits at the very top of step 1, above the step's own sentence.
+  if (startBox) rail.querySelector('.f-step[data-step="0"]').prepend(startBox);
 
   // 2 · Date
   slot(1).innerHTML = `
     <div class="f-date"><small>Touchdown (start of the window)</small><b data-date></b><span data-local></span></div>
-    <button type="button" class="f-flightlink" data-flight>${icon('rocket', 16)}<span><b>How do we get there?</b><small>Plan the flight: launch date, route, fuel</small></span>${icon('external', 13)}</button>
-    <div class="f-card f-calcard"><b>Pick a day</b><small class="f-sub">Colours are for this site, landing at the same time of day.</small><div data-cal></div></div>
     <div class="f-card">
-      <b>Not sure? Let the planner find one.</b>
+      <b>Let the planner find a date</b>
       <div class="f-row f-find"><button type="button" class="f-primary" data-find>Find the next good date</button>
       <label><span>Sun up and Earth ≥ <span data-minclr>2°</span> for</span> <select data-min aria-label="Minimum days with the Sun up and Earth clear of the skyline"><option>1</option><option selected>3</option><option>7</option><option>14</option></select> days</label></div>
       <p class="f-note" data-find-out aria-live="polite"></p>
     </div>
+    <div class="f-card f-calcard"><b>Or pick a day yourself</b><small class="f-sub">Colours are for this site, landing at the same time of day.</small><div data-cal></div></div>
+    <button type="button" class="f-flightlink" data-flight>${icon('rocket', 16)}<span><b>How do we get there?</b><small>Plan the flight: launch date, route, fuel</small></span>${icon('external', 13)}</button>
     <details class="f-more"><summary>Exact time and quick jumps</summary>
     <label class="f-field">Date and time (UTC)<input type="datetime-local" data-dt step="60"/></label>
     <div class="f-pills" data-quick style="margin-top:10px">
@@ -128,11 +130,64 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   });
 
   // 3 · Check: verdict at touchdown + the full assessment panel.
-  slot(2).innerHTML = '<div class="f-verdict" data-verdict aria-live="polite"></div><button type="button" class="f-flightlink" data-terrain>' + icon('mountain', 16) + '<span><b>See it up close</b><small>This site and date on 3D terrain with real shadows</small></span>' + icon('external', 13) + '</button><details class="f-more" open><summary>Full assessment</summary><div data-assess></div></details>';
+  slot(2).innerHTML = '<div class="f-verdict" data-verdict aria-live="polite"></div><button type="button" class="f-flightlink" data-terrain>' + icon('mountain', 16) + '<span><b>See it up close</b><small>This site and date on 3D terrain with real shadows</small></span>' + icon('external', 13) + '</button><details class="f-more" data-full><summary>All the numbers and charts</summary><div data-assess></div></details>';
   const assess = document.getElementById('assessmentRoot');
   if (assess) slot(2).querySelector('[data-assess]').appendChild(assess);
+  // Charts are drawn to their box, so draw them again once the box is open. Remembered.
+  const full = slot(2).querySelector('[data-full]');
+  try { full.open = localStorage.getItem('lsp.checkFull') === '1'; } catch {}
+  full.addEventListener('toggle', () => {
+    try { localStorage.setItem('lsp.checkFull', full.open ? '1' : '0'); } catch {}
+    if (full.open) window.dispatchEvent(new Event('resize'));
+  });
   slot(2).querySelector('[data-terrain]').addEventListener('click', () => actions.terrain());
-  slot(2).addEventListener('click', (e) => { if (e.target.closest('[data-assume]')) document.getElementById('settingsOpenBtn')?.click(); });
+  // What a GO WITH CARE or NO GO can do about it, right under the verdict.
+  let fix = null; // { text, undo: { site, ms } } after a fix, until the plan changes elsewhere
+  const planKey = () => `${app.site.lat},${app.site.lon}|${app.windowStartMs}`;
+  const applyFix = (text, change) => {
+    const undo = { site: app.site, ms: app.windowStartMs };
+    change();
+    fix = { text, undo, key: planKey() };
+    keys.verdict = '';
+    refresh(true);
+    slot(2).querySelector('[data-fix-undo]')?.focus();
+    play('go');
+  };
+  slot(2).addEventListener('click', (e) => {
+    if (e.target.closest('[data-assume]')) document.getElementById('settingsOpenBtn')?.click();
+    if (e.target.closest('[data-fix-date]')) {
+      const from = app.windowStartMs;
+      const res = findNextWindow(app.site, from, app.config, { minDays: 3 });
+      if (!res || res.ms - from < 2 * 3600000) {
+        fix = { text: res ? 'This is already the next good date here.' : 'No date in the next 12 months has the Sun and Earth up together for 3 days here. Try another site.', undo: null, key: planKey(), noDate: true };
+        keys.verdict = '';
+        refresh(true);
+        return;
+      }
+      applyFix(`Moved the landing from ${day(from)} to ${day(res.ms)}: the Sun and Earth are then up together for ${((res.endMs - res.ms) / DAY).toFixed(1)} days.`, () => setTime(res.ms, true));
+    }
+    if (e.target.closest('[data-fix-site]')) {
+      const best = bestElsewhere();
+      if (best) applyFix(`Moved to ${best.r.site.short || best.r.site.name}, the best spot for these 30 days.`, () => actions.selectSite(best.r.site));
+    }
+    if (e.target.closest('[data-fix-undo]') && fix?.undo) {
+      const { site, ms } = fix.undo;
+      fix = null;
+      if (site !== app.site) actions.selectSite(site);
+      if (ms !== app.windowStartMs) setTime(ms, true);
+      keys.verdict = '';
+      refresh(true);
+      slot(2).querySelector('[data-fix-date], [data-fix-site]')?.focus();
+    }
+  });
+  const bestElsewhere = () => getBestSpots().find((sp) => sp.r.site.id !== app.site.id && sp.r.ops > 0);
+  function fixBox(v) {
+    if (fix && fix.key !== planKey()) fix = null;
+    const best = bestElsewhere();
+    const acts = v.overall === 'green' ? '' : `${fix?.noDate ? '' : '<button type="button" class="f-primary" data-fix-date>Find a date that works here</button>'}${best ? `<button type="button" data-fix-site>Try ${esc(best.r.site.short || best.r.site.name)} instead</button>` : ''}`;
+    if (!acts && !fix) return '';
+    return `<div class="f-card f-fix">${fix ? `<p>${esc(fix.text)}</p>` : '<b>What could fix this?</b>'}<div class="f-row f-wrap">${acts}${fix?.undo ? '<button type="button" data-fix-undo>Undo</button>' : ''}</div></div>`;
+  }
 
   // 4 · What if: the nudge card + comparison shortcuts.
   const planCard = document.querySelector('.xp-plan');
@@ -148,6 +203,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   cmp.querySelector('[data-cmp="best"]').addEventListener('click', () => actions.compareBest());
   cmp.querySelector('[data-cmp="open"]').addEventListener('click', () => switchMode('compare'));
 
+  let current = 0;
   // Compare tray: collect plans while you work, like a shop's compare basket.
   const trayAdd = rail.querySelector('[data-tray-add]');
   const trayGo = rail.querySelector('[data-tray-go]');
@@ -161,6 +217,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     trayGo.hidden = n === 0;
     trayGo.innerHTML = n >= 2 ? `Compare ${n} plans ${icon('chevronRight', 14)}` : `1 plan · add one more`;
     trayGo.disabled = n < 2;
+    // Comparing only makes sense once there is a result: from Check on, or once a plan is saved.
+    rail.querySelector('.f-tray').hidden = current < 2 && n === 0;
   }
   trayAdd.addEventListener('click', () => {
     if (inTray()) { switchMode('compare'); return; }
@@ -176,7 +234,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
   else slot(4).innerHTML = '<p class="f-note">Drive planning is not available here.</p>';
 
   // 6 · Report
-  slot(5).innerHTML = '<div class="f-report f-report-sum" data-report-sum></div><button type="button" class="f-primary f-openreport" data-r="open" aria-haspopup="dialog">Open the full report</button><div class="f-row f-wrap"><button type="button" data-r="print">Print / save as PDF</button><button type="button" data-r="json">Download JSON</button><button type="button" data-r="csv" title="Sun, power, Earth, DSN and link margin at every time step of the window">Time series (CSV)</button><button type="button" data-r="link">Copy link</button><button type="button" data-r="terrain">Terrain 3D ↗</button><button type="button" data-r="lumi">Ask Lumi</button></div><p class="f-note">For GIS and scripts: <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/API.md" target="_blank" rel="noopener">GeoTIFF lighting maps, day-by-day tables, Artemis III region outlines and the engine as a JavaScript module</a>.</p>';
+  slot(5).innerHTML = '<div class="f-report f-report-sum" data-report-sum></div><button type="button" class="f-primary f-openreport" data-r="open" aria-haspopup="dialog">Open the full report</button><div class="f-row f-wrap"><button type="button" data-r="link">Copy link</button><button type="button" data-r="print">Print / save as PDF</button></div><details class="f-more"><summary>Data files, for scripts and maps</summary><div class="f-row f-wrap"><button type="button" data-r="json">Download JSON</button><button type="button" data-r="csv" title="Sun, power, Earth, DSN and link margin at every time step of the window">Time series (CSV)</button></div><p class="f-note">Also: <a href="https://github.com/Arairo/IMPROVED_lunarmoon-/blob/main/docs/API.md" target="_blank" rel="noopener">GeoTIFF lighting maps, day-by-day tables, Artemis III region outlines and the engine as a JavaScript module</a>.</p></details>';
   const s5 = slot(5);
   // The full report opens as a column on the right that the 3D Moon and timeline make
   // room for (they shrink, nothing is covered); Expand widens it for reading or
@@ -248,11 +306,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     ];
     saveFile(scanToCsv(app.scan, { site: app.site, config: app.config, provenance }), 'text/csv', 'csv');
   });
-  s5.querySelector('[data-r="terrain"]').addEventListener('click', () => actions.terrain());
-  s5.querySelector('[data-r="lumi"]').addEventListener('click', () => actions.lumi());
 
   // ---- Navigation ----
-  let current = 0;
   const visited = new Set([0]);
   rail.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
   rail.querySelector('.f-back').addEventListener('click', () => go(current - 1));
@@ -287,6 +342,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
       b.classList.toggle('is-done', visited.has(k) && k !== i);
       b.setAttribute('aria-current', k === i ? 'step' : 'false');
     });
+    rail.querySelector('[data-now]').textContent = `Step ${i + 1} of ${STEPS.length}: ${STEPS[i].title}`;
+    renderTray();
     rail.querySelector('.f-back').style.visibility = i === 0 ? 'hidden' : 'visible';
     const next = rail.querySelector('.f-next');
     next.innerHTML = i === STEPS.length - 1 ? 'Start again' : `Next: ${STEPS[i + 1].title} ${icon('chevronRight', 16)}`;
@@ -316,9 +373,8 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     if (k === keys.best) return;
     keys.best = k;
     bestBox.innerHTML = spots.length
-      ? `<small>Shortcut: best spots for the next 30 days</small><div class="f-row f-wrap">${spots.map((sp, k) => `<button type="button" data-best="${k}" title="Share of the window with the Sun up and Earth in view"><i style="background:${sp.color}"></i>${esc(sp.title)}: ${esc(sp.r.site.short || sp.r.site.name)} · ${pct(sp.r.ops)}</button>`).join('')}<button type="button" class="f-linkbtn" data-best-cmp>Compare side by side</button></div>`
+      ? `<small>Shortcut: best spots for the next 30 days</small><div class="f-row f-wrap">${spots.map((sp, k) => `<button type="button" data-best="${k}" title="Share of the window with the Sun up and Earth in view"><i style="background:${sp.color}"></i>${esc(sp.title)}: ${esc(sp.r.site.short || sp.r.site.name)} · ${pct(sp.r.ops)}</button>`).join('')}</div>`
       : '<small>Finding the best spots…</small>';
-    bestBox.querySelector('[data-best-cmp]')?.addEventListener('click', () => actions.compareBest());
     bestBox.querySelectorAll('[data-best]').forEach((b) => b.addEventListener('click', () => actions.selectSite(getBestSpots()[Number(b.dataset.best)].r.site)));
   }
   function renderDate() {
@@ -343,6 +399,7 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     const sunTxt = v.power === 'red' ? `The Sun is down at touchdown${v.nextSunrise ? `; it rises ${day(v.nextSunrise)}` : ''}.` : v.sunSet ? `Sunset ${day(v.sunSet)}.` : 'The Sun stays up for this whole window.';
     const earthTxt = v.earth === 'red' ? (s.earthCentreFraction === 0 ? 'Earth never rises here: a relay satellite would be needed.' : `Earth is hidden at touchdown${v.nextEarthrise ? `; it returns ${day(v.nextEarthrise)}` : ''}.`) : v.earthSet ? `Earthset ${day(v.earthSet)}.` : 'Earth stays in view for this whole window.';
     el.innerHTML = `<div class="f-overall ${v.overall}" title="${SCREEN_MEANING[v.overall]}">${LIGHT[v.overall][0]}<small>screening at touchdown, ${when(app.windowStartMs)}, with your spacecraft settings</small></div>
+      ${fixBox(v)}
       ${line('power', 'Power', `${sunTxt} Sunlight ${pct(s.litFraction)} of the window, longest night ${fmtHours(s.longestDarkH)}.`)}
       ${line('earth', 'Earth contact', `${earthTxt} Earth in view ${pct(s.earthCentreFraction)}; a direct link closes on paper ${pct(s.dteFraction)} of the time (DSN antenna time still has to be booked).`)}
       ${slopeLine()}
@@ -546,9 +603,12 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
     sub('site', app.site.short || app.site.name);
     sub('date', day(app.windowStartMs));
     sub('check', v ? `${LIGHT[v.overall][0]} at touchdown` : '');
-    sub('whatif', 'Nudge, slip, compare');
+    sub('whatif', 'Move it, delay it, compare');
     sub('drive', drive?.hasResult ? drive.subtitle() : 'Plan a drive from here');
     sub('report', 'Share or print');
+    // One full-width line for the current step (six tiny ones were cut off).
+    rail.querySelector('[data-nowsub]').textContent = rail.querySelector(`[data-sub="${STEPS[current].key}"]`).textContent;
+    startLine(v);
     drive?.refresh();
     if (current === 0) renderBest();
     if (current === 1) { renderDate(); cal.refresh(); }
@@ -563,6 +623,16 @@ export function mountFlow({ app, setTime, switchMode, getBestSpots, actions, dri
         if (full) full.innerHTML = reportHtml();
       }
     }
+  }
+  /** The start guide's last sentence: why the plan on screen is GO or NO GO. */
+  function startLine(v) {
+    const el = startBox?.querySelector('[data-s="state"]');
+    if (!el || startBox.hidden || !v) return;
+    const why = v.power === 'red' && v.earth === 'red' ? 'the Sun is down and Earth is hidden' : v.power === 'red' ? 'the Sun is down, so there is no power' : 'Earth is hidden behind the hills, so there is no radio link';
+    const txt = v.overall === 'red' ? `The plan on screen is a <b class="is-bad">NO GO</b>: ${why}. A new site or date can fix that.`
+      : v.overall === 'amber' ? 'The plan on screen is <b>GO WITH CARE</b>. See if you can make it a GO.'
+        : 'The plan on screen is a <b class="is-ok">GO</b>. Try other sites and dates.';
+    if (el.innerHTML !== txt) el.innerHTML = txt;
   }
   let reportKey = '';
   window.addEventListener('lsp-range', () => { if (current === 5) refresh(); });

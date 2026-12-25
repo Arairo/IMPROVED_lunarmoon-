@@ -28,7 +28,7 @@ export function setEfficient(on) {
 /**
  * Make `btn` the efficient-mode switch: toggles on click, shows its state (aria-pressed,
  * title) and stays in step with every other switch, in this tab and in other tabs.
- * The same ⚡ button sits in the header of every page (landing, Beginner, Professional,
+ * The same ⚡ button sits in the header of every page (landing, Beginner; in Professional it is in Settings,
  * Terrain 3D, Labs).
  */
 export function bindEfficientButton(btn) {
