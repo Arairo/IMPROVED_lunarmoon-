@@ -759,7 +759,7 @@ async function boot() {
   // both pages show the same power, battery and radio numbers.
   app.proSession = fromPro ? loadSession() : null;
   if (app.proSession?.config) mergeConfig(app.config, app.proSession.config);
-  else welcome.offer(); // ask about the video tutorial right away, while data loads
+  else if (!fromPro) welcome.offer(); // ask about the video tutorial right away, while data loads
   $('#assessment').innerHTML = '<div class="empty">Loading…</div>';
   // The terrain grids (14.5 MB) download together, in the background. Listed sites
   // have precomputed skylines, so their numbers show first (a 4G phone waited ~18 s

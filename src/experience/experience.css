@@ -1939,7 +1939,7 @@ body[data-view='polar'] [data-x='layers'], body[data-view='flight'] [data-x='lay
 .xp-flow .f-title small:not(:empty)::before { content: '· '; }
 .xp-flow .f-txt small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .xp-flow .f-txt b { font-size: 12px; }
-.xp-flow .cat-btn, .xp-flow #toggleCustomCoordBtn, .xp-flow #collapseSiteBtn { min-height: 26px; }
+.xp-flow #toggleCustomCoordBtn, .xp-flow #collapseSiteBtn { min-height: 26px; }
 .xp-flow #collapseSiteBtn { min-width: 26px; }
 
 /* The start guide: part of step 1, in the app's own style. */
@@ -1964,7 +1964,6 @@ body[data-view='polar'] [data-x='layers'], body[data-view='flight'] [data-x='lay
   .xp-zoom button { min-width: 44px; height: 44px; }
   .xp-zoom { right: 10px; top: 64px; }
   .xp-guide .s-acts button, .xp-clock button { min-height: 40px; }
-  .xp-flow .cat-btn { min-height: 34px; padding-left: 12px; padding-right: 12px; }
   .xp-guide .s-x { width: 40px; height: 40px; right: 2px; top: 2px; }
   .xp-clock { margin-left: 0; }
   .xp-flow #collapseSiteBtn { display: none; } /* the Steps and Moon tabs do this on phones */
@@ -1987,3 +1986,22 @@ body[data-view='polar'] [data-x='layers'], body[data-view='flight'] [data-x='lay
   #tabGlobeBtn, #tabPolarBtn, .xp-viewtab { padding: 4px 8px; }
 }
 @media (pointer: coarse) { .xp-gestures { display: none; } } /* pictures of a mouse mean nothing on a phone */
+
+/* Site list: one row per kind of site, open for the kind you are in. */
+.site-group { border-top: 1px solid var(--xp-line); }
+.site-group:first-child { border-top: 0; }
+.site-group > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; cursor: pointer; list-style: none; color: var(--xp-ink); border-radius: 10px; }
+.site-group > summary::-webkit-details-marker { display: none; }
+.site-group > summary::before { content: ''; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--xp-ink-3); border-bottom: 2px solid var(--xp-ink-3); transform: rotate(-45deg); }
+.site-group[open] > summary::before { transform: rotate(45deg); }
+.site-group > summary:hover { background: var(--xp-surface-2); }
+.site-group > summary:focus-visible { outline: 2px solid var(--xp-accent); outline-offset: -2px; }
+.site-group > summary b { flex: 1; font: 600 13px var(--xp-font); }
+.site-group > summary span { font: 500 12px var(--xp-font); color: var(--xp-ink-3); font-variant-numeric: tabular-nums; }
+.site-group > div { padding: 0 0 10px; }
+#siteListContainer.space-y-3 > .site-group + .site-group { margin-top: 0; }
+
+/* Check: what could fix a GO WITH CARE or NO GO, right under the verdict. */
+.xp-flow .f-fix { margin-top: 10px; }
+.xp-flow .f-fix p { margin: 0; font: 500 13px/1.45 var(--xp-font); color: var(--xp-ink); }
+.xp-flow .f-fix .f-row button { min-height: 34px; }

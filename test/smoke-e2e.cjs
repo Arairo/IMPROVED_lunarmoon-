@@ -401,6 +401,61 @@ const sub = (page, k) => page.$eval(`[data-sub="${k}"]`, (e) => e.textContent);
     return `controls on arrival ${out.join(', ')}`;
   });
 
+  await check('Fewer things at once: site groups, a way out of NO GO, folded numbers, no pop-up in Terrain 3D, scrubber lines up', async () => {
+    const { ctx, page, errors } = await open(browser, '#pro&id=ridge&t=2026-11-16T22:00Z');
+    await page.waitForFunction(() => /NO GO/.test(document.querySelector('[data-sub="check"]')?.textContent || ''), null, { timeout: 60000 });
+    // Site: only the group you are in is open; a search opens the groups with a match; a group stays as you left it.
+    const openGroups = () => page.$$eval('.site-group', (g) => g.filter((d) => d.open).map((d) => d.dataset.group).join(','));
+    assert(await openGroups() === 'computed', `open on arrival: ${await openGroups()}`);
+    await page.fill('#siteFilterInput', 'apollo');
+    assert(await openGroups() === 'apollo', `open for "apollo": ${await openGroups()}`);
+    await page.fill('#siteFilterInput', 'zzz');
+    assert(/No site by that name/.test(await page.$eval('#siteListContainer', (e) => e.innerText)), 'no message for an empty search');
+    await page.fill('#siteFilterInput', '');
+    await page.click('.site-group[data-group="artemis"] > summary');
+    await page.click('[data-pick-site="a3-n2"]');
+    await page.waitForFunction(() => /Nobile/.test(document.querySelector('[data-sub="site"]').textContent));
+    assert(/artemis/.test(await openGroups()), `the group closed after picking from it: ${await openGroups()}`);
+    await page.click('.site-group[data-group="computed"] > summary').catch(() => {});
+    await page.$eval('[data-pick-site="ridge"]', (b) => b.click());
+    // Check: NO GO offers a way out, it works, says what it changed, and can be undone.
+    await goStep(page, 2);
+    await page.waitForSelector('[data-fix-date]');
+    assert(!(await page.isVisible('#assessmentRoot')), 'the full numbers are open on arrival');
+    await page.click('[data-fix-date]');
+    await page.waitForFunction(() => /^GO/.test(document.querySelector('.f-overall')?.innerText || ''), null, { timeout: 30000 });
+    const said = await page.$eval('.f-fix', (e) => e.innerText);
+    assert(/Moved the landing from 16 Nov 2026 to 19 Nov 2026|Moved the landing from 16 Nov 2026 to 18 Nov 2026/.test(said), said);
+    await page.click('[data-fix-undo]');
+    await page.waitForFunction(() => /^NO GO/.test(document.querySelector('.f-overall')?.innerText || ''), null, { timeout: 30000 });
+    assert(/16 Nov 2026/.test(await sub(page, 'date')), 'undo did not bring the date back');
+    await page.click('[data-fix-site]');
+    await page.waitForFunction(() => !/Connecting/.test(document.querySelector('[data-sub="site"]').textContent), null, { timeout: 30000 });
+    await page.click('[data-fix-undo]');
+    await page.waitForFunction(() => /Connecting/.test(document.querySelector('[data-sub="site"]').textContent), null, { timeout: 30000 });
+    // The charts draw when the numbers are opened.
+    await page.click('[data-full] > summary');
+    await page.waitForTimeout(500);
+    const inked = await page.$$eval('#assessmentRoot canvas', (cs) => cs.map((c) => { const d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data; return d ? d.some((v) => v > 0) : false; }));
+    assert(inked.every(Boolean), `empty charts: ${inked}`);
+    // Clicking the first and last pixel of the bars gives the ends of the window.
+    const box = await page.$eval('#timelineCanvas', (c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await page.mouse.click(box.x + 66, box.y + box.h / 2);
+    const t0 = await page.$eval('#timelineCanvas', (c) => Number(c.getAttribute('aria-valuenow')));
+    await page.mouse.click(box.x + box.w - 10, box.y + box.h / 2);
+    const t1 = await page.$eval('#timelineCanvas', (c) => Number(c.getAttribute('aria-valuenow')));
+    assert(t0 <= 1 && t1 >= 99, `scrubber ends ${t0} and ${t1}`);
+    // Terrain 3D opened by a Professional link, with nothing saved: no window over it.
+    await page.evaluate(() => { sessionStorage.clear(); });
+    const p2 = await ctx.newPage();
+    await p2.goto(BASE + 'planner.html#from=pro&id=ridge', { waitUntil: 'load', timeout: 90000 });
+    await p2.waitForTimeout(3000);
+    assert(!(await p2.$('dialog.welcome[open]')), 'the welcome window covers Terrain 3D');
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+    return said.replace(/\s+/g, ' ').slice(0, 90);
+  });
+
   await check('Lunar Science Labs: opens directly with unlocked controls, runs Solar challenge, no phone overflow', async () => {
     const { ctx, page, errors } = await open(browser, '');
     await page.goto(BASE.replace(/\/?$/, '/') + 'labs.html#lab=solar', { waitUntil: 'load' });
