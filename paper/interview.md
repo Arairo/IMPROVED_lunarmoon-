@@ -1,112 +1,43 @@
 # LPSC 2027 abstract: questions for Ammar
 
-Write your answers under each question, in your own words. Rough notes, half
-sentences and Malay-English mixing are all fine; this is raw material, not the
-abstract. Skip anything you don't know yet and say so.
+Only things that have to come from you. Everything the repo can answer is in
+[lpsc2027-abstract.md](lpsc2027-abstract.md) under "Settled from the repo".
 
-Already settled: research question B (terrain, with the tool as the means), now
-sharpened to "how close to a site does terrain have to be sharp?" (see
-`lpsc2027-abstract.md`). Authors are Rasyid and Biswal; no mentor. Numbers come from the brief and
-the repo; you don't need to repeat them here.
+Rough notes, half sentences and Malay-English mixing are all fine. Don't look anything
+up and don't ask Claude: "I don't know" is a useful answer. Answer before you read
+Pratyush's.
 
----
-
-## Part 1: the story (this is what makes it yours)
-
-**1. The moment.** When did you first notice that terrain resolution changes the
-answer? For example: the ridge dropping from 74% to 66% when the 20 m
-terrain came in, the LROC photo not matching at 240 m, or something else. What did you
-think was wrong at first?
+**1. The finding.** What did we find, in one sentence, the way you'd say it to a friend?
 
 >
 
-**2. Why it matters.** In your own words, what goes wrong for someone who picks a
-landing spot from a coarse map? Give one concrete example (a team, a site, a
-mistake).
+**2. The moment.** When did you first stop trusting a number the app gave you? What was
+on the screen, what did you think was wrong, and what did you do next?
 
 >
 
-**3. What you expected.** Before the terrain study, how fine and how far out did
-you think the terrain needed to be? Write your guess down before the new run
-with short radii finishes, then compare.
+**3. Your guess.** Before you saw any results, how far from a landing site did you think
+sharp terrain would matter? And what do you think the new run will say? Give two
+distances, and a reason for the second.
 
 >
 
-**4. The 60 m result.** Moving a point 60 m on the ridge changes its sunlight from
-44% to 86%. What does that mean for how people should choose sites?
+**4. A call you made.** Name one decision about the terrain or the checks that was yours,
+where you could have gone another way. Why did you choose it?
 
 >
 
-**5. The one sentence.** Now that the question is about terrain resolution: what
-one sentence should a reader remember?
+**5. What you checked yourself.** Which results have you looked at with your own eyes or
+worked out by hand, and which ones did you take from Claude on trust?
 
 >
 
-**6. The reader.** Who is it mainly for: people who model polar lighting, site
-planners and mission teams without GIS tools, or students? Pick one.
+**6. The weak spot.** If a NASA scientist stopped you, which part would you struggle to
+explain?
 
 >
 
-**7. Title.** Write two or three titles in your own words. Don't polish them.
-
->
-
----
-
-## Part 2: who did what
-
-**8. You and Pratyush.** Which parts of the terrain and validation work are yours,
-and which are his? How do you want his part (Labs, Beginner mode, 3D Moon)
-credited: in the text, in one line, or only as co-author?
-
->
-
-**9. AI tools.** In one line, in your words, how do you want to describe the use of
-AI coding assistants? (The LPSC 2027 submission page has no rule on this, checked 25 Dec.)
-
->
-
-**10. Thanks.** Thank Team Dell Monitors (Ibrahim, Nawfal, Kevin) in an
-acknowledgement line? Anyone else (Space Apps organisers, UNITEN)?
-
->
-
----
-
-## Part 3: honesty and what's next
-
-**11. The limit you most want to admit.** Which limitation matters most to you to
-say upfront? (20 m at best, no rocks or soil, Sun centre vs disk, first-order
-link budget, shadows err towards too much light, something else.)
-
->
-
-**12. Next.** With six more months, what would you do next? One or two things.
-
->
-
-**13. Anything you disagree with.** Is there anything in the brief's "claims" list
-or the current draft that you don't believe, or wouldn't say out loud to a NASA
-scientist at your poster?
-
->
-
----
-
-## Part 4: decisions
-
-**14. The Artemis III table.** Keep the nine-region table as a short worked example
-of the resolution point (centres aren't landing points), or cut it to make room?
-
->
-
-**15. The figure.** (a) the LROC photo next to our prediction (`public/data/lroc_check.png`),
-(b) a chart of sunlight against terrain resolution at a crest and a flat site, or
-(c) no figure, more text?
-
->
-
-**16. Presenting.** Poster or oral? In person in Texas or virtual? Applying for the
-Dwornik Award (deadline 6 Jan; open to college students from any country)? Which session category?
+**7. Your advice.** You're handing this to someone choosing a real landing site. What
+should they do differently because of what we found?
 
 >

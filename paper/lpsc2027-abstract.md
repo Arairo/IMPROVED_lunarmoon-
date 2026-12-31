@@ -51,15 +51,15 @@ P = question in `interview-pratyush.md`. The shares are a suggestion, not an LPS
 
 | Part | Share | What it has to say | Facts to use | Fed by |
 |---|---|---|---|---|
-| Title | 1 line | The finding, or the question. Not the app's name. | – | Q7, P5 |
-| Introduction | 20% | Near the pole the Sun skims the horizon, so small hills decide who gets light. What earlier work found. What nobody has measured. Our one question. | Barker 2021, Gläser 2014, Mazarico 2011 | Q1, Q2, P2 |
-| Methods | 25% | Enough for someone to repeat it: terrain, points, mast height, years, reference, how the radius was varied. | 20 m LOLA (Barker 2023); 20 sites and 60 random points; 2 m mast; 18.6 years | your run |
-| Results | 35% | Error against radius. Then what else moves the answer: 60 m of position, and mast height. | "Safe numbers" below, and your run | Q3, Q4, P3 |
-| Discussion | 15% | What a planner should do. What we cannot claim. | "What it cannot say" above | Q5, Q11, P4 |
-| End matter | 5% | Five or six references you have read, thanks, one line on AI tools, where the code is. | Zenodo DOI for v1.3.0 | Q9, Q10 |
+| Title | 1 line | The finding, or the question. Not the app's name. | – | both, last |
+| Introduction | 20% | Near the pole the Sun skims the horizon, so small hills decide who gets light. What earlier work found. What nobody has measured. Our one question. | Barker 2021, Gläser 2014, Mazarico 2011 | Q2 |
+| Methods | 25% | Enough for someone to repeat it: terrain, points, mast height, years, reference, how the radius was varied. | 20 m LOLA (Barker 2023); 20 sites and 60 random points; 2 m mast; 18.6 years | Q4, your run |
+| Results | 35% | Error against radius. Then what else moves the answer: 60 m of position, and mast height. | "Safe numbers" below, and your run | Q3, P3 |
+| Discussion | 15% | What a planner should do. What we cannot claim. | "What it cannot say" above | Q1, Q7, P1, P5 |
+| End matter | 5% | Five or six references you have read, thanks, one line on AI tools, where the code is. | Zenodo DOI for v1.3.0 | Q5, P4 |
 
 **Figure:** sunlight error against the radius of 20 m terrain, one line each for crest,
-slope and flat points. This is a better fit than the choices in Q15.
+slope and flat points. The LROC photo shows that the model works, not how near is near enough.
 
 **Leave out:** the app's features, flight planning, the Labs, the Space Apps story, and
 every check that does not help answer the question.
@@ -73,6 +73,23 @@ All from `docs/validation/`.
 - Same point, moved 60 m in eight directions: 44.3 to 85.7%.
 - Sun and Earth directions: worst 0.007° against JPL Horizons, 154 cases.
 - Shadows against LROC photos: 93.4% of 103,589 cells agree with 20 m terrain, 88.6% with 240 m. One region, one day.
+
+## Settled from the repo
+
+These were questions before. The facts are here so nobody has to look them up. Change any
+decision you disagree with. **Don't paste these lines into the abstract; write your own.**
+
+- **Why a blurry map matters.** At the Malapert Massif region centre, sunlight is 20.6% with 20 m terrain, 35.9% with 120 m and 40.4% with 240 m (same study, same method). NASA's own 120 m map says about 38%, but don't mix the two sources in one sentence.
+- **How often it matters.** Of the 57 study points with at least 1% sunlight, the 240 m grid is more than 1 point off at 17, the 120 m grid at 11 and the 60 m grid at 7. The worst errors are 19.8, 15.3 and 13.5 points. At most points a coarse map is fine, so write "can", not "will".
+- **Moving 60 m.** 44.3 to 85.7% on the connecting ridge, but the median change across the sites is only 1.3 points. It is a crest effect. The ridge is not an Artemis III region centre.
+- **3 km against 10 km.** Both match the reference to within 0.1 point. The 3 km case had 60 m terrain, not 240 m, from 3 to 50 km.
+- **Main limit.** The reference is 20 m terrain, partly interpolated between laser tracks. The LROC check is one region on one day: 12.0% of dark cells are called lit, and no lit cell is called dark.
+- **Next step.** The same test against 5 m terrain (PGDA product 78, or Bertone et al. 2026).
+- **Not measured:** how direction errors (0.007°) change sunlight. Don't rank them against terrain.
+- **Reader:** site planners and mission teams.
+- **Nine-region table:** cut. It covers 2027 only and counts any part of the Sun's disk, so its numbers differ from the study's (Malapert is 25.9% there, 20.6% here).
+- **Thanks:** Ibrahim, Nawfal and Kevin of Team Dell Monitors.
+- **AI line:** has to match the answers to Q5 and P4. Most of the code was written with Claude, so "helped" is too soft.
 
 ## Earlier work
 
@@ -104,17 +121,18 @@ Decisions:
 - [ ] Topic. Suggested: "Special Session: Science that Enables the Moon Base, and Science Enabled by the Moon Base", or "Moon: Surface and Interior". Avoid the poster-only topics if nobody can travel.
 - [ ] Release v1.3.0 and cite that version's DOI.
 
-## Dates
+## Dates (reset on 31 Dec)
+
+If the run has not finished by the night of 2 January, narrow the abstract to the study
+results we already have.
 
 | By | What |
 |---|---|
-| 26 Dec | Both sets of questions answered. LPI emailed. |
-| 27 Dec | Both have read Barker 2021. Each has written down a guess for the radius. |
-| 28 Dec | Radii added, workflow run, result compared with the guesses |
-| 30 Dec | Figure made, ridge gap explained |
-| 1 Jan | First full draft in the LPI template |
-| 2 Jan | A lecturer and a friend have read it |
-| 4 Jan | Paid and uploaded. The file can still be replaced for free. |
+| 1 Jan | Both sets of questions answered. LPI emailed about presenting remotely. |
+| 2 Jan | Both have read Barker 2021. Radii added, workflow run, result compared with the guesses. |
+| 3 Jan | Figure made. First full draft in the LPI template. |
+| 4 Jan | Reviewed, and read by a lecturer if one is free |
+| 5 Jan | Fixed, paid and uploaded |
 | **6 Jan, 1:59 p.m. in Malaysia** (5 Jan, 11:59 p.m. US Central; 6 Jan, 12:59 a.m. in Georgia, US) | **Closed. No late files or edits.** Dwornik form also due 6 Jan. |
 
 ## Rules (checked 25 Dec 2026 on the LPSC 2027 pages)

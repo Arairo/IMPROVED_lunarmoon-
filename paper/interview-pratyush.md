@@ -1,38 +1,37 @@
 # LPSC 2027 abstract: questions for Pratyush
 
-Read "The question" and "The outline" in [lpsc2027-abstract.md](lpsc2027-abstract.md)
-first. Then answer here, in your own words, before reading Ammar's answers in
-[interview.md](interview.md). Rough notes are fine. If you don't know, say so.
+Only things that have to come from you. Your answers to Ammar's old questions were read
+and used: see "Settled from the repo" in [lpsc2027-abstract.md](lpsc2027-abstract.md).
 
-**P1. The one sentence.** What is this abstract's finding, in one sentence?
+Rough notes are fine. Don't look anything up and don't ask an AI: "I don't know" is a
+useful answer. Answer before you read Ammar's.
 
->
-
-**P2. Why it matters.** Who gets hurt by a blurry map near the south pole, and how?
+**P1. The finding.** What did we find, in one sentence, the way you'd say it to a friend?
 
 >
 
-**P3. Your guess.** Before the new run finishes: how far out from a site do you think
-20 m terrain is needed? Give a number and a reason.
+**P2. Explain it.** Why can a small hill 200 m away matter more than a mountain 50 km
+away? Use your own words, or a sketch.
 
 >
 
-**P4. What you don't believe.** Which number or claim in the outline would you not
-defend in front of a NASA scientist?
+**P3. Your guess.** Before you saw any results, how far from a landing site did you think
+sharp terrain would matter? And what do you think the new run will say? Give two
+distances, and a reason for the second.
 
 >
 
-**P5. Title.** Two or three titles. Don't polish them.
+**P4. Your part.** What did you do or check yourself on the terrain, the shadows or the
+numbers? Name the bug, the screen or the commit. If your work was the Labs and Beginner
+mode, just say that.
 
 >
 
-**P6. Your part.** Which parts of the terrain and checking work did you do or check
-yourself? What would you want to take on now: the radius run, the figure, the ridge gap,
-or reading and cutting the draft?
+**P5. What you'd fight Ammar on.** What would you cut, change or refuse to claim?
 
 >
 
-**P7. Presenting.** Could you present in The Woodlands, Texas, 15–19 March 2027? What
-would you need (school leave, a parent, money)?
+**P6. Your job this week.** Pick one and put a day on it: the radius run, the figure, the
+gap with NASA at the ridge, or cutting the draft down to two pages.
 
 >
